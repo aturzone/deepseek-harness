@@ -39,7 +39,7 @@ The package has two entries. Host code imports the root. Client code imports `/t
 
 | Entry | Exports | Importers |
 |---|---|---|
-| `@deepseek-ai/dsh-session` | Everything `/types` exports; `interface Session` and `interface SessionStore`; the declarations of `Context.sessions`, the four `session/*` events, and the Typert `session` lookup; `adoptSessionEvent`, `snapshotSessionEvent`, `checkSessionLog`, `buildSessionHeader`, and `needsInheritedSeedMarker`; `buildForkSeed` and `SessionForkError`; `interruptedTurnClosers`, `ToolCallRecovery`, `TOOL_NOT_STARTED`, and `TOOL_OUTCOME_UNKNOWN`; `encodeSeqRanges` and `decodeSeqRanges`; `KNOWN_SESSION_EVENT_TYPES` and `MESSAGE_PROJECTION_EVENT_TYPES` | Host code |
+| `@deepseek-ai/dsh-session` | Everything `/types` exports; `interface Session` and `interface SessionStore`; the declarations of `Context.sessions`, the four `session/*` events, and the Typert `session` lookup; `adoptSessionEvent`, `snapshotSessionEvent`, `checkSessionLog`, `buildSessionHeader`, and `needsInheritedSeedMarker`; `wellFormedToolResult`; `buildForkSeed` and `SessionForkError`; `interruptedTurnClosers`, `ToolCallRecovery`, `TOOL_NOT_STARTED`, and `TOOL_OUTCOME_UNKNOWN`; `encodeSeqRanges` and `decodeSeqRanges`; `KNOWN_SESSION_EVENT_TYPES` and `MESSAGE_PROJECTION_EVENT_TYPES` | Host code |
 | `@deepseek-ai/dsh-session/types` | The event, header, and surface types; `SESSION_FORMAT_VERSION`; the constructors `SessionId`, `SessionSeq`, and `SessionLogOffset`; the four type guards; `deriveEventMessage`; `validateSessionEventData`, `validateSurfaceMetadata`, and `assertSourceEventReferences` | Client code; Host files that need only these exports |
 
 The root entry declares `Context.sessions` with the Host type, and the Client declares the same property with its own type in [session-controller](../../api/session-controller/src/client/index.ts). TypeScript rejects two declarations of one property with different types in one program, so Client code never imports the root. `/types` also loads no `node:` module, while the root imports `node:path` for header validation.
@@ -145,6 +145,10 @@ The error code is `TOOL_NOT_STARTED` when the log holds no `tool/call` for the r
 
 `ToolCallRecovery` provides the same tracking for a live step: a driver passes each committed event to `observe()` and reads the pending results from `results()` before it closes the step.
 
+### Sanitize tool results
+
+`wellFormedToolResult(data)` returns the same `tool/result` payload when its model-visible text and recorded failure reason are well-formed UTF-16. Otherwise it returns a copy with lone surrogate halves in `text` and `reasoning` blocks and in the failure reason replaced by U+FFFD, leaving tool-private `meta` untouched. Tool-result writers apply it before appending, so a raw text cut in a tool result cannot persist an escape that every later model request rejects.
+
 ### Encode sequence ranges
 
 `encodeSeqRanges(values)` and `decodeSeqRanges(value, maxEntries?)` convert a `sourceEventSeqs` list between its in-memory form and a shorter JSON form. Encoding replaces each run of three or more consecutive sequence numbers with an inclusive `[start, end]` pair, so `[1, 2, 3, 5, 6, 9]` becomes `[[1, 3], 5, 6, 9]`; a list that is not strictly increasing is returned as a copy without pairs. Decoding expands the pairs and throws a `TypeError` when the value is not an array, when an entry is neither a non-negative safe integer nor a `[start, end]` pair with `start <= end`, when the expanded list exceeds `maxEntries`, or when a list with pairs is not strictly increasing.
@@ -181,7 +185,7 @@ Each model attempt that reaches settlement commits one event: `assistant/message
 
 | File | Role |
 |---|---|
-| [`src/index.ts`](src/index.ts) | Root entry: re-exports, the declarations of `Context.sessions`, the `session/*` events, and the Typert lookup, `adoptSessionEvent`, `snapshotSessionEvent` |
+| [`src/index.ts`](src/index.ts) | Root entry: re-exports, the declarations of `Context.sessions`, the `session/*` events, and the Typert lookup, `adoptSessionEvent`, `snapshotSessionEvent`, `wellFormedToolResult` |
 | [`src/types.ts`](src/types.ts) | `SessionEventMap`, `SessionEvent`, `UserMessage`, `SessionHeader`, `TurnEndReasonMap`; the `/types` entry |
 | [`src/retired-events.ts`](src/retired-events.ts) | Event types for reading logs written by removed plugins |
 | [`src/session.ts`](src/session.ts), [`src/store.ts`](src/store.ts) | `interface Session` and `interface SessionStore` |

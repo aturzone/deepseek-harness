@@ -39,7 +39,7 @@ kind: "package-library"
 
 | 入口 | 导出 | 导入方 |
 |---|---|---|
-| `@deepseek-ai/dsh-session` | `/types` 导出的全部内容；`interface Session` 与 `interface SessionStore`；`Context.sessions`、四个 `session/*` 事件与 Typert `session` lookup 的声明；`adoptSessionEvent`、`snapshotSessionEvent`、`checkSessionLog`、`buildSessionHeader` 与 `needsInheritedSeedMarker`；`buildForkSeed` 与 `SessionForkError`；`interruptedTurnClosers`、`ToolCallRecovery`、`TOOL_NOT_STARTED` 与 `TOOL_OUTCOME_UNKNOWN`；`encodeSeqRanges` 与 `decodeSeqRanges`；`KNOWN_SESSION_EVENT_TYPES` 与 `MESSAGE_PROJECTION_EVENT_TYPES` | Host 代码 |
+| `@deepseek-ai/dsh-session` | `/types` 导出的全部内容；`interface Session` 与 `interface SessionStore`；`Context.sessions`、四个 `session/*` 事件与 Typert `session` lookup 的声明；`adoptSessionEvent`、`snapshotSessionEvent`、`checkSessionLog`、`buildSessionHeader` 与 `needsInheritedSeedMarker`；`wellFormedToolResult`；`buildForkSeed` 与 `SessionForkError`；`interruptedTurnClosers`、`ToolCallRecovery`、`TOOL_NOT_STARTED` 与 `TOOL_OUTCOME_UNKNOWN`；`encodeSeqRanges` 与 `decodeSeqRanges`；`KNOWN_SESSION_EVENT_TYPES` 与 `MESSAGE_PROJECTION_EVENT_TYPES` | Host 代码 |
 | `@deepseek-ai/dsh-session/types` | 事件、头部与 surface 类型；`SESSION_FORMAT_VERSION`；构造函数 `SessionId`、`SessionSeq` 与 `SessionLogOffset`；四个类型守卫；`deriveEventMessage`；`validateSessionEventData`、`validateSurfaceMetadata` 与 `assertSourceEventReferences` | Client 代码；只需要这些导出的 Host 文件 |
 
 包根入口以 Host 类型声明 `Context.sessions`，Client 则在 [session-controller](../../api/session-controller/src/client/index.ts) 中以自己的类型声明同一个属性。TypeScript 不允许同一个程序中对同一属性有两个类型不同的声明，因此 Client 代码从不导入包根入口。此外 `/types` 不加载任何 `node:` 模块，而包根入口为校验头部导入了 `node:path`。
@@ -145,6 +145,10 @@ surface 事件（`system/message`、`developer/message`、`user/message`、`assi
 
 `ToolCallRecovery` 为实时步骤提供同样的跟踪：驱动方把每个已提交事件交给 `observe()`，并在关闭步骤前从 `results()` 读取待补的结果。
 
+### 清洗工具结果
+
+`wellFormedToolResult(data)` 在模型可见文本与记录的失败原因都是格式正确的 UTF-16 时返回同一个 `tool/result` 载荷；否则返回副本，把 `text` 与 `reasoning` 块以及失败原因中的孤立代理项替换为 U+FFFD，工具私有的 `meta` 保持不变。工具结果的写入方在追加前调用它，因此工具结果中直接切出的文本不会持久化成后续每次模型请求都会拒绝的转义序列。
+
 ### 编码序列号区间
 
 `encodeSeqRanges(values)` 与 `decodeSeqRanges(value, maxEntries?)` 在 `sourceEventSeqs` 列表的内存形式与更短的 JSON 形式之间转换。编码把每段三个及以上连续的序列号替换为包含两端的 `[start, end]` 对，因此 `[1, 2, 3, 5, 6, 9]` 变为 `[[1, 3], 5, 6, 9]`；不是严格递增的列表原样复制返回，不生成区间对。解码展开区间对，并在以下情况抛出 `TypeError`：值不是数组；条目既不是非负安全整数，也不是满足 `start <= end` 的 `[start, end]` 对；展开后的列表超过 `maxEntries`；含区间对的列表不是严格递增。
@@ -181,7 +185,7 @@ surface 事件（`system/message`、`developer/message`、`user/message`、`assi
 
 | 文件 | 职责 |
 |---|---|
-| [`src/index.ts`](src/index.ts) | 包根入口：重导出，`Context.sessions`、`session/*` 事件与 Typert lookup 的声明，`adoptSessionEvent`、`snapshotSessionEvent` |
+| [`src/index.ts`](src/index.ts) | 包根入口：重导出，`Context.sessions`、`session/*` 事件与 Typert lookup 的声明，`adoptSessionEvent`、`snapshotSessionEvent`、`wellFormedToolResult` |
 | [`src/types.ts`](src/types.ts) | `SessionEventMap`、`SessionEvent`、`UserMessage`、`SessionHeader`、`TurnEndReasonMap`；`/types` 入口 |
 | [`src/retired-events.ts`](src/retired-events.ts) | 已移除插件写入的历史事件类型 |
 | [`src/session.ts`](src/session.ts)、[`src/store.ts`](src/store.ts) | `interface Session` 与 `interface SessionStore` |
