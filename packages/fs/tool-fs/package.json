@@ -38,7 +38,8 @@
     "@deepseek-ai/dsh-util-code-language": "workspace:*",
     "@deepseek-ai/dsh-fs-patch": "workspace:*",
     "@deepseek-ai/dsh-util-values": "workspace:*",
-    "@deepseek-ai/dsh-fs-env": "workspace:*"
+    "@deepseek-ai/dsh-fs-env": "workspace:*",
+    "@deepseek-ai/dsh-output-retention": "workspace:*"
   },
   "peerDependencies": {
     "@deepseek-ai/dsh-attachment": "workspace:*",
