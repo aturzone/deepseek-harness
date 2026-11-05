@@ -10,7 +10,8 @@
  * index render (structured injection rows, then raw taps). Non-index assets
  * stay public; every file other than the index carries a weak ETag with
  * `cache-control: no-cache` and answers a matching `If-None-Match` with 304,
- * while the index carries no cache headers. The dist location is workspace
+ * while the rendered index is served `cache-control: no-store` because its bytes
+ * embed the current build's boot injections. The dist location is workspace
  * knowledge of the composing application, so `distIndex` is typically
  * supplied through a `!!js` expression, never hardcoded by a deployment.
  * @module @deepseek-ai/dsh-host-frontend-static
@@ -84,7 +85,10 @@ function bytesBody(bytes: Uint8Array): ReadableStream<Uint8Array> {
  * @param renderIndex - present for index requests to turn the raw index.html
  * into the served document; omitted for ordinary static files.
  * @returns the dist response; a HEAD response carries the GET status and
- * headers without a body. A file other than the index carries
+ * headers without a body. The rendered index carries `cache-control: no-store`
+ * because its bytes embed the current build's boot injections, so a cached
+ * document would boot against a generation the server no longer serves. A file
+ * other than the index carries
  * `cache-control: no-cache` and a weak ETag from a SHA-1 of its bytes, and a
  * request whose `If-None-Match` equals that ETag receives an empty 304.
  */
@@ -104,7 +108,9 @@ async function serveStatic(
       const html = await readFile(distIndex, 'utf8')
       request.signal.throwIfAborted()
       body = renderIndex(html)
-      headers = { 'content-type': HTML_MIME }
+      // The rendered document embeds this build's boot injections; a cached copy would boot
+      // against a generation the server no longer serves.
+      headers = { 'content-type': HTML_MIME, 'cache-control': 'no-store' }
     } else {
       body = await readFile(target)
       // Weak: gzip changes the transferred bytes.
