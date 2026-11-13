@@ -81,5 +81,5 @@
 .actions {
   margin-top: 16px;
   /* Optical align with the 28px action hit targets. */
-  margin-left: -6px;
+  margin-inline-start: -6px;
 }
