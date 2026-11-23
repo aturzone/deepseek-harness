@@ -762,6 +762,8 @@ describe('PTC dispatch', () => {
       return { output: [] }
     }
     const agent = { ...agentOn('vision'), ctx }
+    // PTC dispatch records are turn-scoped; the direct run_code fixture needs an open turn.
+    agent.session.append('turn/start', { turn: 1 })
     await loadOffice(ctx, agent)
     const toolStep = ToolStep.capture(ctx.tools, agent as never)
     const run = (args: Record<string, unknown>) => executeModelToolFixture(ctx, {
