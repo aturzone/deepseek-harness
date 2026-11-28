@@ -524,6 +524,69 @@ rebased onto `origin/master` = `dsh-v0.2.3-alpha.2` (`4b399c39a6`); tips are in 
   recreated until the migration is done. Post-migration order: re-clone/restore checkout → rebase the 18 branches
   onto rc.4 → upgrade runtime + profile plugins to rc.4 → recreate the daily check.
 
+### 2026-11-28 (late) — 0.2.3-alpha.3 wave: all active branches current; host crash diagnosed
+
+**Upstream moved to `dsh-v0.2.3-alpha.3`** (`841f76d3c5`, +1,150 commits over alpha.2; npm `alpha` =
+0.2.3-alpha.3, `latest`/`next` remain 0.2.2-rc.5). Fork `master` was synced to `841f76d3c5`. The gh token needed
+the `workflow` scope because alpha.3 changes 10 workflow files; Atur granted it (device flow) and the fork then
+fast-forwarded.
+
+**Wave result: 25 of 26 contributor branches rebased, verified, and published on alpha.3.** Every tip is based
+on `841f76d3c5`, verified with focused owning tests + `tsc -b` + oxlint (docs: `test:docs`), and pushed with
+`--force-with-lease` under the normal pre-push typecheck (5/5 gates each). No branch was newly retired: each fix is
+still absent upstream. `docs/cordis-skill-replacement-restart` intentionally stays on its old base as the recorded
+retire-candidate. Key adaptations: `dsh-bug-triage` ported to the renamed `tool-registry-ptc` package (7 commits
+kept); `tool-result-well-formed` follows the restructured agent loop; `effect-async-rejection` vendor entry
+renumbered V31 → P19 after the vendor log regrouped; `hmr-transaction-context` squashed 3→1 because the pushed
+history otherwise carried conflict markers; three branches needed bilingual doc-pairing refreshes.
+
+| branch | alpha.3 tip | status |
+|---|---|---|
+| `docs/recovery-handwritten-rows` | `55aa289f60` | clean |
+| `feat/locale-writing-direction` | `f1c6dae978` | adapted (alpha.3 CSS removals) |
+| `fix/agent-preset-unknown-message` | `336846f9b4` | adapted (executor→root row) |
+| `fix/boot-launcher-runtime-version` | `602c1f088a` | adapted (i18n hashes) |
+| `fix/chat-tail-space-reclaim` | `3c192a176c` | clean |
+| `fix/compact-failure-cause` | `9ec6ccd010` | clean |
+| `fix/compaction-summary-retry` | `c747b0bd31` | new branch (retry under provider policy) |
+| `fix/context-pressure-zero-usage-sample` | `598648f94f` | clean |
+| `fix/dsh-bug-triage` | `35d099e148` | adapted (tool-registry-ptc rename, 7 commits) |
+| `fix/effect-async-rejection` | `1c367ece32` | adapted (vendor entry V31→P19) |
+| `fix/file-reference-scope-guard` | `e96873ff07` | adapted (inject list reduced) |
+| `fix/hmr-module-graph-child-filename` | `3c0f3ed015` | clean |
+| `fix/hmr-transaction-context` | `3a2a764677` | adapted (squashed 3→1) |
+| `fix/pi-ai-sse-keepalive-idle` | `ed0911c3e1` | clean |
+| `fix/plugin-manager-update-line` | `ba35d0d8d4` | adapted (doc refresh) |
+| `fix/profile-manifest-utf8-bom` | `7205384496` | clean |
+| `fix/profile-silent-reset-guard` | `56198a439c` | clean |
+| `fix/schedule-completion-gate` | `7b02c2143e` | adapted (react 19 + workspace dep) |
+| `fix/session-duplicate-call-id` | `d02a6ab429` | clean |
+| `fix/static-index-no-store` | `ee18d9ae77` | adapted (cache docs refresh) |
+| `fix/subprocess-managed-internals` | `26249689a2` | clean |
+| `fix/team-task-list-empty-owner` | `e94dfb640b` | clean |
+| `fix/tool-result-well-formed` | `9f9c6325fc` | adapted (restructured loop) |
+| `fix/truncation-surrogate-pairs` | `7baf3ba09c` | clean |
+| `fix/windows-alias-executable` | `7681c0e5b9` | clean |
+
+**Compaction retry shipped:** `fix/compaction-summary-retry` @ `c747b0bd31` — a failed summary stream now retries
+under the summary route's provider policy, bounded by `compactionRetries`; cancellation is authoritative, partial
+attempt output never reaches the checkpoint, and the policy decision is shared with `llm-retry` via
+`isRetryableFailureCode`. 100% statement/branch/function/line coverage on the four changed source files; normal
+pre-push typecheck passed.
+
+**Host crash diagnosed — not a DSH-host leak.** The machine rebooted at 16:57 after the journal stopped abruptly at
+16:50 (`last` records the boot as "crash"). Post-reboot cgroup accounting during the resumed wave reached
+**15.5 GB RAM (of 15.7 GB) and 15.9 GB swap peak (of 16 GB)**, with individual agent subprocess scopes peaking
+1.5–4.5 GB (pnpm install / vitest / tsc); the `dsh-web.service` host process itself stayed at 0.6–1.0 GB (peak
+1.0 GB). The crash therefore matches host memory exhaustion from concurrent heavy agent subprocesses, not a leak in
+the DSH host. Kernel logs are root-only on this host (`dmesg_restrict=1`, user not in `systemd-journal`), so an OOM
+confirmation still needs one `sudo journalctl -k -b -1` pass. Wave mitigation now in force: one heavy command at a
+time through `.tools/heavy.lock`, Node heap capped at 3 GB, workers stop below 2 GB free RAM or above 8 GB swap;
+a sampler logged to `.tools/mem-watch.log` and RAM stayed ≥10.7 GB available after the guard.
+
+**Still open:** runtime upgrade (rc.5 staged with rollback; alpha.3 is alpha-only), browser-direction decision
+(Option A stopgap vs Option B Desktop tab-sharing bridge), retire-candidate keep/delete, npm `next` tag.
+
 ### 2026-11-28 — daily check: upstream frozen, profile-manifest BOM fix, subprocess fix re-verified
 
 **Sync:** `git fetch origin upstream` — `upstream/master` = `origin/master` = `master` = `4b399c39a6` (0 ahead, 0 behind;
