@@ -584,6 +584,12 @@ confirmation still needs one `sudo journalctl -k -b -1` pass. Wave mitigation no
 time through `.tools/heavy.lock`, Node heap capped at 3 GB, workers stop below 2 GB free RAM or above 8 GB swap;
 a sampler logged to `.tools/mem-watch.log` and RAM stayed ≥10.7 GB available after the guard.
 
+**Public proposals filed (proposals only, no code yet):** Discussion #14498
+(https://github.com/deepseek-ai/deepseek-harness/discussions/14498) proposes the Desktop "share this tab with the
+agent" bridge with verified ZCode/OpenCode evidence and maintainer questions; #14499
+(https://github.com/deepseek-ai/deepseek-harness/discussions/14499) proposes an agent-team host memory budget with the
+redacted crash evidence (15.5 GB RAM + 15.9 GB swap peak; DSH host itself 0.6–1.0 GB).
+
 **Still open:** runtime upgrade (rc.5 staged with rollback; alpha.3 is alpha-only), browser-direction decision
 (Option A stopgap vs Option B Desktop tab-sharing bridge), retire-candidate keep/delete, npm `next` tag.
 
