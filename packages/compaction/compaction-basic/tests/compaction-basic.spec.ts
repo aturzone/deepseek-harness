@@ -16,9 +16,10 @@ import {
   resolveTargetPolicy,
 } from '@deepseek-ai/dsh-compaction-basic/src/config.ts'
 import type { CompactionResult } from '@deepseek-ai/dsh-compaction'
-import LlmRuntime, { createUserMessage, type ToolCallId, CONTEXT_WINDOW_EXCEEDED_CODE, createSystemMessage, createToolResultMessage, LlmAdapter , createMessage } from '@deepseek-ai/dsh-llm'
+import LlmRuntime, { createUserMessage, type ToolCallId, CONTEXT_WINDOW_EXCEEDED_CODE, createSystemMessage, createToolResultMessage, LlmAdapter , createMessage, LlmError, resolveRetryPolicy } from '@deepseek-ai/dsh-llm'
 import type { ContextFormed, ReasoningEffortId } from '@deepseek-ai/dsh-llm'
 import type {
+  BuiltinLlmFailureCode,
   ContentBlock,
   GenerateOptions,
   LlmFailure,
@@ -1383,6 +1384,13 @@ class ScriptedAdapter extends LlmAdapter {
   }
 }
 
+/** Scripted adapter whose route admits every failure code for retry. */
+class AlwaysRetryAdapter extends ScriptedAdapter {
+  override providerRetryPolicy(): ReturnType<typeof resolveRetryPolicy> {
+    return resolveRetryPolicy({ mode: 'always' }, 'test.provider.retryPolicy')
+  }
+}
+
 class ExposedCompactionEngine extends BasicCompactionEngine {
   runSummarize(
     input: SummarizationInput,
@@ -1800,6 +1808,125 @@ describe('default one-shot summarizer', () => {
     }])
     await expect(compact.runSummarize(promptInput('history'), agent(conversation(1), MODEL)))
       .rejects.toMatchObject({ code: 'UNSUPPORTED_CONTENT' })
+  })
+})
+
+/** A stream that emits one partial text block and then fails at the adapter boundary. */
+async function* failingStream(message: string, code: BuiltinLlmFailureCode): AsyncIterable<StreamChunk> {
+  yield { type: 'block-start', index: 0, blockType: 'text' }
+  yield { type: 'text-delta', index: 0, text: 'partial' }
+  throw new LlmError(message, code)
+}
+
+describe('bounded summary retry', () => {
+  it('retries one transient provider failure and commits one checkpoint', async () => {
+    const { adapter, compact } = await summarizerHarness([{ type: 'text', text: 'summary' }])
+    const deliver = adapter.stream.bind(adapter)
+    let calls = 0
+    vi.spyOn(adapter, 'stream').mockImplementation((options) => {
+      calls += 1
+      return calls === 1 ? failingStream('provider hiccup', 'SERVER') : deliver(options)
+    })
+    const session = conversation(2)
+    const nodes = [...session.surface.nodes]
+
+    await expect(compact.compactRegion(nodes[0]!, nodes[1]!, agent(session, MODEL), SIGNAL))
+      .resolves.toMatchObject({ shadowedSeqs: nodes.slice(0, 2) })
+
+    expect(calls).toBe(2)
+    const summaries = session.snapshotEvents().filter(event => event.type === 'compaction/summary')
+    expect(summaries).toHaveLength(1)
+    // The failed attempt's partial block is discarded: its own assembler never reaches the checkpoint.
+    expect(summaries[0]?.data.summary).toEqual([{ type: 'text', text: 'summary' }])
+  })
+
+  it('rejects after the compactionRetries budget is exhausted', async () => {
+    const { adapter, compact } = await summarizerHarness([], undefined, MODEL, { auto: false, compactionRetries: 2 })
+    let calls = 0
+    vi.spyOn(adapter, 'stream').mockImplementation(() => {
+      calls += 1
+      return failingStream('provider down', 'SERVER')
+    })
+    const session = conversation(2)
+    const nodes = [...session.surface.nodes]
+
+    await expect(compact.compactRegion(nodes[0]!, nodes[1]!, agent(session, MODEL), SIGNAL))
+      .rejects.toMatchObject({ code: 'SERVER' })
+
+    expect(calls).toBe(3)
+    expect(session.snapshotEvents().filter(event => event.type === 'compaction/summary')).toHaveLength(0)
+  })
+
+  it('does not retry a non-retryable provider failure', async () => {
+    const { adapter, compact } = await summarizerHarness([], undefined, MODEL, { auto: false, compactionRetries: 2 })
+    let calls = 0
+    vi.spyOn(adapter, 'stream').mockImplementation(() => {
+      calls += 1
+      return failingStream('bad credential', 'AUTH')
+    })
+
+    await expect(compact.runSummarize(promptInput('history'), agent(conversation(1), MODEL)))
+      .rejects.toMatchObject({ code: 'AUTH' })
+
+    expect(calls).toBe(1)
+  })
+
+  it('retries a policy-excluded code under an always policy', async () => {
+    const ctx = new Context()
+    await ctx.plugin(LlmRuntime)
+    await ctx.plugin(SessionProjectionRegistry)
+    void new TokenMeter(ctx)
+    const adapter = new AlwaysRetryAdapter([{ type: 'text', text: 'summary' }])
+    ctx.llm.registerAdapter([MODEL], adapter)
+    const compact = new ExposedCompactionEngine(ctx, { auto: false, compactionRetries: 2 })
+    const deliver = adapter.stream.bind(adapter)
+    let calls = 0
+    vi.spyOn(adapter, 'stream').mockImplementation((options) => {
+      calls += 1
+      return calls === 1 ? failingStream('credential blip', 'AUTH') : deliver(options)
+    })
+
+    await expect(compact.runSummarize(promptInput('history'), agent(conversation(1), MODEL)))
+      .resolves.toMatchObject({ summary: [{ type: 'text', text: 'summary' }] })
+
+    expect(calls).toBe(2)
+  })
+
+  it('never retries an aborted failure, even under an always policy', async () => {
+    const ctx = new Context()
+    await ctx.plugin(LlmRuntime)
+    await ctx.plugin(SessionProjectionRegistry)
+    void new TokenMeter(ctx)
+    const adapter = new AlwaysRetryAdapter([])
+    ctx.llm.registerAdapter([MODEL], adapter)
+    const compact = new ExposedCompactionEngine(ctx, { auto: false, compactionRetries: 2 })
+    let calls = 0
+    vi.spyOn(adapter, 'stream').mockImplementation(() => {
+      calls += 1
+      return failingStream('adapter aborted', 'ABORTED')
+    })
+
+    await expect(compact.runSummarize(promptInput('history'), agent(conversation(1), MODEL)))
+      .rejects.toMatchObject({ code: 'ABORTED' })
+
+    expect(calls).toBe(1)
+  })
+
+  it('does not retry after cancellation and preserves the abort reason', async () => {
+    const { adapter, compact } = await summarizerHarness([], undefined, MODEL, { auto: false, compactionRetries: 2 })
+    const controller = new AbortController()
+    const cancelled = new Error('cancel summary')
+    let calls = 0
+    vi.spyOn(adapter, 'stream').mockImplementation(() => {
+      calls += 1
+      controller.abort(cancelled)
+      return failingStream('cancelled request', 'SERVER')
+    })
+
+    await expect(compact.runSummarize(promptInput('history'), agent(conversation(1), MODEL), controller.signal))
+      .rejects.toBe(cancelled)
+
+    expect(calls).toBe(1)
   })
 })
 

@@ -291,6 +291,8 @@ export class BasicCompactionEngine extends CompactionEngine {
    * Without a configured summary target the call goes to the route recorded
    * on the latest assistant message, then the latest request header, then the
    * agent options. A model selected for a later request is not used.
+   * A failed attempt retries under the summary route's provider retry policy
+   * while `compactionRetries` allows and cancellation is clear.
    * Override this sole hook for a template or remote summarizer.
    * @param input - replayed conversation prefix (system, tools, and leading messages) to condense.
    * @param agent - supplies the session history, fallback model, and session id.

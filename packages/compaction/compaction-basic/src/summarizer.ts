@@ -5,10 +5,10 @@
  */
 
 import type { Context } from '@deepseek-ai/cordis'
-import { contentHasImage, BlockAssembler, LlmError } from '@deepseek-ai/dsh-llm'
+import { contentHasImage, BlockAssembler, isRetryableFailureCode, LlmError } from '@deepseek-ai/dsh-llm'
 import { deepFreeze } from '@deepseek-ai/dsh-util-values'
 import type {
-  ContentBlock, FinishReason, GenerateOptions, Message, RequestMessage, TokenUsage, ToolSchema,
+  ContentBlock, FinishReason, GenerateOptions, Message, RequestMessage, ResolvedRetryPolicy, TokenUsage, ToolSchema,
 } from '@deepseek-ai/dsh-llm'
 import type { Agent } from '@deepseek-ai/dsh-agent'
 
@@ -16,6 +16,8 @@ interface SummaryConfig {
   readonly summarizationProvider: string
   readonly summarizationModel: string
   readonly maxTokens: number
+  /** Retries after the first failed summary attempt. */
+  readonly compactionRetries: number
 }
 
 /** Exact provider/model pair that receives one summarization request. */
@@ -112,7 +114,9 @@ export type SummaryResult = {
 /**
  * Run the default cache-reusing `ctx.llm.stream()` summarization call: replay
  * the conversation prefix, then append the compaction instruction as the final
- * user message so the provider's warm prefix cache is reused.
+ * user message so the provider's warm prefix cache is reused. A failed attempt
+ * is retried up to `compactionRetries` times when the summary route's provider
+ * policy admits its failure code; cancellation always wins.
  * @param ctx - context providing the LLM service.
  * @param config - resolved backend configuration.
  * @param input - replayed conversation prefix (system, tools, and leading messages) to condense.
@@ -139,7 +143,6 @@ export async function summarizeWithLlm(
     )
   }
 
-  const assembler = new BlockAssembler()
   const messages: RequestMessage[] = [
     ...input.messages,
     deepFreeze({
@@ -158,9 +161,13 @@ export async function summarizeWithLlm(
     purpose: 'compaction',
     ...signal === undefined ? {} : { signal },
   }
-  for await (const chunk of ctx.llm.stream(options)) assembler.push(chunk)
-  const error = finishError(assembler.finish)
-  if (error !== undefined) throw error
+  const assembler = await assembleSummary(
+    ctx,
+    options,
+    config.compactionRetries,
+    ctx.llm.providerRetryPolicy(target.provider),
+    signal,
+  )
 
   const rawOutput = assembler.blocks()
   const summary = summaryText(rawOutput)
@@ -189,6 +196,44 @@ export function frameSummary(summary: readonly ContentBlock[]): ContentBlock[] {
     ...summary,
     { type: 'text', text: SUMMARY_CLOSE_TAG },
   ]
+}
+
+/** Provider failure code of one failed attempt, or undefined for a non-LLM error. */
+function failureCode(error: unknown): string | undefined {
+  return error instanceof LlmError ? error.code : undefined
+}
+
+/**
+ * Stream one summary into its own assembler, retrying provider failures that
+ * the route's policy admits while the attempt budget lasts.
+ * @param ctx - context providing the LLM service.
+ * @param options - complete summarization request; every attempt dispatches it unchanged.
+ * @param retries - retries after the first attempt.
+ * @param policy - provider policy captured for the summary route.
+ * @param signal - optional cancellation that ends the retry loop immediately.
+ * @returns the assembler holding the successful attempt's complete output.
+ */
+async function assembleSummary(
+  ctx: Context,
+  options: GenerateOptions,
+  retries: number,
+  policy: ResolvedRetryPolicy,
+  signal: AbortSignal | undefined,
+): Promise<BlockAssembler> {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      const assembler = new BlockAssembler()
+      for await (const chunk of ctx.llm.stream(options)) assembler.push(chunk)
+      const error = finishError(assembler.finish)
+      if (error !== undefined) throw error
+      return assembler
+    } catch (error: unknown) {
+      signal?.throwIfAborted()
+      if (attempt >= retries
+        || failureCode(error) === 'ABORTED'
+        || !isRetryableFailureCode(policy, failureCode(error))) throw error
+    }
+  }
 }
 
 /** Map a terminal summarization finish to its fail-closed error. */
