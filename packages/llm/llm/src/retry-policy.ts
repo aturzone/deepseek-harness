@@ -200,3 +200,19 @@ export function resolveRetryPolicy(
       throw new Error(`${path}.mode must be "normal" or "always"`)
   }
 }
+
+/**
+ * Whether one failure code is eligible for retry under a resolved policy.
+ * `normal` admits only its configured `retryableCodes`; `always` admits every
+ * classified model-request failure. Cancellation is not a policy decision and
+ * stays with the caller.
+ * @param policy - resolved provider policy captured with the route registration.
+ * @param code - provider failure code, or undefined for an unclassified failure.
+ * @returns true when the policy admits a retry for the failure.
+ */
+export function isRetryableFailureCode(
+  policy: ResolvedRetryPolicy,
+  code: string | undefined,
+): boolean {
+  return policy.mode === 'always' || (code !== undefined && policy.retryableCodes.includes(code))
+}

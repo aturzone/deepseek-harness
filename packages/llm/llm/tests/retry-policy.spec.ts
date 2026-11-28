@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import Schema from '@deepseek-ai/schemastery'
 import {
+  isRetryableFailureCode,
   LLM_FAILURE_CODES,
   resolveRetryPolicy,
   RETRY_CODE_CHOICES,
@@ -135,5 +136,20 @@ describe('provider retry policy', () => {
     expect(RETRY_CODE_CHOICES).toContain('STREAM_CLOSED')
     const defaults = resolveRetryPolicy(undefined, 'provider.retryPolicy')
     expect(defaults.mode === 'normal' ? defaults.retryableCodes : []).not.toContain('STREAM_CLOSED')
+  })
+})
+
+describe('isRetryableFailureCode', () => {
+  it('admits only the codes a normal policy lists', () => {
+    const policy = resolveRetryPolicy({ mode: 'normal', retryableCodes: ['SERVER'] }, 'provider.retryPolicy')
+    expect(isRetryableFailureCode(policy, 'SERVER')).toBe(true)
+    expect(isRetryableFailureCode(policy, 'AUTH')).toBe(false)
+    expect(isRetryableFailureCode(policy, undefined)).toBe(false)
+  })
+
+  it('admits every classified failure under an always policy', () => {
+    const policy = resolveRetryPolicy({ mode: 'always' }, 'provider.retryPolicy')
+    expect(isRetryableFailureCode(policy, 'AUTH')).toBe(true)
+    expect(isRetryableFailureCode(policy, undefined)).toBe(true)
   })
 })
