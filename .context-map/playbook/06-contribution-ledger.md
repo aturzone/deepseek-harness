@@ -54,11 +54,12 @@ rebased onto `origin/master` = `dsh-v0.2.3-alpha.2` (`4b399c39a6`); tips are in 
 | 33 | Context occupancy drops to 0% after a failed API request (Discussion #14387) | report + patch | **published**, awaiting reply | comment: `#discussioncomment-19943510` · branch `fix/context-pressure-zero-usage-sample` @ `fee76af0a8` · regression (real sample then error-attempt zero sample expects 100/100) fails pre-fix with 0/0; token-meter 138/138, `tsc -b` 0, oxlint 0, changed file 100% coverage | Only positive-pressure samples are accepted; first-failure sessions read unknown instead of 0%; `contextPressure` stateVersion 6 → 7 so old checkpoints refold |
 | 34 | Lone surrogate from a split emoji bricks the session (Discussions #14406/#14391) | report (re-confirmation) | **published**, same carrier as item 16 | comments: `#discussioncomment-19943511`, `#discussioncomment-19943512` · branch `fix/tool-result-well-formed` @ `cb1a270940` sanitizes at all three `tool/result` writers; `run_code` output flows through the tool batch writer | Workaround until a release carries it: `slice(...).toWellFormed()` in `run_code`; repairing a poisoned session log is unsupported |
 | 35 | UTF-8 BOM in the profile `package.json` crashes startup (Discussion #14459) | report + patch | **published**, awaiting reply | comment: `#discussioncomment-19970452` · branch `fix/profile-manifest-utf8-bom` @ `2f115e4b59` · regression fails pre-fix with the reported `Unexpected token '\uFEFF'`; app-boot 5,688/5,688, `tsc -b` 0, oxlint 0, `profile.ts` 100% coverage | Strips one leading BOM before `JSON.parse`; other malformed manifest content still fails loud. Workaround on rc.5: re-save the manifest as UTF-8 without BOM |
+| 36 | A compaction summary survives a refused checkpoint replacement and poisons the log (Discussion #14472) | report + patch | **published**, awaiting reply | comment: `#discussioncomment-19993426` · branch `fix/compaction-span-atomic-commit` @ `daa0d9f4b2` · regression refuses the checkpoint append and asserts only `compaction/start`+`compaction/end`; compaction-basic 182/182, `tsc -b` 0, oxlint 0, scoped `region.ts` coverage identical to master | Defect B fixed by one `Session.append([...])` batch; Defect A (three protected-head notions) needs the four surface values or a violating log; the tool-result pruner's same two-append shape is a noted follow-up |
 | 32 | `team_task_list` rejects an empty-string `owner` combined with `unowned` (Discussion #14280) | report + patch | **published**, awaiting reply | comment: `#discussioncomment-19880649` · branch `fix/team-task-list-empty-owner` @ `e05381cc0a` · regression fails pre-fix with the reported `owner and unowned filters cannot be combined`; owning file 46/46, `tsc -b` 0, oxlint 0, changed file 100% coverage | Trim before the mutual-exclusion guard and treat empty/whitespace as no filter (also for name resolution); a real owner name + `unowned` still rejects INVALID_ARGS |
 
 ## Baseline facts
 
-- Upstream accepted/merged: **0** (re-verified 2026-11-28; no merged PR has ever existed).
+- Upstream accepted/merged: **0** (re-verified 2026-11-29; no merged PR has ever existed).
 - Upstream business: external PRs closed (`CONTRIBUTING.md:9`); Issues disabled; Discussions only.
 - Community expert engagement: PerryLink (not DeepSeek-affiliated) confirmed the settings bug on `fcc0ad46` and proposed a refinement we implemented.
 - Patches are on the fork `aturzone/deepseek-harness`; upstream `origin` remains canonical.
@@ -523,6 +524,54 @@ rebased onto `origin/master` = `dsh-v0.2.3-alpha.2` (`4b399c39a6`); tips are in 
   jobs on this host; host stays on rc.3. Handoff recorded in brain (`journal`, `memory`); daily check is not
   recreated until the migration is done. Post-migration order: re-clone/restore checkout → rebase the 18 branches
   onto rc.4 → upgrade runtime + profile plugins to rc.4 → recreate the daily check.
+
+### 2026-11-29 — daily check: alpha.3 wave verified, local refs reconciled, compaction atomic-commit fix
+
+**Sync:** `git fetch origin upstream` — `upstream/master` = `origin/master` = `master` = `841f76d3c5`
+(`dsh-v0.2.3-alpha.3`, +1,150 commits over alpha.2, published by the 2026-11-28 late wave); 0 ahead, 0 behind, nothing
+to fast-forward. npm `alpha` = 0.2.3-alpha.3; `latest`/`next` remain 0.2.2-rc.5.
+
+**Branch queue reconciled.** The published queue is the wave's 25 active branches on `841f76d3c5` plus the
+retire-candidate (fork-only), and every fork tip matched the ledger. The wave rebased through local `alpha-c/*`
+transport branches and force-pushed the published `fix/*` names, but the main clone's local `fix/*` refs still named
+the alpha.2 tips (checked out in four worktrees). Reattached each worktree to its published tip (detach →
+`git branch -f` → switch): `fix/context-pressure-zero-usage-sample` `598648f94f`,
+`fix/profile-manifest-utf8-bom` `7205384496`, `fix/team-task-list-empty-owner` `e94dfb640b`,
+`fix/compact-failure-cause` `9ec6ccd010`. Audit after: **25 current, 0 drift** (excluding the local-only `alpha-c/*`
+wave refs, kept as transport records and not published).
+
+**New report fixed (#14472, filed 2026-11-28):** a compaction whose surface replacement is refused leaves
+`compaction/summary` durable, and the next load rejects the log (`compaction cannot shadow the protected system
+head`). Defect B is fixed by committing the summary and checkpoint in one `Session.append([...])` batch — array
+admission validates the replacement before either row is written, and the checkpoint cites the summary through the
+documented next-sequence value. Branch `fix/compaction-span-atomic-commit` @ `daa0d9f4b2`, reported
+`#discussioncomment-19993426`. Evidence: the regression refuses the checkpoint append and asserts only
+`compaction/start`+`compaction/end` (pre-fix the summary was present); two commit-body classification tests were
+adapted to inject their refusal through the batch; compaction-basic 182/182; `tsc -b` 0; oxlint 0; scoped coverage
+for `region.ts` is identical to unmodified master (99.43 / 99.2 / 100 / 99.38, with the pre-existing summarizer
+`recover(...) === false` branch covered by other suites in the repo-wide gate). Defect A (three different
+protected-head notions) was not guessed: the four surface values argszero listed, or a violating log, are needed.
+The tool-result pruner's same two-append shape is left as a follow-up.
+
+**Public channel:** the two unread notifications are unrelated to DSH (`aturzone/TONpayment` CI failure and an
+`avan-platform/platform` PR) and were left untouched. Tracked sweep: #14176/#14220 are settled; #14414, #14498 and
+#14499 have no replies yet; #14472 now has argszero's analysis plus a second contributor engaging. No DSH mentions
+and still zero maintainer replies.
+
+**Host guard:** every heavy command ran alone under `flock .tools/heavy.lock` with
+`NODE_OPTIONS=--max-old-space-size=3072`; swap stayed ≈2.7 GB (limit 8 GB) and available memory ≈8.5 GB. The new
+alpha.3 worktree's install + native build ran the same way.
+
+**Status changes:** new row 36 (#14472) = **published**, branch offered. merged upstream = 0.
+
+**Checks run:** compaction-basic suite 182/182; `tsc -b packages/compaction/compaction-basic` 0; oxlint 0 on both
+files; baseline-vs-change scoped coverage comparison; queue audit 25 current / 0 drift.
+
+**Blocked by:** maintainer attention unchanged; the reattached worktrees carry alpha.2 `node_modules`, so their next
+test run needs `pnpm install --frozen-lockfile` + `pnpm run build:native-system` first.
+
+**Next:** decode #14472's four surface values if supplied; atomic commit for the pruner sibling; staged rc.5 swap
+still needs a supervised host-shell window.
 
 ### 2026-11-28 (late) — 0.2.3-alpha.3 wave: all active branches current; host crash diagnosed
 
