@@ -240,6 +240,18 @@ function compactEvents(session: Session): SessionEvent[] {
   return session.snapshotEvents().filter(event => event.type.startsWith('compaction/'))
 }
 
+/** Refuse the summary record append the way a failed surface commit would. */
+function refuseSummaryAppend(session: Session): void {
+  const append = session.append.bind(session)
+  vi.spyOn(session, 'append').mockImplementation(((type: string | readonly unknown[][], ...rest: never[]) => {
+    const candidates = Array.isArray(type) ? type : [[type, ...rest]]
+    if (candidates.some(candidate => Array.isArray(candidate) && candidate[0] === 'compaction/summary')) {
+      throw new Error('summary record rejected')
+    }
+    return (append as (...args: never[]) => unknown)(type as never, ...rest)
+  }) as never)
+}
+
 describe('compactNow through the real loop', () => {
   it('passes logged image omissions to the summarizer without changing the original message', async () => {
     const { ctx, agent, compact } = await loopHarness()
@@ -405,6 +417,28 @@ describe('compactNow through the real loop', () => {
     }))
     await agent.whenIdle()
     expect(adapter.requests).toHaveLength(2)
+  })
+
+  it('does not persist a summary when the checkpoint replacement is refused', async () => {
+    const harness = await loopHarness()
+    const { agent, compact } = harness
+    await seedHistory(harness)
+    const append = agent.session.append.bind(agent.session)
+    const refused = vi.spyOn(agent.session, 'append').mockImplementation(((type: string | readonly unknown[][], ...rest: never[]) => {
+      const candidates = Array.isArray(type) ? type : [[type, ...rest]]
+      if (candidates.some(candidate => Array.isArray(candidate) && candidate[0] === 'user/message')) {
+        throw new Error('surface replace refused')
+      }
+      return (append as (...args: never[]) => unknown)(type as never, ...rest)
+    }) as never)
+
+    const error = await rejection(compact.compactNow(agent, SIGNAL))
+
+    expect(refused).toHaveBeenCalled()
+    expect(error.code).toBe('commit')
+    expect(error.cause).toMatchObject({ message: 'surface replace refused' })
+    // A refused surface replacement must not leave the summary that described it.
+    expect(compactEvents(agent.session).map(event => event.type)).toEqual(['compaction/start', 'compaction/end'])
   })
 })
 
@@ -690,11 +724,7 @@ describe('compactNow transaction and failure classification', () => {
     const session = closedConversation(2)
     let released = 0
     const agent = fakeAgent(session, () => () => { released += 1 })
-    const append = session.append.bind(session)
-    vi.spyOn(session, 'append').mockImplementation(((type: string, ...rest: never[]) => {
-      if (type === 'compaction/summary') throw new Error('summary record rejected')
-      return (append as (...args: never[]) => unknown)(type as never, ...rest)
-    }) as never)
+    refuseSummaryAppend(session)
 
     const error = await rejection(compact.compactNow(agent, SIGNAL))
     vi.restoreAllMocks()
@@ -709,11 +739,7 @@ describe('compactNow transaction and failure classification', () => {
     const { ctx, compact } = detachedService()
     const session = closedConversation(2)
     const agent = fakeAgent(session, () => () => undefined)
-    const append = session.append.bind(session)
-    vi.spyOn(session, 'append').mockImplementation(((type: string, ...rest: never[]) => {
-      if (type === 'compaction/summary') throw new Error('summary record rejected')
-      return (append as (...args: never[]) => unknown)(type as never, ...rest)
-    }) as never)
+    refuseSummaryAppend(session)
     vi.spyOn(ctx.sessions, 'flush').mockRejectedValueOnce(new Error('disk full'))
 
     const error = await rejection(compact.compactNow(agent, SIGNAL))
