@@ -328,9 +328,10 @@
 .frame[data-sidebar-drawer] .sidebarCol {
   position: absolute;
   grid-area: auto;
-  /* The drawer pins to the physical left and slides with translateX(-100%),
-     so its geometry, including this inset, stays physical. */
-  inset: 0 auto 0 0;
+  /* The drawer pins to the inline-start edge; the closed transform below slides
+     it off that same edge, so both follow the writing direction. */
+  inset-block: 0;
+  inset-inline: 0 auto;
   z-index: 71;
   box-sizing: border-box;
   border-inline-end: none;
@@ -340,7 +341,7 @@
 }
 
 .frame[data-sidebar-drawer][data-sidebar-collapsed] .sidebarCol {
-  transform: translateX(-100%);
+  transform: translateX(calc(var(--dsh-inline-sign) * -100%));
   visibility: hidden;
   transition:
     transform var(--ds-transition-duration-slow) var(--ds-ease-in-out),

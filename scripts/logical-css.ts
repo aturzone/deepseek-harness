@@ -9,6 +9,10 @@
  * shorthands as logical longhands. Gradient directions have no logical keyword, so the direction
  * sheet publishes `--dsh-inline-start`/`--dsh-inline-end` and these sheets use them.
  *
+ * Inline travel mirrors by multiplying the distance with `--dsh-inline-sign` (`1` in a
+ * left-to-right document, `-1` in a right-to-left one), so a `translateX` that moves along the
+ * inline axis must contain that variable; a physical `translateX` keeps its direction in both.
+ *
  * CSS anchor positioning exposes only physical sides (`anchor(left)`, `anchor(right)`, and the
  * `@position-try` fallbacks that pair with them), and a few declarations tie a physical side to
  * physical geometry in script or to a physical glyph. Those stay physical: each is recorded in
@@ -110,31 +114,25 @@ export const LOGICAL_CSS_EXCEPTIONS: readonly LogicalCssException[] = [
     file: 'packages/client/ui-layout/src/client/AppFrame.module.css',
     declaration: 'border-radius: var(--dsh-windows-content-radius) 0 0 0',
     count: 1,
-    reason: 'the leading seat follows the macOS traffic lights, the drag handle centers with a physical half-width margin, the drawer slide is physical geometry, and the Windows content radius is the OS window corner',
-  },
-  {
-    file: 'packages/client/ui-layout/src/client/AppFrame.module.css',
-    declaration: 'inset: 0 auto 0 0',
-    count: 1,
-    reason: 'the leading seat follows the macOS traffic lights, the drag handle centers with a physical half-width margin, the drawer slide is physical geometry, and the Windows content radius is the OS window corner',
+    reason: 'the leading seat follows the macOS traffic lights, the drag handle centers with a physical half-width margin, and the Windows content radius is the OS window corner',
   },
   {
     file: 'packages/client/ui-layout/src/client/AppFrame.module.css',
     declaration: 'left: 12px',
     count: 2,
-    reason: 'the leading seat follows the macOS traffic lights, the drag handle centers with a physical half-width margin, the drawer slide is physical geometry, and the Windows content radius is the OS window corner',
+    reason: 'the leading seat follows the macOS traffic lights, the drag handle centers with a physical half-width margin, and the Windows content radius is the OS window corner',
   },
   {
     file: 'packages/client/ui-layout/src/client/AppFrame.module.css',
     declaration: 'left: 88px',
     count: 2,
-    reason: 'the leading seat follows the macOS traffic lights, the drag handle centers with a physical half-width margin, the drawer slide is physical geometry, and the Windows content radius is the OS window corner',
+    reason: 'the leading seat follows the macOS traffic lights, the drag handle centers with a physical half-width margin, and the Windows content radius is the OS window corner',
   },
   {
     file: 'packages/client/ui-layout/src/client/AppFrame.module.css',
     declaration: 'margin-left: -4px',
     count: 1,
-    reason: 'the leading seat follows the macOS traffic lights, the drag handle centers with a physical half-width margin, the drawer slide is physical geometry, and the Windows content radius is the OS window corner',
+    reason: 'the leading seat follows the macOS traffic lights, the drag handle centers with a physical half-width margin, and the Windows content radius is the OS window corner',
   },
   {
     file: 'packages/client/ui-sidebar/src/client/SidebarRoot.module.css',
@@ -149,10 +147,22 @@ export const LOGICAL_CSS_EXCEPTIONS: readonly LogicalCssException[] = [
     reason: 'the Windows caption New Session control follows the physical-left sidebar toggle',
   },
   {
+    file: 'packages/client/ui-sidebar/src/client/SidebarRoot.module.css',
+    declaration: 'transform: translateX(4px)',
+    count: 1,
+    reason: 'the macOS hiddenInset titlebar nudge aligns the toggle with the physical traffic lights',
+  },
+  {
     file: 'packages/client/ui-sidebar-right/src/client/shell/SidebarRight.module.css',
     declaration: 'right: 0',
     count: 1,
     reason: 'the docked panel anchors to the physical right edge and its hidden state slides off it with a physical translateX',
+  },
+  {
+    file: 'packages/client/ui-sidebar-right/src/client/shell/SidebarRight.module.css',
+    declaration: 'transform: translateX(var(--dsh-sidebar-width))',
+    count: 2,
+    reason: 'the docked panel is anchored to the physical right edge, so its closed slide and starting style stay physical',
   },
   {
     file: 'packages/client/ui-sidebar-right/src/client/shell/SidebarRight.module.css',
@@ -221,16 +231,28 @@ export const LOGICAL_CSS_EXCEPTIONS: readonly LogicalCssException[] = [
     reason: 'CSS anchor positioning backs the opaque pixels with anchor(left)',
   },
   {
-    file: 'packages/client/ui-primitives/src/client/SegmentedControl.module.css',
-    declaration: 'left: 4px',
-    count: 1,
-    reason: 'the indicator offset and its translateX index arithmetic are physical geometry',
-  },
-  {
     file: 'packages/client/ui-primitives/src/client/Toast.module.css',
     declaration: 'left: 50%',
     count: 1,
     reason: 'a fixed centered banner sizes against physical left plus translateX(-50%), which has no logical form',
+  },
+  {
+    file: 'packages/client/ui-primitives/src/client/Toast.module.css',
+    declaration: 'transform: translateX(-50%)',
+    count: 1,
+    reason: 'the banner centers on the physical viewport, so its half-width offset composes with the recorded physical left inset',
+  },
+  {
+    file: 'packages/client/ui-primitives/src/client/Tooltip.module.css',
+    declaration: 'transform: translateX(-50%)',
+    count: 1,
+    reason: 'the bubble position is measured in script and published as a physical-composing inline inset, so the centering offset stays physical',
+  },
+  {
+    file: 'packages/client/ui-primitives/src/client/Tooltip.module.css',
+    declaration: 'transform: translateX(-100%)',
+    count: 1,
+    reason: 'the bubble position is measured in script and published as a physical-composing inline inset, so the end-alignment offset stays physical',
   },
 ]
 
@@ -268,6 +290,36 @@ const PHYSICAL_SHORTHAND = new Set(['margin', 'padding', 'inset'])
 const PHYSICAL_GRADIENT = /(?:linear|radial|conic)-gradient\(\s*to\s+(?:left|right)\b/
 
 const DECLARATION = /(?:^|[;{])\s*([a-z-]+)\s*:\s*([^;{}]*)/gm
+
+/** A transform argument that mirrors its distance with the writing-direction sign. */
+const INLINE_SIGN = /var\(\s*--dsh-inline-sign\s*\)/
+
+/**
+ * Report a transform whose horizontal translation assumes a physical direction.
+ *
+ * `translateX(0)` is a no-op, and an argument that multiplies its distance by
+ * `var(--dsh-inline-sign)` mirrors with the document. Every other non-zero translation, including
+ * a negative one, lands on the same physical side in a right-to-left document.
+ * @param value - a `transform` declaration value.
+ * @returns whether any `translateX` in the value is physical.
+ */
+function physicalTranslate(value: string): boolean {
+  for (const match of value.matchAll(/translateX\(/g)) {
+    const start = match.index + match[0].length
+    let depth = 1
+    let end = start
+    for (; end < value.length && depth > 0; end++) {
+      const character = value[end]
+      if (character === '(') depth++
+      else if (character === ')') depth--
+    }
+    const argument = value.slice(start, end - 1).trim()
+    if (/^0(?:px|%)?$/.test(argument)) continue
+    if (INLINE_SIGN.test(argument)) continue
+    return true
+  }
+  return false
+}
 
 /** Replace comment characters with spaces while keeping every newline, so offsets and lines stay valid. */
 function maskComments(source: string): string {
@@ -368,6 +420,7 @@ export function scanLogicalCss(
           || PHYSICAL_SHORTHAND.has(property) && asymmetricShorthand(value)
           || property === 'border-radius' && asymmetricCorners(value)
           || PHYSICAL_GRADIENT.test(value)
+          || property === 'transform' && physicalTranslate(value)
         if (!physical) continue
         const declaration = normalized(property, value)
         const entry = recorded.get(`${file}\n${declaration}`)

@@ -22,15 +22,16 @@
 .indicator {
   position: absolute;
   top: 4px;
-  /* The offset and the translateX index arithmetic below are physical geometry. */
-  left: 4px;
+  /* The indicator starts at the inline-start edge; the sign mirrors the index
+     arithmetic, so the selected segment stays under the indicator. */
+  inset-inline-start: 4px;
   width: calc((100% - 8px - 2px * (var(--dsh-segment-count) - 1)) / var(--dsh-segment-count));
   height: calc(100% - 8px);
   border: 0;
   border-radius: var(--dsw-radius-sm);
   background: var(--dsw-alias-bg-layer-1);
   box-shadow: var(--dsw-elevation-soft);
-  transform: translateX(calc(var(--dsh-segment-index) * (100% + 2px)));
+  transform: translateX(calc(var(--dsh-inline-sign) * var(--dsh-segment-index) * (100% + 2px)));
   transition: transform 160ms ease;
   pointer-events: none;
 }

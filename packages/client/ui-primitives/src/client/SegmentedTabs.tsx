@@ -62,7 +62,7 @@ export function SegmentedTabs<Value extends string>({ items, value, onChange, la
       <span
         className={css.indicator}
         aria-hidden="true"
-        style={{ width: `calc((100% - 2 * var(--segmented-tabs-inset)) / ${items.length})`, transform: `translateX(${selectedIndex * 100}%)` }}
+        style={{ width: `calc((100% - 2 * var(--segmented-tabs-inset)) / ${items.length})`, transform: `translateX(calc(var(--dsh-inline-sign) * ${selectedIndex * 100}%))` }}
       />
       {items.map((item, index) => (
         <Pill
