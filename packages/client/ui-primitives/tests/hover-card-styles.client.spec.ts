@@ -38,9 +38,11 @@ describe('HoverCard.module.css', () => {
 
   it('keeps a card that fits on neither side off its anchor: 8px below or above it, from the anchor\'s start edge', () => {
     const below = declarations('@position-try --dsh-hover-card-below')
-    expect([below.get('position-area'), below.get('inset')]).toEqual(['block-end span-inline-end', '8px 8px 8px 0'])
+    expect([below.get('position-area'), below.get('inset-block'), below.get('inset-inline')])
+      .toEqual(['block-end span-inline-end', '8px', '0 8px'])
     const above = declarations('@position-try --dsh-hover-card-above')
-    expect([above.get('position-area'), above.get('inset')]).toEqual(['block-start span-inline-end', '8px 8px 8px 0'])
+    expect([above.get('position-area'), above.get('inset-block'), above.get('inset-inline')])
+      .toEqual(['block-start span-inline-end', '8px', '0 8px'])
   })
 
   it('holds a card too tall to go below or above its anchor at the viewport\'s bottom and end margins, as the last fallback', () => {

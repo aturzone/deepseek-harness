@@ -16,7 +16,7 @@
 
 .text {
   flex: none;
-  margin-right: auto;
+  margin-inline-end: auto;
 }
 
 .directory {

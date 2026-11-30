@@ -48,7 +48,7 @@
 .remove {
   position: absolute;
   top: 4px;
-  right: 4px;
+  inset-inline-end: 4px;
   z-index: 1;
   display: grid;
   place-items: center;
@@ -113,6 +113,8 @@
   }
 }
 
+/* Previous/next keep their physical sides: each pairs with a physical chevron
+   glyph, so a logical side would point the glyph the wrong way in RTL. */
 .arrowLeft {
   left: 4px;
 }

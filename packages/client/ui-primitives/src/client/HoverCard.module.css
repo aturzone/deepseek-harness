@@ -45,12 +45,14 @@
 
 @position-try --dsh-hover-card-below {
   position-area: block-end span-inline-end;
-  inset: 8px 8px 8px 0;
+  inset-block: 8px;
+  inset-inline: 0 8px;
 }
 
 @position-try --dsh-hover-card-above {
   position-area: block-start span-inline-end;
-  inset: 8px 8px 8px 0;
+  inset-block: 8px;
+  inset-inline: 0 8px;
 }
 
 @position-try --dsh-hover-card-held {

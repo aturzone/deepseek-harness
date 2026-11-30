@@ -29,7 +29,7 @@
 .list {
   position: absolute;
   top: calc(100% + 4px);
-  left: 0;
+  inset-inline-start: 0;
   z-index: 100;
   min-width: min(144px, calc(100vw - 24px));
   max-width: min(360px, calc(100vw - 24px));
@@ -40,7 +40,9 @@
   display: none;
 }
 
-/* Every candidate reserves layout-window margins while browser zoom moves the page. */
+/* Every candidate reserves layout-window margins while browser zoom moves the page.
+   CSS anchor positioning exposes physical sides only: the portal and submenu placement
+   below, including their @position-try fallbacks, keep physical insets and anchor names. */
 .portal {
   --dsh-menu-window-top: max(12px, var(--dsh-frame-overlay-top, 12px));
   position: fixed;
@@ -133,8 +135,8 @@
 }
 
 .alignEnd {
-  left: auto;
-  right: 0;
+  inset-inline-start: auto;
+  inset-inline-end: 0;
 }
 
 /* Tall lists scroll within the layout viewport, independently of pinch zoom.
@@ -216,7 +218,7 @@
   font-size: 13px;
   line-height: 20px;
   color: var(--dsw-alias-label-primary);
-  text-align: left;
+  text-align: start;
 }
 
 @media (hover: hover) {

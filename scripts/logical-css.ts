@@ -1,0 +1,354 @@
+/**
+ * Reject physical CSS sides in the client packages whose style sheets honor the writing direction.
+ *
+ * A declaration that names a physical side assumes left-to-right: in an RTL writing direction the
+ * control or spacing lands on the wrong side. Converted packages therefore express sides with
+ * logical properties — `inset-inline-start`/`inset-inline-end`, `margin-inline-*`,
+ * `padding-inline-*`, `border-inline-*`, and `text-align: start`/`end` — and asymmetric
+ * `margin`/`padding`/`inset` shorthands as block/inline longhands.
+ *
+ * CSS anchor positioning exposes only physical sides (`anchor(left)`, `anchor(right)`, and the
+ * `@position-try` fallbacks that pair with them), and a few declarations tie a physical side to
+ * physical geometry in script or to a physical glyph. Those stay physical: each is recorded in
+ * {@link LOGICAL_CSS_EXCEPTIONS} with the reason it has no safe logical equivalent, and the scan
+ * reports a recorded exception whose declaration disappeared so the list cannot rot.
+ *
+ * Packages whose style sheets the product has not converted are not scanned; add one to
+ * {@link LOGICAL_CSS_PACKAGES} together with its conversion.
+ */
+
+import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { join, relative, resolve } from 'node:path'
+
+/** Packages whose style sheets must express direction-dependent sides logically. */
+export const LOGICAL_CSS_PACKAGES: readonly string[] = [
+  'packages/client/ui-chat',
+  'packages/client/ui-primitives',
+  'packages/client/ui-conversation',
+  'packages/client/ui-layout',
+  'packages/client/ui-attachment',
+  'packages/client/locale',
+  'packages/client/ui-commands',
+  'packages/client/ui-input-trigger',
+]
+
+/** A physical declaration kept on purpose, with the reason it cannot become logical. */
+export interface LogicalCssException {
+  /** Repository-relative style-sheet path. */
+  readonly file: string
+  /** Normalized `property: value` text, whitespace collapsed. */
+  readonly declaration: string
+  /** Exact number of times the declaration currently appears in the file. */
+  readonly count: number
+  /** Why no logical property expresses this declaration. */
+  readonly reason: string
+}
+
+/**
+ * Physical declarations that stay physical.
+ *
+ * The chat statistics dialog anchors its popover with `anchor(left)`, which the CSS anchor
+ * positioning API exposes only physically (the same rule governs the menu, submenu, and context
+ * meter popovers below). The remaining entries pair a physical side with physical geometry: a
+ * transform offset, a script-computed pixel inset, or a glyph whose shape is physical.
+ */
+export const LOGICAL_CSS_EXCEPTIONS: readonly LogicalCssException[] = [
+  {
+    file: 'packages/client/ui-attachment/src/AttachmentRail.module.css',
+    declaration: 'left: 4px',
+    count: 1,
+    reason: 'the previous/next arrows pair a physical side with their physical glyph',
+  },
+  {
+    file: 'packages/client/ui-attachment/src/AttachmentRail.module.css',
+    declaration: 'right: 4px',
+    count: 1,
+    reason: 'the previous/next arrows pair a physical side with their physical glyph',
+  },
+  {
+    file: 'packages/client/ui-chat/src/client/chat/stat-dialog.module.css',
+    declaration: 'left: 12px',
+    count: 2,
+    reason: 'CSS anchor positioning exposes anchor(left)/anchor(right) only; its @position-try fallbacks pair with them',
+  },
+  {
+    file: 'packages/client/ui-chat/src/client/chat/stat-dialog.module.css',
+    declaration: 'left: anchor(left)',
+    count: 2,
+    reason: 'CSS anchor positioning exposes anchor(left)/anchor(right) only; its @position-try fallbacks pair with them',
+  },
+  {
+    file: 'packages/client/ui-chat/src/client/chat/stat-dialog.module.css',
+    declaration: 'right: 12px',
+    count: 4,
+    reason: 'CSS anchor positioning exposes anchor(left)/anchor(right) only; its @position-try fallbacks pair with them',
+  },
+  {
+    file: 'packages/client/ui-conversation/src/client/skeleton/ContextMeter.module.css',
+    declaration: 'left: 12px',
+    count: 2,
+    reason: 'the breakdown panel uses CSS anchor positioning, whose anchor() and @position-try sides are physical',
+  },
+  {
+    file: 'packages/client/ui-conversation/src/client/skeleton/ContextMeter.module.css',
+    declaration: 'left: anchor(left)',
+    count: 2,
+    reason: 'the breakdown panel uses CSS anchor positioning, whose anchor() and @position-try sides are physical',
+  },
+  {
+    file: 'packages/client/ui-conversation/src/client/skeleton/ContextMeter.module.css',
+    declaration: 'right: 12px',
+    count: 4,
+    reason: 'the breakdown panel uses CSS anchor positioning, whose anchor() and @position-try sides are physical',
+  },
+  {
+    file: 'packages/client/ui-conversation/src/client/skeleton/ConversationRoot.module.css',
+    declaration: 'left: 4px',
+    count: 1,
+    reason: 'the width handles are physical drag geometry computed from clientX and reserve widths',
+  },
+  {
+    file: 'packages/client/ui-conversation/src/client/skeleton/ConversationRoot.module.css',
+    declaration: 'left: calc(50% - var(--dsh-chat-end-inset) / 2 + var(--dsh-chat-content-width) / 2 + 24px)',
+    count: 1,
+    reason: 'the width handles are physical drag geometry computed from clientX and reserve widths',
+  },
+  {
+    file: 'packages/client/ui-conversation/src/client/skeleton/ConversationRoot.module.css',
+    declaration: 'right: 4px',
+    count: 1,
+    reason: 'the width handles are physical drag geometry computed from clientX and reserve widths',
+  },
+  {
+    file: 'packages/client/ui-conversation/src/client/skeleton/ConversationRoot.module.css',
+    declaration: 'right: calc(50% + var(--dsh-chat-end-inset) / 2 + var(--dsh-chat-content-width) / 2 + 24px)',
+    count: 1,
+    reason: 'the width handles are physical drag geometry computed from clientX and reserve widths',
+  },
+  {
+    file: 'packages/client/ui-layout/src/client/AppFrame.module.css',
+    declaration: 'inset: 0 auto 0 0',
+    count: 1,
+    reason: 'the leading seat follows the macOS traffic lights, the drag handle follows script-computed clientX, and the drawer slide is physical geometry',
+  },
+  {
+    file: 'packages/client/ui-layout/src/client/AppFrame.module.css',
+    declaration: 'left: 12px',
+    count: 3,
+    reason: 'the leading seat follows the macOS traffic lights, the drag handle follows script-computed clientX, and the drawer slide is physical geometry',
+  },
+  {
+    file: 'packages/client/ui-layout/src/client/AppFrame.module.css',
+    declaration: 'left: 88px',
+    count: 2,
+    reason: 'the leading seat follows the macOS traffic lights, the drag handle follows script-computed clientX, and the drawer slide is physical geometry',
+  },
+  {
+    file: 'packages/client/ui-layout/src/client/AppFrame.module.css',
+    declaration: 'margin-left: -4px',
+    count: 1,
+    reason: 'the leading seat follows the macOS traffic lights, the drag handle follows script-computed clientX, and the drawer slide is physical geometry',
+  },
+  {
+    file: 'packages/client/ui-primitives/src/client/JsonTree.module.css',
+    declaration: 'border-left: 6px solid currentColor',
+    count: 1,
+    reason: 'the triangle glyph is drawn by the colored physical border and rotated by a physical transform',
+  },
+  {
+    file: 'packages/client/ui-primitives/src/client/Menu.module.css',
+    declaration: 'left: 12px',
+    count: 6,
+    reason: 'the menu and submenu read their own CSS anchor positions, whose anchor() sides are physical',
+  },
+  {
+    file: 'packages/client/ui-primitives/src/client/Menu.module.css',
+    declaration: 'left: calc(anchor(right) + 4px)',
+    count: 1,
+    reason: 'the menu and submenu read their own CSS anchor positions, whose anchor() sides are physical',
+  },
+  {
+    file: 'packages/client/ui-primitives/src/client/Menu.module.css',
+    declaration: 'left: max(12px, anchor(left))',
+    count: 2,
+    reason: 'the menu and submenu read their own CSS anchor positions, whose anchor() sides are physical',
+  },
+  {
+    file: 'packages/client/ui-primitives/src/client/Menu.module.css',
+    declaration: 'left: max(12px, calc(anchor(right) + 4px))',
+    count: 1,
+    reason: 'the menu and submenu read their own CSS anchor positions, whose anchor() sides are physical',
+  },
+  {
+    file: 'packages/client/ui-primitives/src/client/Menu.module.css',
+    declaration: 'right: 12px',
+    count: 7,
+    reason: 'the menu and submenu read their own CSS anchor positions, whose anchor() sides are physical',
+  },
+  {
+    file: 'packages/client/ui-primitives/src/client/Menu.module.css',
+    declaration: 'right: calc(anchor(left) + 4px)',
+    count: 1,
+    reason: 'the menu and submenu read their own CSS anchor positions, whose anchor() sides are physical',
+  },
+  {
+    file: 'packages/client/ui-primitives/src/client/Menu.module.css',
+    declaration: 'right: max(12px, anchor(right))',
+    count: 1,
+    reason: 'the menu and submenu read their own CSS anchor positions, whose anchor() sides are physical',
+  },
+  {
+    file: 'packages/client/ui-primitives/src/client/Menu.module.css',
+    declaration: 'right: max(12px, calc(anchor(left) + 4px))',
+    count: 1,
+    reason: 'the menu and submenu read their own CSS anchor positions, whose anchor() sides are physical',
+  },
+  {
+    file: 'packages/client/ui-primitives/src/client/MenuSurface.module.css',
+    declaration: 'left: anchor(left)',
+    count: 1,
+    reason: 'CSS anchor positioning backs the opaque pixels with anchor(left)',
+  },
+  {
+    file: 'packages/client/ui-primitives/src/client/SegmentedControl.module.css',
+    declaration: 'left: 4px',
+    count: 1,
+    reason: 'the indicator offset and its translateX index arithmetic are physical geometry',
+  },
+  {
+    file: 'packages/client/ui-primitives/src/client/Toast.module.css',
+    declaration: 'left: 50%',
+    count: 1,
+    reason: 'a fixed centered banner sizes against physical left plus translateX(-50%), which has no logical form',
+  },
+]
+
+/** One physical declaration found in a converted package. */
+export interface LogicalCssViolation {
+  /** Repository-relative style-sheet path. */
+  readonly file: string
+  /** 1-based line of the declaration. */
+  readonly line: number
+  /** Normalized declaration text. */
+  readonly declaration: string
+}
+
+/** Result of scanning the converted packages. */
+export interface LogicalCssScan {
+  /** Physical declarations not recorded as exceptions. */
+  readonly violations: readonly LogicalCssViolation[]
+  /** Recorded exceptions whose declaration is missing or whose count changed. */
+  readonly staleExceptions: readonly string[]
+}
+
+const PHYSICAL_LONGHAND = new Set([
+  'margin-left', 'margin-right', 'padding-left', 'padding-right',
+  'border-left', 'border-right', 'border-left-width', 'border-left-color', 'border-left-style',
+  'border-right-width', 'border-right-color', 'border-right-style', 'left', 'right',
+])
+
+const PHYSICAL_SHORTHAND = new Set(['margin', 'padding', 'inset'])
+
+const DECLARATION = /(?:^|[;{])\s*([a-z-]+)\s*:\s*([^;{}]*)/gm
+
+/** Replace comment characters with spaces while keeping every newline, so offsets and lines stay valid. */
+function maskComments(source: string): string {
+  return source.replace(/\/\*[\s\S]*?\*\//g, comment => comment.replace(/[^\n]/g, ' '))
+}
+
+/** Collapse whitespace in declaration text so the exception list and the scan agree. */
+function normalized(property: string, value: string): string {
+  return `${property}: ${value.trim().replace(/\s+/g, ' ')}`
+}
+
+/** Split a shorthand value on top-level whitespace, keeping function calls and parenthesized math whole. */
+function splitValues(value: string): string[] {
+  const values: string[] = []
+  let current = ''
+  let depth = 0
+  for (const character of value) {
+    if (character === '(' || character === '[') depth++
+    else if (character === ')' || character === ']') depth--
+    if (/\s/.test(character) && depth === 0) {
+      if (current !== '') values.push(current)
+      current = ''
+    } else {
+      current += character
+    }
+  }
+  if (current !== '') values.push(current)
+  return values
+}
+
+/** Report a shorthand whose inline-start and inline-end values differ. */
+function asymmetricShorthand(value: string): boolean {
+  const values = splitValues(value)
+  return values.length === 4 && values[3] !== values[1]
+}
+
+/** Every style sheet under one package, repository-relative. */
+function styleSheets(root: string, packageDir: string): string[] {
+  const directory = join(root, packageDir, 'src')
+  if (!statSync(directory).isDirectory()) throw new Error(`logical-css: ${packageDir} has no src directory`)
+  const found: string[] = []
+  const walk = (current: string): void => {
+    for (const entry of readdirSync(current, { withFileTypes: true })) {
+      const path = join(current, entry.name)
+      if (entry.isDirectory()) walk(path)
+      else if (entry.name.endsWith('.css')) found.push(relative(root, path).split('\\').join('/'))
+    }
+  }
+  walk(directory)
+  if (found.length === 0) throw new Error(`logical-css: ${packageDir} has no style sheets`)
+  return found.sort()
+}
+
+/**
+ * Scan the converted packages for physical sides.
+ * @param root - repository root to resolve the package list and exception paths against.
+ * @param packages - package directories to scan; defaults to every converted package.
+ * @param exceptions - physical declarations kept on purpose; defaults to the recorded list.
+ * @returns unrecorded physical declarations and recorded exceptions that no longer match.
+ */
+export function scanLogicalCss(
+  root = resolve(import.meta.dirname, '..'),
+  packages: readonly string[] = LOGICAL_CSS_PACKAGES,
+  exceptions: readonly LogicalCssException[] = LOGICAL_CSS_EXCEPTIONS,
+): LogicalCssScan {
+  const recorded = new Map<string, { count: number; seen: number }>()
+  for (const exception of exceptions) {
+    recorded.set(`${exception.file}\n${exception.declaration}`, { count: exception.count, seen: 0 })
+  }
+  const violations: LogicalCssViolation[] = []
+  for (const packageDir of packages) {
+    for (const file of styleSheets(root, packageDir)) {
+      const masked = maskComments(readFileSync(join(root, file), 'utf8'))
+      for (const match of masked.matchAll(DECLARATION)) {
+        const property = match[1] ?? ''
+        const value = match[2] ?? ''
+        const physical = PHYSICAL_LONGHAND.has(property)
+          ? true
+          : property === 'text-align'
+            ? /^(?:left|right)$/.test(value.trim())
+            : PHYSICAL_SHORTHAND.has(property) && asymmetricShorthand(value)
+        if (!physical) continue
+        const declaration = normalized(property, value)
+        const entry = recorded.get(`${file}\n${declaration}`)
+        if (entry !== undefined && entry.seen < entry.count) {
+          entry.seen++
+          continue
+        }
+        const propertyStart = match.index + match[0].indexOf(property)
+        violations.push({ file, line: masked.slice(0, propertyStart).split('\n').length, declaration })
+      }
+    }
+  }
+  const staleExceptions = [...recorded.entries()].flatMap(([key, entry]) => {
+    if (entry.seen === entry.count) return []
+    const newline = key.indexOf('\n')
+    const file = key.slice(0, newline)
+    const declaration = key.slice(newline + 1)
+    return [`${file}: ${declaration} (recorded ${entry.count}, found ${entry.seen})`]
+  })
+  return { violations, staleExceptions }
+}

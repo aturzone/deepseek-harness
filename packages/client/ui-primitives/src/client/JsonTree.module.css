@@ -30,7 +30,8 @@
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
-  padding: 6px 8px 8px 14px;
+  padding-block: 6px 8px;
+  padding-inline: 14px 8px;
 }
 
 .expandedTopLevel:has(> .topLevelBracket[data-json-root-row][data-json-copy-active]) {
@@ -48,8 +49,8 @@
 }
 
 .row.topLevelBracket {
-  margin-left: 0;
-  padding-left: 0;
+  margin-inline-start: 0;
+  padding-inline-start: 0;
 }
 
 .children {
@@ -64,7 +65,8 @@
   min-width: 0;
   min-height: 16px;
   margin: 0;
-  padding: 0 0 0 10px;
+  padding-block: 0;
+  padding-inline: 10px 0;
   list-style: none;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
@@ -75,8 +77,8 @@
   position: absolute;
   z-index: 0;
   top: 0;
-  right: 0;
-  left: 0;
+  inset-inline-end: 0;
+  inset-inline-start: 0;
   height: var(--json-tree-row-height, 16px);
   background: var(--json-tree-hover);
   content: '';
@@ -88,8 +90,8 @@
     position: absolute;
     z-index: 0;
     top: 0;
-    right: 0;
-    left: 0;
+    inset-inline-end: 0;
+    inset-inline-start: 0;
     height: var(--json-tree-row-height, 16px);
     background: var(--json-tree-hover);
     content: '';
@@ -103,7 +105,7 @@
 }
 
 .label {
-  margin-right: 3px;
+  margin-inline-end: 3px;
   color: var(--json-tree-property);
   font-weight: 400;
 }
@@ -125,14 +127,15 @@
 .stringText {
   display: block;
   max-height: calc(var(--json-tree-collapsed-lines) * 16px);
-  padding-left: 12px;
+  padding-inline-start: 12px;
   overflow: hidden;
   text-indent: -12px;
   word-break: break-all;
 }
 
 .stringRaw {
-  margin: 4px 0 0 12px;
+  margin-block: 4px 0;
+  margin-inline: 12px 0;
   overflow: auto;
   color: var(--dsw-alias-label-primary);
   font: inherit;
@@ -144,7 +147,7 @@
 .stringActions {
   position: absolute;
   top: 1px;
-  right: 4px;
+  inset-inline-end: 4px;
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -169,7 +172,7 @@
   float: right;
   align-items: flex-end;
   height: calc(var(--json-tree-collapsed-lines) * 16px);
-  margin-left: 2px;
+  margin-inline-start: 2px;
   shape-outside: inset(calc((var(--json-tree-collapsed-lines) - 1) * 16px) 0 0);
   pointer-events: none;
 }
@@ -252,7 +255,7 @@
   position: absolute;
   z-index: 2;
   top: 0;
-  right: 0;
+  inset-inline-end: 0;
 }
 
 .row:has(> .stringField) > .copySlot {
@@ -261,7 +264,7 @@
 }
 
 .row:has(> .copySlot) > .stringField .stringToggleSlot {
-  padding-right: 24px;
+  padding-inline-end: 24px;
 }
 
 .row[data-json-copy-active] > .copySlot,
@@ -316,7 +319,7 @@
   position: absolute;
   z-index: 2;
   top: 0;
-  left: 0;
+  inset-inline-start: 0;
   display: inline-flex;
   align-items: center;
   justify-content: flex-start;
@@ -329,6 +332,8 @@
   user-select: none;
 }
 
+/* The triangle is the colored physical border plus a physical rotation: a logical border
+   would point the glyph the other way in an RTL direction. */
 .expander::before {
   width: 0;
   height: 0;
@@ -367,5 +372,5 @@
 @media (hover: none) {
   .copySlot { opacity: 1; pointer-events: auto; }
 
-  .row:has(> .copySlot) { padding-right: 24px; }
+  .row:has(> .copySlot) { padding-inline-end: 24px; }
 }

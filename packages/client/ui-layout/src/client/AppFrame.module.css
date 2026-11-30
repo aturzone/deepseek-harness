@@ -47,7 +47,7 @@
 }
 
 :global([data-windows-titlebar]) .sidebarCol {
-  border-right: none;
+  border-inline-end: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -62,7 +62,7 @@
   min-width: 0;
   overflow: hidden;
   background: var(--dsw-specific-sidebar-fill);
-  border-right: 0.5px solid var(--dsw-alias-border-l3);
+  border-inline-end: 0.5px solid var(--dsw-alias-border-l3);
 }
 
 .centerCol {
@@ -121,7 +121,7 @@
 }
 
 :global([data-platform='darwin']) .frame:not([data-sidebar-drawer]) .sidebarCol {
-  border-right: none;
+  border-inline-end: none;
 }
 
 /* The opaque fullscreen fill. Registered as a color so it transitions as the
@@ -176,7 +176,7 @@
 
 :global([data-platform='darwin']) .centerCol {
   background: var(--dsw-alias-bg-base);
-  border-left: 0.5px solid var(--dsw-alias-border-l3);
+  border-inline-start: 0.5px solid var(--dsw-alias-border-l3);
 }
 
 /* The right track paints the base ground on the transparent frame: while the
@@ -191,7 +191,7 @@
 /* The darwin closed sidebar has no rail: the centre reaches the window edge,
    where a separator would draw a seam against nothing. */
 :global([data-platform='darwin']) [data-sidebar-collapsed] .centerCol {
-  border-left: none;
+  border-inline-start: none;
 }
 
 /* Published while the shell.leading seat is mounted (same condition as the
@@ -228,7 +228,9 @@
    row (10px header inset + 30px row → centre y 25) and level with the traffic
    lights (centre y ≈ 24). Sits above column content, below frame overlays
    (20) and the fullscreen right panel (40). The box subtracts itself from any
-   window drag row beneath (Electron app-regions are geometry, not stacking). */
+   window drag row beneath (Electron app-regions are geometry, not stacking).
+   The macOS traffic lights and caption controls stay on the physical left in
+   every writing direction, so the seat's `left` offsets stay physical. */
 .leadingSeat {
   position: absolute;
   top: 11px;
@@ -240,7 +242,8 @@
 }
 
 /* Drag handles are frame children (columns clip overflow): an 8px hit strip
-   centered on the column border via inline left, above column content. No
+   centered on the column border via the script-computed physical `left`,
+   above column content. No
    handle draws a visible pill: the details column was the only one that did,
    and the right column never had one. The right handle sits above the right
    panel (which states z-index 10) so it stays grabbable when the panel hangs
@@ -251,6 +254,8 @@
   top: 0;
   bottom: 0;
   width: 8px;
+  /* Centers the strip on the script-computed physical `left`; the drag delta in
+     AppFrame.tsx is horizontal and physical too. */
   margin-left: -4px;
   cursor: col-resize;
   z-index: 11;
@@ -314,10 +319,12 @@
 .frame[data-sidebar-drawer] .sidebarCol {
   position: absolute;
   grid-area: auto;
+  /* The drawer pins to the physical left and slides with translateX(-100%),
+     so its geometry, including this inset, stays physical. */
   inset: 0 auto 0 0;
   z-index: 71;
   box-sizing: border-box;
-  border-right: none;
+  border-inline-end: none;
   transform: translateX(0);
   visibility: visible;
   transition: transform var(--ds-transition-duration-slow) var(--ds-ease-in-out);

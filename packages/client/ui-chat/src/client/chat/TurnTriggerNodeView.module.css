@@ -41,7 +41,7 @@
 .time { flex: none; margin-inline-start: auto; color: inherit; font: var(--dsw-font-xxs-12); }
 .chevron, .openChevron { flex: none; color: inherit; }
 .openChevron { transform: rotate(180deg); }
-.body { padding: 0 16px 12px 40px; }
+.body { padding-block: 0 12px; padding-inline: 40px 16px; }
 .explanation { margin: 8px 0; color: var(--dsw-alias-label-secondary); font: var(--dsw-font-xxs-12); }
 .content { max-height: 240px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: var(--dsw-font-xxs-12); }
 

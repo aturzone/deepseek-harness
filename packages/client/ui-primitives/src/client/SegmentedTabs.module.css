@@ -10,7 +10,8 @@
 
 .indicator {
   position: absolute;
-  inset: var(--segmented-tabs-inset) auto var(--segmented-tabs-inset) var(--segmented-tabs-inset);
+  inset-block: var(--segmented-tabs-inset);
+  inset-inline: var(--segmented-tabs-inset) auto;
   box-sizing: border-box;
   border: 0.5px solid var(--dsw-alias-border-l3);
   border-radius: var(--dsw-radius-md);

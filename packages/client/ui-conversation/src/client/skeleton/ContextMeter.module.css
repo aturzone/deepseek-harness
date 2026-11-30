@@ -74,7 +74,9 @@
   --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
   position-area: none;
   /* Anchor insets stay linear because scroll compensation runs after layout;
-     a clamp would drift from a sticky trigger while the transcript grows. */
+     a clamp would drift from a sticky trigger while the transcript grows.
+     Anchor positioning exposes physical sides only, so this panel and its
+     @position-try fallbacks keep physical insets. */
   top: max(12px, var(--dsh-frame-overlay-top, 12px));
   bottom: calc(anchor(top) + 8px);
   left: anchor(left);
@@ -94,7 +96,7 @@
 }
 
 .figures {
-  margin-left: auto;
+  margin-inline-start: auto;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   color: var(--dsw-alias-label-primary);
@@ -136,7 +138,7 @@
 
 .swatch {
   display: inline-block;
-  margin-right: 6px;
+  margin-inline-end: 6px;
   width: 8px;
   height: 8px;
   border-radius: 2px;

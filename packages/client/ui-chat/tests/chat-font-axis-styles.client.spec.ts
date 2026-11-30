@@ -88,9 +88,9 @@ describe('chat flow font-size axis', () => {
     // 22px indent would misalign at every non-default size.
     const indent = 'calc(22px + var(--dsh-content-font-delta, 0px))'
     expect(declarationsFrom(read('ReasoningRow.module.css'), '.thinkBody'))
-      .toEqual(expect.arrayContaining([`padding: 4px 0 4px ${indent}`]))
+      .toEqual(expect.arrayContaining([`padding-inline: ${indent} 0`]))
     expect(declarationsFrom(read('ContextInjectionRow.module.css'), '.body'))
-      .toEqual(expect.arrayContaining([`margin: 4px 0 0 ${indent}`]))
+      .toEqual(expect.arrayContaining([`margin-inline: ${indent} 0`]))
   })
 
   it('the usage-details trigger reads the secondary tier like its clock label', () => {

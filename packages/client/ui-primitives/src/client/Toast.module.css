@@ -6,6 +6,7 @@
 .toast {
   position: fixed;
   top: 40px;
+  /* Physical left plus translateX(-50%) centers the banner; no logical property expresses it. */
   left: 50%;
   /* Above the 1000 the image lightbox backdrop uses: a failure reported while
      a preview is open must stay readable. */

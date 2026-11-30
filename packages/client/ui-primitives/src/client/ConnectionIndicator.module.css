@@ -80,13 +80,13 @@
 }
 
 .label {
-  text-align: left;
+  text-align: start;
 }
 
 .dots {
   display: inline-block;
   width: 1em;
-  text-align: left;
+  text-align: start;
 }
 
 .secondDot {

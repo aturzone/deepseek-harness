@@ -1,5 +1,7 @@
 /* Shared surface for TurnUsagePanel and the session statistics pills.
-   CSS anchors place the portaled panel above its trigger, with a 12px window inset. */
+   CSS anchors place the portaled panel above its trigger, with a 12px window inset.
+   Anchor positioning exposes physical sides only: `anchor(left)`/`anchor(right)` and the
+   `@position-try` fallbacks below keep physical insets, so the panel cannot become logical. */
 .panel {
   position: fixed;
   z-index: 1100;
@@ -93,7 +95,7 @@
 .details dd {
   color: var(--dsw-alias-label-secondary);
   font-variant-numeric: tabular-nums;
-  text-align: right;
+  text-align: end;
 }
 
 .details .route {
@@ -105,6 +107,8 @@
   white-space: nowrap;
 }
 
+/* Fallbacks for the physical anchor(left) panel: anchor positioning exposes no
+   logical sides, so each keeps the physical 12px insets it pairs with. */
 @position-try --dsh-stat-window {
   position-area: none;
   top: max(12px, var(--dsh-frame-overlay-top, 12px));
