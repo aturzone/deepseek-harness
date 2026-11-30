@@ -94,7 +94,7 @@
 .pageBody > .pageBar[data-measuring] {
   position: absolute;
   top: 0;
-  left: 0;
+  inset-inline-start: 0;
   margin: 0;
   visibility: hidden;
   pointer-events: none;
@@ -477,7 +477,8 @@
 
 /* A card's reason lines start under its title. */
 .card > .reason {
-  padding: 0 var(--card-head-inset) var(--card-head-inset) calc(var(--card-head-inset) + var(--card-icon-size) + var(--card-head-gap));
+  padding-block: 0 var(--card-head-inset);
+  padding-inline: calc(var(--card-head-inset) + var(--card-icon-size) + var(--card-head-gap)) var(--card-head-inset);
 }
 
 .packageImage {
@@ -541,7 +542,7 @@
   font-size: 14px;
   line-height: 20px;
   font-weight: 500;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 }
 
@@ -691,16 +692,16 @@
 }
 
 .addPrimary {
-  border-top-right-radius: 0;
-  border-bottom-right-radius: 0;
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
 }
 
 .addMore {
   width: 32px;
   padding: 0;
-  border-left: 0.5px solid color-mix(in srgb, var(--dsw-alias-label-primary-foreground) 30%, transparent);
-  border-top-left-radius: 0;
-  border-bottom-left-radius: 0;
+  border-inline-start: 0.5px solid color-mix(in srgb, var(--dsw-alias-label-primary-foreground) 30%, transparent);
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
 }
 
 .iconWrap {
@@ -1007,7 +1008,8 @@
   align-items: center;
   gap: 6px;
   height: 28px;
-  padding: 0 8px 0 10px;
+  padding-block: 0 0;
+  padding-inline: 10px 8px;
   border: 0.5px solid var(--dsw-alias-border-l4);
   border-radius: var(--dsw-radius-md);
   background: var(--dsw-alias-bg-layer-2);
@@ -1138,7 +1140,7 @@ label.registryOption {
 .registryCustomField {
   outline: none;
   height: 32px;
-  margin-left: 26px;
+  margin-inline-start: 26px;
   padding: 0 10px;
   border: 0.5px solid var(--dsw-alias-border-l4);
   border-radius: var(--dsw-radius-md);
@@ -1151,7 +1153,7 @@ label.registryOption {
 /* The typed address's field, refusal, and line sit under its title, past the radio and its gap. */
 .registryOption > .inputError,
 .registryOption > .registryHint {
-  margin-left: 26px;
+  margin-inline-start: 26px;
 }
 
 /* What the check refused, under the field. */
@@ -1463,7 +1465,7 @@ label.registryOption {
 
 .dependents {
   margin: 8px 0 0;
-  padding-left: 18px;
+  padding-inline-start: 18px;
   font-size: 13px;
   line-height: 20px;
   color: var(--dsw-alias-label-secondary);
@@ -1744,7 +1746,7 @@ label.registryOption {
   background: transparent;
   color: inherit;
   font: inherit;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 }
 
@@ -1782,7 +1784,8 @@ label.registryOption {
 }
 
 .rowFailure {
-  margin: 4px 0 0 56px;
+  margin-block: 4px 0;
+  margin-inline: 56px 0;
   font-size: 12px;
   line-height: 18px;
   color: var(--dsw-alias-state-error-primary);
@@ -1969,7 +1972,7 @@ label.registryOption {
   background: transparent;
   color: inherit;
   font: inherit;
-  text-align: left;
+  text-align: start;
 }
 
 button.versionSummary {

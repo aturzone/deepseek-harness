@@ -60,7 +60,7 @@
   align-items: center;
   gap: 4px;
   flex-shrink: 0;
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 
 .waitButton {
@@ -82,7 +82,8 @@
   justify-content: space-between;
   gap: 16px;
   flex-shrink: 0;
-  padding: 20px 20px 0 24px;
+  padding-block: 20px 0;
+  padding-inline: 24px 20px;
 }
 
 .headingBlock {
@@ -143,7 +144,7 @@
   from, to {
     margin-bottom: calc(-1lh - 2px);
     clip-path: inset(0 0 calc(1lh + 2px) 0);
-    mask-image: linear-gradient(#000, #000), linear-gradient(to right, #000 calc(100% - 56px), transparent calc(100% - 28px));
+    mask-image: linear-gradient(#000, #000), linear-gradient(to var(--dsh-inline-end), #000 calc(100% - 56px), transparent calc(100% - 28px));
     mask-size: 100% 1lh, 100% 1lh;
     mask-position: 0 0, 0 1lh;
     mask-repeat: no-repeat;
@@ -152,7 +153,7 @@
 
 .questionToggle {
   position: absolute;
-  right: -4px;
+  inset-inline-end: -4px;
   bottom: -1px;
   animation-name: copy-toggle-shown;
   animation-fill-mode: both;
@@ -258,11 +259,12 @@
   width: 100%;
   min-width: 0;
   min-height: 40px;
-  padding: 8px 12px 8px 8px;
+  padding-block: 8px 8px;
+  padding-inline: 8px 12px;
   border: 0;
   background: transparent;
   color: inherit;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 }
 
@@ -400,7 +402,7 @@
   from, to {
     margin-bottom: calc(-1lh - 2px);
     clip-path: inset(0 0 calc(1lh + 2px) 0);
-    mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent calc(100% - 28px));
+    mask-image: linear-gradient(to var(--dsh-inline-end), #000 calc(100% - 56px), transparent calc(100% - 28px));
     mask-size: 100% 1lh;
     mask-repeat: no-repeat;
   }
@@ -408,7 +410,7 @@
 
 .descriptionToggle {
   position: absolute;
-  right: 8px;
+  inset-inline-end: 8px;
   bottom: 6px;
   animation-name: copy-toggle-shown;
   animation-fill-mode: both;
@@ -481,7 +483,8 @@
   /* Same reason as .option: the custom row is scroll content, and shrinking
      it pushes the inline input past the footer. */
   flex-shrink: 0;
-  padding: 8px 12px 8px 8px;
+  padding-block: 8px 8px;
+  padding-inline: 8px 12px;
   border: 0.5px solid transparent;
   border-radius: var(--dsw-radius-md);
   transition: background-color 120ms ease, border-color 120ms ease;
@@ -587,7 +590,8 @@
   gap: 12px;
   flex-shrink: 0;
   margin-top: 12px;
-  padding: 0 24px 0 19px;
+  padding-block: 0 0;
+  padding-inline: 19px 24px;
 }
 
 .feedback {
@@ -596,7 +600,7 @@
   color: var(--dsw-alias-state-error-primary);
   font-size: 11px;
   line-height: 16px;
-  text-align: right;
+  text-align: end;
 }
 
 @media (max-width: 720px) {
@@ -605,7 +609,8 @@
   }
 
   .header {
-    padding: 10px 12px 0 18px;
+    padding-block: 10px 0;
+    padding-inline: 18px 12px;
   }
 
   .options {
@@ -623,7 +628,7 @@
   }
 
   .descriptionToggle {
-    right: 2px;
+    inset-inline-end: 2px;
   }
 
   .footer {

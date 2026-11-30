@@ -6,8 +6,9 @@
  * logical properties — `inset-inline-start`/`inset-inline-end`, `margin-inline-*`,
  * `padding-inline-*`, `border-inline-*`, `border-start-*-radius`, `float: inline-end`, and
  * `text-align: start`/`end` — and asymmetric `margin`/`padding`/`inset`/`border-radius`
- * shorthands as logical longhands. Gradient directions have no logical keyword, so the direction
- * sheet publishes `--dsh-inline-start`/`--dsh-inline-end` and these sheets use them.
+ * shorthands as logical longhands. Gradient directions and background positions have no logical
+ * keyword, so the direction sheet publishes `--dsh-inline-start`/`--dsh-inline-end` and these
+ * sheets use them.
  *
  * Inline travel mirrors by multiplying the distance with `--dsh-inline-sign` (`1` in a
  * left-to-right document, `-1` in a right-to-left one), so a `translateX` that moves along the
@@ -38,6 +39,29 @@ export const LOGICAL_CSS_PACKAGES: readonly string[] = [
   'packages/client/locale',
   'packages/client/ui-commands',
   'packages/client/ui-input-trigger',
+  'packages/client/ui-schedule',
+  'packages/client/ui-dockkit',
+  'packages/client/ui-plugin-manager',
+  'packages/client/ui-subagent',
+  'packages/client/ui-settings-models',
+  'packages/client/ui-deliverables',
+  'packages/client/ui-user-questions',
+  'packages/client/ui-tool',
+  'packages/client/ui-settings-general',
+  'packages/client/ui-model-selection',
+  'packages/client/ui-directory-picker-browse',
+  'packages/client/ui-entry-customization',
+  'packages/client/ui-shortcuts',
+  'packages/client/ui-settings-subagent',
+  'packages/client/ui-plugin-market',
+  'packages/client/ui-permission-presets',
+  'packages/client/ui-skill',
+  'packages/client/ui-plugin-recommendations',
+  'packages/client/ui-plan',
+  'packages/client/ui-open-in-app',
+  'packages/client/ui-message-feedback',
+  'packages/client/ui-jobs',
+  'packages/client/ui-creation-recommendations',
 ]
 
 /** A physical declaration kept on purpose, with the reason it cannot become logical. */
@@ -254,6 +278,150 @@ export const LOGICAL_CSS_EXCEPTIONS: readonly LogicalCssException[] = [
     count: 1,
     reason: 'the bubble position is measured in script and published as a physical-composing inline inset, so the end-alignment offset stays physical',
   },
+  {
+    file: 'packages/client/ui-dockkit/src/client/components/dockkit.module.css',
+    declaration: 'border-bottom-right-radius: calc(var(--dsw-radius-panel) - 4px)',
+    count: 1,
+    reason: 'the resize grip sits on the physical bottom-right corner of the floating pane and follows pointer drag',
+  },
+  {
+    file: 'packages/client/ui-dockkit/src/client/components/dockkit.module.css',
+    declaration: 'border-right: 1.5px solid var(--dsw-alias-label-caption)',
+    count: 1,
+    reason: 'the resize grip sits on the physical bottom-right corner of the floating pane and follows pointer drag',
+  },
+  {
+    file: 'packages/client/ui-dockkit/src/client/components/dockkit.module.css',
+    declaration: 'left: max(0px, min(var(--dsh-dockkit-float-x), 100vw - var(--dsh-dockkit-float-width)))',
+    count: 1,
+    reason: 'a floating dock pane keeps script-measured pointer geometry in either writing direction',
+  },
+  {
+    file: 'packages/client/ui-dockkit/src/client/components/dockkit.module.css',
+    declaration: 'right: 0',
+    count: 1,
+    reason: 'the resize grip sits on the physical bottom-right corner of the floating pane and follows pointer drag',
+  },
+  {
+    file: 'packages/client/ui-dockkit/src/client/components/dockkit.module.css',
+    declaration: 'right: 4px',
+    count: 1,
+    reason: 'the resize grip sits on the physical bottom-right corner of the floating pane and follows pointer drag',
+  },
+  {
+    file: 'packages/client/ui-model-selection/src/client/ModelSelect.module.css',
+    declaration: 'left: 12px',
+    count: 1,
+    reason: 'CSS anchor positioning exposes only physical anchor() sides; this inset is the anchored card\'s physical fallback',
+  },
+  {
+    file: 'packages/client/ui-model-selection/src/client/ModelSelect.module.css',
+    declaration: 'right: anchor(right)',
+    count: 1,
+    reason: 'CSS anchor positioning exposes only physical anchor() sides; this inset is the anchored card\'s physical fallback',
+  },
+  {
+    file: 'packages/client/ui-plugin-manager/src/client/PluginManagerPage.module.css',
+    declaration: 'left: 12px',
+    count: 4,
+    reason: 'CSS anchor positioning exposes only physical anchor() sides; these insets pair with the anchored popover\'s physical fallbacks',
+  },
+  {
+    file: 'packages/client/ui-plugin-manager/src/client/PluginManagerPage.module.css',
+    declaration: 'left: var(--plugin-part-x)',
+    count: 1,
+    reason: 'the card part offset is measured physical geometry from the part elements',
+  },
+  {
+    file: 'packages/client/ui-plugin-manager/src/client/PluginManagerPage.module.css',
+    declaration: 'right: 12px',
+    count: 2,
+    reason: 'CSS anchor positioning exposes only physical anchor() sides; these insets pair with the anchored popover\'s physical fallbacks',
+  },
+  {
+    file: 'packages/client/ui-plugin-manager/src/client/PluginManagerPage.module.css',
+    declaration: 'right: max(12px, anchor(right))',
+    count: 2,
+    reason: 'CSS anchor positioning exposes only physical anchor() sides; these insets pair with the anchored popover\'s physical fallbacks',
+  },
+  {
+    file: 'packages/client/ui-schedule/src/client/PickerPopover.module.css',
+    declaration: 'left: 12px',
+    count: 2,
+    reason: 'CSS anchor positioning exposes only physical anchor() sides; these insets pair with the anchored picker\'s physical fallbacks',
+  },
+  {
+    file: 'packages/client/ui-schedule/src/client/PickerPopover.module.css',
+    declaration: 'left: max(12px, anchor(left))',
+    count: 1,
+    reason: 'CSS anchor positioning exposes only physical anchor() sides; these insets pair with the anchored picker\'s physical fallbacks',
+  },
+  {
+    file: 'packages/client/ui-schedule/src/client/PickerPopover.module.css',
+    declaration: 'right: 12px',
+    count: 1,
+    reason: 'CSS anchor positioning exposes only physical anchor() sides; these insets pair with the anchored picker\'s physical fallbacks',
+  },
+  {
+    file: 'packages/client/ui-schedule/src/client/PickerPopover.module.css',
+    declaration: 'right: max(12px, anchor(right))',
+    count: 2,
+    reason: 'CSS anchor positioning exposes only physical anchor() sides; these insets pair with the anchored picker\'s physical fallbacks',
+  },
+  {
+    file: 'packages/client/ui-schedule/src/client/ScheduleCatalogAction.module.css',
+    declaration: 'left: 16px',
+    count: 1,
+    reason: 'CSS anchor positioning exposes only physical anchor() sides; these insets pair with the anchored menu\'s physical fallbacks',
+  },
+  {
+    file: 'packages/client/ui-schedule/src/client/ScheduleCatalogAction.module.css',
+    declaration: 'left: max(16px, anchor(left))',
+    count: 1,
+    reason: 'CSS anchor positioning exposes only physical anchor() sides; these insets pair with the anchored menu\'s physical fallbacks',
+  },
+  {
+    file: 'packages/client/ui-schedule/src/client/ScheduleCatalogAction.module.css',
+    declaration: 'right: 16px',
+    count: 2,
+    reason: 'CSS anchor positioning exposes only physical anchor() sides; these insets pair with the anchored menu\'s physical fallbacks',
+  },
+  {
+    file: 'packages/client/ui-schedule/src/client/TaskMenu.module.css',
+    declaration: 'left: 12px',
+    count: 3,
+    reason: 'CSS anchor positioning exposes only physical anchor() sides; these insets pair with the anchored menu\'s physical fallbacks',
+  },
+  {
+    file: 'packages/client/ui-schedule/src/client/TaskMenu.module.css',
+    declaration: 'left: max(12px, anchor(left))',
+    count: 3,
+    reason: 'CSS anchor positioning exposes only physical anchor() sides; these insets pair with the anchored menu\'s physical fallbacks',
+  },
+  {
+    file: 'packages/client/ui-schedule/src/client/TaskMenu.module.css',
+    declaration: 'right: 12px',
+    count: 3,
+    reason: 'CSS anchor positioning exposes only physical anchor() sides; these insets pair with the anchored menu\'s physical fallbacks',
+  },
+  {
+    file: 'packages/client/ui-schedule/src/client/TaskMenu.module.css',
+    declaration: 'right: max(12px, anchor(right))',
+    count: 3,
+    reason: 'CSS anchor positioning exposes only physical anchor() sides; these insets pair with the anchored menu\'s physical fallbacks',
+  },
+  {
+    file: 'packages/client/ui-settings-models/src/client/ModelsSection.module.css',
+    declaration: 'border-right: 1.5px solid currentcolor',
+    count: 1,
+    reason: 'the disclosure chevron is drawn by physical borders and rotated by a physical transform',
+  },
+  {
+    file: 'packages/client/ui-subagent/src/client/SubagentCatalog.module.css',
+    declaration: 'left: clamp(16px, anchor(left), calc(100vw - var(--dsh-subagent-menu-width) - 16px))',
+    count: 1,
+    reason: 'CSS anchor positioning exposes only physical anchor() sides; this inset is the anchored catalog menu\'s physical fallback',
+  },
 ]
 
 /** One physical declaration found in a converted package. */
@@ -288,6 +456,9 @@ const PHYSICAL_SHORTHAND = new Set(['margin', 'padding', 'inset'])
 
 /** A gradient whose direction names a physical side rather than the inline axis. */
 const PHYSICAL_GRADIENT = /(?:linear|radial|conic)-gradient\(\s*to\s+(?:left|right)\b/
+
+/** A background position that names a physical edge rather than the inline axis. */
+const PHYSICAL_BACKGROUND_POSITION = /(?:^|\s)(?:left|right)(?:\s|$)/
 
 const DECLARATION = /(?:^|[;{])\s*([a-z-]+)\s*:\s*([^;{}]*)/gm
 
@@ -420,6 +591,7 @@ export function scanLogicalCss(
           || PHYSICAL_SHORTHAND.has(property) && asymmetricShorthand(value)
           || property === 'border-radius' && asymmetricCorners(value)
           || PHYSICAL_GRADIENT.test(value)
+          || property === 'background-position' && PHYSICAL_BACKGROUND_POSITION.test(value.trim())
           || property === 'transform' && physicalTranslate(value)
         if (!physical) continue
         const declaration = normalized(property, value)

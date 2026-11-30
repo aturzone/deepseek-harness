@@ -1843,7 +1843,7 @@ describe('Task detail metrics', () => {
     const placement = /^\.tabBody > \.detail \.detailTabsBar\s*\{([^}]*)\}/m.exec(stylesheet)?.[1] ?? ''
     expect(placement).toMatch(/min-height:\s*37px;/)
     expect(tabStrip).toMatch(/padding:\s*0 var\(--detail-gutter\);/)
-    expect(stylesheet).toMatch(/\.detailActions\s*\{[^}]*margin-right:\s*-8px;/)
+    expect(stylesheet).toMatch(/\.detailActions\s*\{[^}]*margin-inline-end:\s*-8px;/)
     // The mock's `.detail-heading` is the scrolling rule view's first content:
     // its 4px lead-in meets the next-run line, and it opens no band of its own.
     const header = /\.detailHeader\s*\{([^}]*)\}/.exec(stylesheet)?.[1] ?? ''
@@ -1993,7 +1993,7 @@ describe('Mock detail metrics shared with the task list', () => {
     expect(stylesheet).toMatch(/\.searchField > :first-child svg\s*\{[^}]*width:\s*14px;/)
     expect(stylesheet).toMatch(/\.searchField input::placeholder\s*\{[^}]*color:\s*var\(--dsw-alias-label-tertiary\);/)
     expect(stylesheet).toMatch(/\.searchField input::-webkit-search-cancel-button\s*\{[^}]*display:\s*none;/)
-    expect(rule('searchClear')).toMatch(/margin-right:\s*-6px;/)
+    expect(rule('searchClear')).toMatch(/margin-inline-end:\s*-6px;/)
     expect(rule('searchClear')).toMatch(/color:\s*var\(--dsw-alias-label-tertiary\);/)
     expect(stylesheet).toMatch(/\.searchClear svg\s*\{[^}]*width:\s*14px;/)
     // The 2px column gap, the hover surface flush with the page column, the
@@ -2070,7 +2070,7 @@ describe('Mock detail metrics shared with the task list', () => {
   it('styles the run-time heading as an editor field label and states the l4 panel edge', () => {
     expect(rule('editorField > h3')).toMatch(/margin:\s*0;/)
     expect(rule('editorField > h3')).toMatch(/font:\s*inherit;/)
-    expect(rule('detail')).toMatch(/border-left:\s*0\.5px solid var\(--dsw-alias-border-l4\);/)
+    expect(rule('detail')).toMatch(/border-inline-start:\s*0\.5px solid var\(--dsw-alias-border-l4\);/)
   })
 
   it('steps the detail gutter at the mock breakpoints and drops the retired 18px step', () => {

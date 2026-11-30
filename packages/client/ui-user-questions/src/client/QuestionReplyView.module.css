@@ -11,7 +11,7 @@
 }
 
 .bubble {
-  text-align: left;
+  text-align: start;
   overflow-wrap: anywhere;
 }
 
@@ -43,12 +43,12 @@
   align-items: center;
   gap: 8px;
   height: 28px;
-  padding-right: 4px;
+  padding-inline-end: 4px;
   color: var(--dsw-alias-label-tertiary);
 }
 
 .time {
-  padding-right: 4px;
+  padding-inline-end: 4px;
   font-size: 13px;
   line-height: 24px;
   white-space: nowrap;

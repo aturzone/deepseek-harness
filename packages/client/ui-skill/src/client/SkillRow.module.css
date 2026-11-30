@@ -34,7 +34,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  margin-right: 6px;
+  margin-inline-end: 6px;
   color: inherit;
 }
 
@@ -113,7 +113,8 @@
   display: flex;
   flex-direction: column;
   max-height: 260px;
-  margin: 4px 0 4px 4px;
+  margin-block: 4px 4px;
+  margin-inline: 4px 0;
   overflow: hidden;
   border: 0.5px solid var(--dsw-alias-border-l1);
   border-radius: var(--dsw-radius-lg);

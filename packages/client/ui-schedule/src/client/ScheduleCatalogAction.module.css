@@ -2,7 +2,7 @@
   position: relative;
   /* Sets the reminder entry slightly apart from the utility to its left, which
      sits at the header cluster's own tighter rhythm. */
-  margin-left: 4px;
+  margin-inline-start: 4px;
 }
 
 /* Icon-only entry: the 28px round target used by the header's other icon
@@ -129,7 +129,7 @@
   background: none;
   color: inherit;
   font: inherit;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 }
 
@@ -215,8 +215,8 @@
 
 /* A wide catalog first shifts horizontally without leaving its trigger's row. */
 @position-try --dsh-schedule-catalog-wide-below {
-  left: 16px;
-  right: 16px;
+  inset-inline-start: 16px;
+  inset-inline-end: 16px;
   justify-self: safe end;
 }
 
