@@ -122,6 +122,10 @@ describe('Workspace and Session hover handoff', () => {
       const a = { anchor: screen.getByText('Workspace A'), copy: '/projects/Workspace A' }
       const b = { anchor: screen.getByText('Workspace B'), copy: '/projects/Workspace B' }
       const s = { anchor: screen.getByText('Session'), copy: 'Session' }
+      // Content-derived titles resolve their own direction.
+      expect(a.anchor.getAttribute('dir')).toBe('auto')
+      expect(b.anchor.getAttribute('dir')).toBe('auto')
+      expect(s.anchor.closest('[dir="auto"]')).not.toBeNull()
       // jsdom lacks PointerEvent; MouseEvent carries physical relatedTarget across row wrappers.
       const move = (from: Element, to: Element): void => {
         fireEvent(from, new MouseEvent('pointerout', { bubbles: true, relatedTarget: to }))

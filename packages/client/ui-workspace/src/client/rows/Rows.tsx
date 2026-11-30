@@ -237,7 +237,7 @@ function ProjectRow({
         <IconTriangleRightFillRegular className={clsx(css.arrow, row.expanded && css.arrowOpen)} />
       </span>
       <span className={css.projectText}>
-        <span className={css.title}>{label}</span>
+        <span className={css.title} dir="auto">{label}</span>
       </span>
       <span className={css.rowActions}>
         {workspaceMenuTarget !== undefined && (
@@ -638,6 +638,7 @@ export function SessionNodeItem({
       </span>
       <MarqueeText
         ref={titleRef}
+        dir="auto"
         className={css.title}
         onMouseDown={(e) => {
           if (e.detail !== 1) return

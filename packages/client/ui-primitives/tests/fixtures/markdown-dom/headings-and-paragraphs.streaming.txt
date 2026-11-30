@@ -1,19 +1,19 @@
 <div class="_markdown_a633fb">
-  <h1>
+  <h1 dir="auto">
     #text "H1 with "
-    <code>
+    <code dir="ltr">
       #text "code"
-  <h2>
+  <h2 dir="auto">
     #text "H2"
-  <h3>
+  <h3 dir="auto">
     #text "H3"
-  <h4>
+  <h4 dir="auto">
     #text "H4"
-  <h5>
+  <h5 dir="auto">
     #text "H5"
-  <h6>
+  <h6 dir="auto">
     #text "H6"
-  <p>
+  <p dir="auto">
     #text "Paragraph one with "
     <strong>
       #text "strong"
@@ -24,10 +24,10 @@
     <del>
       #text "strike"
     #text ", and "
-    <code>
+    <code dir="ltr">
       #text "inline"
     #text "."
-  <h1>
+  <h1 dir="auto">
     #text "Setext title"
-  <h2>
+  <h2 dir="auto">
     #text "Second setext"

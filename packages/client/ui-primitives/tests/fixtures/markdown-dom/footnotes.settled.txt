@@ -1,5 +1,5 @@
 <div class="_markdown_a633fb">
-  <p>
+  <p dir="auto">
     #text "First use"
     <sup>
       #text "1"
@@ -14,8 +14,8 @@
     <h2 class="sr-only" id="footnote-label">
       #text "Footnotes"
     <ol>
-      <li id="user-content-fn-a">
-        <p>
+      <li dir="auto" id="user-content-fn-a">
+        <p dir="auto">
           #text "Footnote a body with "
           <a href="https://example.com" rel="noopener noreferrer" target="_blank">
             <svg aria-hidden="true" class="_linkIcon_a633fb" fill="none" height="14" stroke-width="1.3" viewBox="0 0 16 16" width="14" xmlns="http://www.w3.org/2000/svg">
@@ -27,8 +27,8 @@
           #text ". ↩ ↩"
           <sup>
             #text "2"
-      <li id="user-content-fn-b">
-        <p>
+      <li dir="auto" id="user-content-fn-b">
+        <p dir="auto">
           #text "Footnote b first paragraph."
-        <p>
+        <p dir="auto">
           #text "Second paragraph of b. ↩"

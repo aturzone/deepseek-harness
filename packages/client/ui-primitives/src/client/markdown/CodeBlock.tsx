@@ -193,7 +193,7 @@ export function CodeBlock({
     }
     const tail = frame.tail.map((line, index) => renderLine(line, nextLine + index))
     const tailGroup = <Fragment key={nextLine - pending.length}>{[...pending, ...tail]}</Fragment>
-    const body = <pre {...SHIKI_PRE_PROPS}><code>{groups}{tailGroup}</code></pre>
+    const body = <pre {...SHIKI_PRE_PROPS} dir="ltr"><code dir="ltr">{groups}{tailGroup}</code></pre>
     lineCacheRef.current = {
       code: trimmed, lang, generation: frame.generation, frame, groups, pending, nextLine, body,
     }
@@ -226,13 +226,13 @@ export function CodeBlock({
   // shiki's own docs.
   const body = diffRows !== undefined
     ? (
-      <pre className={css.plain}><code>{diffRows.rows.map((row, index) => renderDiffRow(row, index, diffTokens?.get(index)))}</code></pre>
+      <pre className={css.plain} dir="ltr"><code dir="ltr">{diffRows.rows.map((row, index) => renderDiffRow(row, index, diffTokens?.get(index)))}</code></pre>
     )
     : streamedBody !== undefined
       ? streamedBody
       : html === undefined
         ? (
-          <pre className={css.plain}><code>{sourceLines === undefined ? trimmed : sourceLines.map((line, index) => (
+          <pre className={css.plain} dir="ltr"><code dir="ltr">{sourceLines === undefined ? trimmed : sourceLines.map((line, index) => (
             <Fragment key={index}>{index > 0 && '\n'}<span className="line">{line}</span></Fragment>
           ))}</code></pre>
         )
@@ -262,7 +262,9 @@ export function CodeBlock({
           </div>
         </div>}
       </div>}
-      <div ref={contentRef} className={css.content} data-code-block-content>{body}</div>
+      {/* The settled highlight injects shiki HTML, so the content box carries the
+          LTR direction its injected pre/code inherit. */}
+      <div ref={contentRef} className={css.content} dir="ltr" data-code-block-content>{body}</div>
     </div>
   )
 }

@@ -178,10 +178,11 @@ describe('the new-session chip', () => {
     // The id alone never said what a preset does; the description is the
     // whole reason a preset can publish metadata at all.
     expect(screen.getByText(en.presetStandardDescription)).toBeTruthy()
+    expect(screen.getByText(en.presetStandardDescription).getAttribute('dir')).toBe('auto')
     // A preset that published none still reads as a row, with its id standing
     // in for the name.
     expect(screen.getByText(en.noDescription)).toBeTruthy()
-    expect(screen.getByText('mine')).toBeTruthy()
+    expect(screen.getByText('mine').getAttribute('dir')).toBe('auto')
   })
 
   it('closes the picker immediately when developer tools turn off without changing the staged preset', () => {

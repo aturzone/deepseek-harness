@@ -1,12 +1,12 @@
 <div class="_markdown_a633fb">
-  <blockquote>
-    <p>
+  <blockquote dir="auto">
+    <p dir="auto">
       #text "level one\nstill one"
-    <blockquote>
-      <p>
+    <blockquote dir="auto">
+      <p dir="auto">
         #text "nested"
     <ul>
-      <li>
+      <li dir="auto">
         #text "quoted list"
-  <p>
+  <p dir="auto">
     #text "after"

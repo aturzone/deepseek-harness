@@ -1,14 +1,14 @@
 <div class="_markdown_a633fb">
-  <p>
+  <p dir="auto">
     <img alt="https image" class="_image_a633fb" decoding="async" loading="lazy" referrerpolicy="no-referrer" src="https://example.com/secure.png">
-  <p>
+  <p dir="auto">
     <img alt="http image" class="_image_a633fb" decoding="async" loading="lazy" referrerpolicy="no-referrer" src="http://example.com/plain.png">
-  <p>
+  <p dir="auto">
     <span class="_imageAlt_a633fb">
       #text "relative dropped"
     #text " and inline "
     <span class="_imageAlt_a633fb">
       #text "bad scheme"
     #text " end."
-  <p>
+  <p dir="auto">
     <img alt="" class="_image_a633fb" decoding="async" loading="lazy" referrerpolicy="no-referrer" src="https://example.com/empty-alt.png">

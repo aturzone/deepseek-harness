@@ -7,7 +7,7 @@
         <div class="_action_3f7d3d">
           <button class="_copyButton_3f7d3d" type="button">
             #text "复制"
-    <div class="_content_3f7d3d" data-code-block-content="true">
+    <div class="_content_3f7d3d" data-code-block-content="true" dir="ltr">
       <div>
         <pre class="shiki css-variables" style="background-color:var(--shiki-background);color:var(--shiki-foreground)" tabindex="0">
           <code>
@@ -31,9 +31,9 @@
         <div class="_action_3f7d3d">
           <button class="_copyButton_3f7d3d" type="button">
             #text "复制"
-    <div class="_content_3f7d3d" data-code-block-content="true">
-      <pre class="_plain_3f7d3d">
-        <code>
+    <div class="_content_3f7d3d" data-code-block-content="true" dir="ltr">
+      <pre class="_plain_3f7d3d" dir="ltr">
+        <code dir="ltr">
           #text "no language"
   <div class="_block_3f7d3d md-code-block">
     <div class="_bannerWrap_3f7d3d">
@@ -43,9 +43,9 @@
         <div class="_action_3f7d3d">
           <button class="_copyButton_3f7d3d" type="button">
             #text "复制"
-    <div class="_content_3f7d3d" data-code-block-content="true">
-      <pre class="_plain_3f7d3d">
-        <code>
+    <div class="_content_3f7d3d" data-code-block-content="true" dir="ltr">
+      <pre class="_plain_3f7d3d" dir="ltr">
+        <code dir="ltr">
           #text "plain fallback"
   <div class="_block_3f7d3d md-code-block">
     <div class="_bannerWrap_3f7d3d">
@@ -55,7 +55,7 @@
         <div class="_action_3f7d3d">
           <button class="_copyButton_3f7d3d" type="button">
             #text "复制"
-    <div class="_content_3f7d3d" data-code-block-content="true">
+    <div class="_content_3f7d3d" data-code-block-content="true" dir="ltr">
       <div>
         <pre class="shiki css-variables" style="background-color:var(--shiki-background);color:var(--shiki-foreground)" tabindex="0">
           <code>
@@ -68,8 +68,8 @@
                 #text " ="
               <span style="color:var(--shiki-token-constant)">
                 #text " true"
-  <pre>
-    <code>
+  <pre dir="ltr">
+    <code dir="ltr">
   <div class="_block_3f7d3d md-code-block">
     <div class="_bannerWrap_3f7d3d">
       <div class="_banner_3f7d3d" data-code-block-banner="true">
@@ -77,7 +77,7 @@
         <div class="_action_3f7d3d">
           <button class="_copyButton_3f7d3d" type="button">
             #text "复制"
-    <div class="_content_3f7d3d" data-code-block-content="true">
-      <pre class="_plain_3f7d3d">
-        <code>
+    <div class="_content_3f7d3d" data-code-block-content="true" dir="ltr">
+      <pre class="_plain_3f7d3d" dir="ltr">
+        <code dir="ltr">
           #text "indented code block\nsecond line"

@@ -173,6 +173,7 @@ export function ConversationSessionHeader({
                       <button
                         type="button"
                         className={css.crumb}
+                        dir="auto"
                         onClick={() => { open(summary.id) }}
                       >
                         {summary.displayTitle}
@@ -185,7 +186,7 @@ export function ConversationSessionHeader({
                     ...last ? {} : { openTitle: () => { open(summary.id) } },
                   }
                   return (
-                    <span key={summary.id} className={css.crumbSeg} {...getTriggerProps({ kind: 'session', value: { sessionId: summary.id, displayTitle: summary.displayTitle } })}>
+                    <span key={summary.id} className={css.crumbSeg} dir="auto" {...getTriggerProps({ kind: 'session', value: { sessionId: summary.id, displayTitle: summary.displayTitle } })}>
                       {index > 0 && <span className={css.crumbSep}>/</span>}
                       {lineage
                         ? summary.subagent

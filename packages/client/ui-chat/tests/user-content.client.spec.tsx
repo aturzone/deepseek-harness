@@ -135,6 +135,9 @@ describe('user Content Factory', () => {
     const textNode = view.getByText('**literal user text** second line')
     expect(textNode.textContent).toBe(text)
     expect(textNode.closest('div')?.matches(`${USER_STACK} > [data-message-bubble]:only-child`)).toBe(true)
+    // The bubble lets the authored text pick its direction; the English shell stays LTR.
+    expect(textNode.closest('[data-message-bubble]')?.getAttribute('dir')).toBe('auto')
+    expect(document.documentElement.dir).toBe('')
     expect(view.container.querySelector('strong, time, [role="status"], [data-pending-steering], [data-submission-echo]')).toBeNull()
     expect(view.queryAllByRole('button')).toHaveLength(0)
     expect(view.container.querySelector('[data-message-attachments]')).toBeNull()

@@ -35,4 +35,10 @@ describe('writing-direction side keywords', () => {
       '--dsh-inline-start': 'right', '--dsh-inline-end': 'left', '--dsh-inline-sign': '-1',
     })
   })
+
+  it('keeps code left-to-right and isolated from surrounding prose', () => {
+    const expected = { direction: 'ltr', 'unicode-bidi': 'isolate' }
+    expect(declarations('pre')).toMatchObject(expected)
+    expect(declarations('code')).toMatchObject(expected)
+  })
 })

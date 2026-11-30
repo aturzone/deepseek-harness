@@ -1,15 +1,15 @@
 <div class="_markdown_a633fb">
-  <h4>
+  <h4 dir="auto">
     #text "Small heading"
   <ul>
-    <li>
+    <li dir="auto">
       #text "one"
-    <li>
+    <li dir="auto">
       #text "two"
-  <h5>
+  <h5 dir="auto">
     #text "Next"
   <ol>
-    <li>
+    <li dir="auto">
       #text "a"
-    <li>
+    <li dir="auto">
       #text "b"

@@ -1,8 +1,8 @@
 <div class="_markdown_a633fb">
-  <h2>
+  <h2 dir="auto">
     #text "Streaming"
   <ul>
-    <li>
+    <li dir="auto">
       #text "first"
-    <li>
+    <li dir="auto">
       #text "**unfinished"

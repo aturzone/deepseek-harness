@@ -176,6 +176,8 @@ describe('DetailsRow', () => {
     render(<ToolDetails model={model} t={t} />)
     const name = screen.getByText('reviewer/checker')
     const title = screen.getByText(description.trim())
+    // The description is prose and resolves its own direction; identifiers stay LTR.
+    expect(title.getAttribute('dir')).toBe('auto')
     expect(title.compareDocumentPosition(name) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(screen.getByRole('listitem').textContent).toBe(`${description}Runningreviewer/checker`)
     expect(screen.queryByRole('button')).toBeNull()
@@ -189,6 +191,7 @@ describe('DetailsRow', () => {
     fireEvent.keyDown(screen.getByRole('button', { expanded: false }), { key: 'Enter' })
     expect(screen.getByText('Rounds')).toBeTruthy()
     expect(screen.getByText('2 / 8')).toBeTruthy()
+    expect(screen.getByText('Rounds').closest('dl')?.getAttribute('dir')).toBe('ltr')
     expect(screen.queryByText('Output')).toBeNull()
     expect(screen.getByRole('button', { name: 'Inspect' }).closest('[data-inspect-scope]')).not.toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Inspect' }))

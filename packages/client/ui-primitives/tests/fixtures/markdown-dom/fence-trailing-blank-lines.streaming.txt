@@ -6,9 +6,9 @@
         <div class="_action_3f7d3d">
           <button class="_copyButton_3f7d3d" type="button">
             #text "复制"
-    <div class="_content_3f7d3d" data-code-block-content="true">
-      <pre class="_plain_3f7d3d">
-        <code>
+    <div class="_content_3f7d3d" data-code-block-content="true" dir="ltr">
+      <pre class="_plain_3f7d3d" dir="ltr">
+        <code dir="ltr">
           #text "kept blank line follows\n"
   <div class="_block_3f7d3d md-code-block">
     <div class="_bannerWrap_3f7d3d">
@@ -18,9 +18,9 @@
         <div class="_action_3f7d3d">
           <button class="_copyButton_3f7d3d" type="button">
             #text "复制"
-    <div class="_content_3f7d3d" data-code-block-content="true">
-      <pre class="shiki css-variables" style="background-color: var(--shiki-background); color: var(--shiki-foreground);" tabindex="0">
-        <code>
+    <div class="_content_3f7d3d" data-code-block-content="true" dir="ltr">
+      <pre class="shiki css-variables" dir="ltr" style="background-color: var(--shiki-background); color: var(--shiki-foreground);" tabindex="0">
+        <code dir="ltr">
           <span class="line">
             <span style="color: var(--shiki-token-keyword);">
               #text "const"
@@ -34,5 +34,5 @@
           <span class="line">
           #text "\n"
           <span class="line">
-  <p>
+  <p dir="auto">
     #text "after"

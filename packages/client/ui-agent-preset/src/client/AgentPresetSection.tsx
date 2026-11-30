@@ -52,7 +52,7 @@ function CardDescription({ text }: { text: string }): ReactNode {
     <Tooltip label={text} side="bottom" delayMs={400} disabled={!truncated} maxWidth={360}>
       {/* The empty title stops the card body's native tooltip from climbing to
         this span: a cut-off description answers with one bubble, not two. */}
-      <span ref={ref} className={css.cardDesc} title="">{text}</span>
+      <span ref={ref} className={css.cardDesc} title="" dir="auto">{text}</span>
     </Tooltip>
   )
 }
@@ -127,7 +127,7 @@ export function AgentPresetSection({
                 onClick={() => { if (row.broken === undefined) void makeDefault(row.id) }}>
                 <span className={css.cardHead}>
                   <span className={css.cardIdentity}>
-                    <span className={css.cardName} title={display.name}>{display.name}</span>
+                    <span className={css.cardName} title={display.name} dir="auto">{display.name}</span>
                     {row.broken === undefined ? null : <span className={css.brokenBadge}>
                       {t('brokenBadge')}<span className={css.brokenTip} aria-hidden="true">{row.broken}</span>
                     </span>}

@@ -295,7 +295,7 @@ describe('MarkdownText', () => {
 
   it('an empty fence keeps the stock pre; a language-less fence renders the plain CodeBlock arm', () => {
     const empty = render(<MarkdownText text={'```\n```'} />)
-    expect(empty.container.querySelector('pre')?.outerHTML).toBe('<pre><code></code></pre>')
+    expect(empty.container.querySelector('pre')?.outerHTML).toBe('<pre dir="ltr"><code dir="ltr"></code></pre>')
 
     const plain = render(<MarkdownText text={'```\nno language here\n```'} />)
     expect(plain.container.querySelector('pre.shiki')).toBeNull()
@@ -330,7 +330,7 @@ describe('MarkdownText', () => {
     // '```t' could complete to ts, toml, … — but until its line ends, the
     // fence has no content and keeps the stock empty pre.
     const live = render(<MarkdownText text={'```t'} streaming />)
-    expect(live.container.querySelector('pre')?.outerHTML).toBe('<pre><code class="language-t"></code></pre>')
+    expect(live.container.querySelector('pre')?.outerHTML).toBe('<pre dir="ltr"><code dir="ltr" class="language-t"></code></pre>')
     live.rerender(<MarkdownText text={'```ts\nconst answer = 42'} streaming />)
     expect(live.container.querySelector('pre.shiki')?.textContent).toBe('const answer = 42')
   })

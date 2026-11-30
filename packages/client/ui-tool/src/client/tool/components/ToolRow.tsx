@@ -355,7 +355,7 @@ export const ToolRow = memo(function ToolRow({
                   <div className={css.ioCard}>
                     <div className={css.ioSection}>
                       <span className={css.ioLabel}>{t('row.output')}</span>
-                      <span className={css.ioText} data-error>{outputText}</span>
+                      <span className={css.ioText} dir="ltr" data-error>{outputText}</span>
                     </div>
                   </div>
                 )}
@@ -427,7 +427,7 @@ export const ToolRow = memo(function ToolRow({
                               {cardBody !== null && (
                                 <div className={css.ioSection}>
                                   <span className={css.ioLabel}>{t('row.input')}</span>
-                                  <span className={css.ioText}>{cardBody}</span>
+                                  <span className={css.ioText} dir="ltr">{cardBody}</span>
                                 </div>
                               )}
                               {cardBody !== null && outputText !== null && (
@@ -436,7 +436,7 @@ export const ToolRow = memo(function ToolRow({
                               {outputText !== null && (
                                 <div className={css.ioSection}>
                                   <span className={css.ioLabel}>{t('row.output')}</span>
-                                  <span className={css.ioText} data-error={state === 'error' || undefined}>
+                                  <span className={css.ioText} dir="ltr" data-error={state === 'error' || undefined}>
                                     {outputText}
                                   </span>
                                 </div>

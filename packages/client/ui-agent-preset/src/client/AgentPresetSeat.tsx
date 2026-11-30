@@ -175,8 +175,8 @@ export function AgentPresetSeat({
             // preset does, which is why the roster carries display copy.
             label: (
               <span className={css.item}>
-                <span className={css.itemName}>{text.name}</span>
-                <span className={css.itemDesc}>{text.description ?? t('noDescription')}</span>
+                <span className={css.itemName} dir="auto">{text.name}</span>
+                <span className={css.itemDesc} dir="auto">{text.description ?? t('noDescription')}</span>
               </span>
             ),
           }
@@ -200,7 +200,7 @@ export function AgentPresetSeat({
             onClick={() => { setOpen(value => !value) }}
           >
             <IconAgentPresetOutlineRegular className={introducing ? `${css.seatIcon} ${css.introIcon}` : css.seatIcon} />
-            <span className={css.seatLabel}>{shownLabel}</span>
+            <span className={css.seatLabel} dir="auto">{shownLabel}</span>
             <IconChevronDownOutlineRegular className={css.chevron} />
           </button>
         )}

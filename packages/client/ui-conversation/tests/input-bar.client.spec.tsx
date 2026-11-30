@@ -333,6 +333,18 @@ function writeDraft(shell: SessionInputShell, text: string): void {
   act(() => { shell.setDraft(text) })
 }
 
+describe('composer bidi', () => {
+  it('auto-detects a Persian draft block without turning the shell right-to-left', () => {
+    const { textarea, shell } = bench({ draft: '' })
+    writeDraft(shell, 'سلام دنیا')
+    act(() => { shell.editor.update(() => {}, { discrete: true }) })
+    // Lexical reconciles each top-level block's direction from its first strong
+    // character, which is what keeps mixed drafts readable in an LTR shell.
+    expect(textarea.firstElementChild?.getAttribute('dir')).toBe('auto')
+    expect(document.documentElement.dir).toBe('')
+  })
+})
+
 describe('composer focus handoff', () => {
   it.each(['hero', 'composer'] as const)('focuses the %s editor when its card background is pressed', (variant) => {
     const { view, shell, textarea } = bench({ variant })

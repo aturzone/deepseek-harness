@@ -58,11 +58,11 @@ function DetailItem({ item, t, onOpenFile }: { item: ToolDetailItem } & DetailCo
             </span>
           )}
           {item.location !== undefined && onOpenFile !== undefined ? (
-            <button className={css.path} type="button" onClick={() => {
+            <button className={css.path} type="button" dir="ltr" onClick={() => {
               const location = item.location
               if (location !== undefined) onOpenFile(location.path, location.line === undefined ? undefined : { line: location.line })
             }}>{item.title}</button>
-          ) : <span className={css.text}>{item.title}</span>}
+          ) : <span className={css.text} dir="auto">{item.title}</span>}
           {item.badge !== undefined && <span className={css.badge} data-tone={item.badge.tone}>{item.badge.label}</span>}
           {status !== undefined && (
             <span className={css.statusText}>
@@ -75,10 +75,10 @@ function DetailItem({ item, t, onOpenFile }: { item: ToolDetailItem } & DetailCo
           )}
         </div>
       )}
-      {item.subtitle !== undefined && <div className={css.subtitle}>{item.subtitle}</div>}
-      {item.description !== undefined && <p className={css.description}>{item.description}</p>}
+      {item.subtitle !== undefined && <div className={css.subtitle} dir="auto">{item.subtitle}</div>}
+      {item.description !== undefined && <p className={css.description} dir="auto">{item.description}</p>}
       {item.fields.length > 0 && (
-        <dl className={css.fields}>
+        <dl className={css.fields} dir="ltr">
           {item.fields.map(field => (
             <div key={field.label} className={css.field}>
               <dt>{field.label}</dt>
@@ -87,7 +87,7 @@ function DetailItem({ item, t, onOpenFile }: { item: ToolDetailItem } & DetailCo
           ))}
         </dl>
       )}
-      {item.lines !== undefined && <ul className={css.lines}>{item.lines.map((line, index) => <li key={index}>{line}</li>)}</ul>}
+      {item.lines !== undefined && <ul className={css.lines} dir="ltr">{item.lines.map((line, index) => <li key={index}>{line}</li>)}</ul>}
       {item.markdown !== undefined && <div className={css.prose}><MarkdownText text={item.markdown} labels={markdownLabels(t)} /></div>}
       {item.code !== undefined && (
         <CodeBlock

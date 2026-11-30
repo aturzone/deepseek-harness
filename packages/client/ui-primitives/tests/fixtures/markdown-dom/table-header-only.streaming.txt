@@ -3,9 +3,9 @@
     <table>
       <thead>
         <tr>
-          <th>
+          <th dir="auto">
             #text "a"
-          <th>
+          <th dir="auto">
             #text "b"
-  <p>
+  <p dir="auto">
     #text "after"

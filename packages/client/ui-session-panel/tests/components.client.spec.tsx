@@ -863,6 +863,9 @@ describe('PanelDetails', () => {
     })
     expect([...root.children].map(child => child.textContent))
       .toEqual(['Survey open-source harnesses', 'Owner: open-source-arch', 'Completed', '3.3M tok6m 56s'])
+    // Title and line carry user text; each resolves its own direction.
+    expect(root.children[0]?.getAttribute('dir')).toBe('auto')
+    expect(root.children[1]?.getAttribute('dir')).toBe('auto')
     expect(root.children[2]?.querySelector('[data-state="done"]')).not.toBeNull()
     const facts = [...(root.children[3] as HTMLElement).children]
     expect(facts.map(fact => [fact.getAttribute('data-fact'), fact.querySelector('svg')?.getAttribute('data-icon')])).toEqual([

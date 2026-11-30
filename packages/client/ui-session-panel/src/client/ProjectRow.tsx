@@ -39,7 +39,7 @@ export function ProjectRow({
         <span data-row-part="content">
           <Tooltip label={`${t('project.label')}\n${shown}`} side="left" delayMs={500}>
             <span className={css.folder} tabIndex={0}>
-              <span className={css.name}>{name}</span>
+              <span className={css.name} dir="auto">{name}</span>
               {parent !== '' && <span className={css.parent}>{parent}</span>}
             </span>
           </Tooltip>

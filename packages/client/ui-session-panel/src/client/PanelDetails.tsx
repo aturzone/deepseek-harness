@@ -27,8 +27,8 @@ export function PanelDetails({
 }: FactoryComponentPropsOf<'conversation.session.panel.details'>): ReactNode {
   return (
     <div className={css.details} data-session-panel-details="">
-      {title !== undefined && <div className={css.title}>{title}</div>}
-      {lines.map((line, index) => <div key={index} className={css.line}>{line}</div>)}
+      {title !== undefined && <div className={css.title} dir="auto">{title}</div>}
+      {lines.map((line, index) => <div key={index} className={css.line} dir="auto">{line}</div>)}
       {status !== undefined && (
         <div className={css.status}>
           <StateDot state={status.state} />

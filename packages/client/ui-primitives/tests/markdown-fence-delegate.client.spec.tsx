@@ -57,7 +57,7 @@ describe('MarkdownDelegate.renderCode', () => {
     expect(container.querySelector('.md-code-block pre')?.textContent).toBe('plain')
     const empty = container.querySelector('pre > code.language-ts')
     expect(empty).not.toBeNull()
-    expect(empty!.outerHTML).toBe('<code class="language-ts"></code>')
+    expect(empty!.outerHTML).toBe('<code dir="ltr" class="language-ts"></code>')
   })
 
   it('hands math and diff fences to the delegate too', () => {

@@ -3,44 +3,44 @@
     <table>
       <thead>
         <tr>
-          <th>
+          <th dir="auto">
             #text "C1"
-          <th>
+          <th dir="auto">
             #text "C2"
-          <th>
+          <th dir="auto">
             #text "C3"
-          <th>
+          <th dir="auto">
             #text "C4"
       <tbody>
         <tr>
-          <td>
+          <td dir="auto">
             #text "a"
-          <td>
+          <td dir="auto">
             #text "b"
-          <td>
+          <td dir="auto">
             #text "c"
-          <td>
+          <td dir="auto">
             #text "d"
-  <blockquote>
+  <blockquote dir="auto">
     <div class="_tableScroll_a633fb _tableFill_a633fb">
       <table>
         <thead>
           <tr>
-            <th>
+            <th dir="auto">
               #text "Q1"
-            <th>
+            <th dir="auto">
               #text "Q2"
-            <th>
+            <th dir="auto">
               #text "Q3"
-            <th>
+            <th dir="auto">
               #text "Q4"
         <tbody>
           <tr>
-            <td>
+            <td dir="auto">
               #text "a"
-            <td>
+            <td dir="auto">
               #text "b"
-            <td>
+            <td dir="auto">
               #text "c"
-            <td>
+            <td dir="auto">
               #text "d"

@@ -1,6 +1,6 @@
 <div class="_markdown_a633fb">
-  <p>
+  <p dir="auto">
     #text "Spans "
-    <code>
+    <code dir="ltr">
       #text "a b"
     #text " across a line."

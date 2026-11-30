@@ -1,5 +1,5 @@
 <div class="_markdown_a633fb">
-  <p>
+  <p dir="auto">
     #text "Mixed "
     <del>
       #text "gone"

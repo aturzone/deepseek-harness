@@ -44,14 +44,14 @@ FactoryComponentPropsOf<'conversation.chat.user.content'>) {
             ))}
         </div>
       )}
-      {showBubble && <UserMessageBubble data-message-bubble="" data-text-interaction-source="">
+      {showBubble && <UserMessageBubble dir="auto" data-message-bubble="" data-text-interaction-source="">
         {renderFactorySlot('conversation.user.text', { text, facts, interactive, ellipsis })}
         {extraBlocks.map((block, index) => (
           <JsonBlock key={index} label={t('message.extraBlock')} payload={block} truncatedLabel={truncated} />
         ))}
       </UserMessageBubble>}
       {referenceLabels.length > 0 && (
-        <div className={css.referenceSummary}>
+        <div className={css.referenceSummary} dir="auto">
           {t('message.referenceSummary', { labels: referenceLabels.join(t('message.referenceSeparator')) })}
         </div>
       )}

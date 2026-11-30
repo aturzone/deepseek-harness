@@ -1,5 +1,5 @@
 <div class="_markdown_a633fb">
-  <p>
+  <p dir="auto">
     #text "Einstein wrote "
     <span class="katex">
       <span class="katex-mathml">
@@ -182,7 +182,7 @@
             #text "∇"
           <span class="mord mathnormal">
             #text "p"
-  <p>
+  <p dir="auto">
     #text "Backslash inline "
     <span class="katex">
       <span class="katex-mathml">
