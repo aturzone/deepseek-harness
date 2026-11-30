@@ -55,7 +55,7 @@
 .panel {
   position: absolute;
   top: 12px;
-  right: var(--panel-edge);
+  inset-inline-end: var(--panel-edge);
   box-sizing: border-box;
   width: clamp(
     var(--panel-min-width),
@@ -74,9 +74,10 @@
   --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
   --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
   --dsh-scrollbar-track-margin: 12px;
-  padding: 6px calc(8px - 2px - var(--dsh-scrollbar-width)) 6px 8px;
+  padding-block: 6px;
+  padding-inline: 8px calc(8px - 2px - var(--dsh-scrollbar-width));
   border: 0;
-  border-right: 2px solid transparent;
+  border-inline-end: 2px solid transparent;
   /* The standard menu tier: a compact summary surface, not an enclosing panel. */
   border-radius: var(--dsw-radius-lg);
   color: var(--dsw-alias-label-primary);
@@ -128,7 +129,7 @@
 .dockProbe {
   position: absolute;
   top: 0;
-  right: 0;
+  inset-inline-end: 0;
   width: max(
     calc(var(--dsh-chat-aside-gutter, 0px) - var(--panel-clear) - var(--panel-edge) - var(--panel-min-width) + 1px),
     var(--dsh-session-panel-reserve-room)
@@ -157,8 +158,7 @@
 
 .section[data-drop-target]::after {
   position: absolute;
-  right: 6px;
-  left: 6px;
+  inset-inline: 6px;
   height: 2px;
   border-radius: 1px;
   background: var(--dsw-alias-state-business-primary);
@@ -264,7 +264,7 @@
 .grip {
   position: absolute;
   top: 0;
-  right: 2px;
+  inset-inline-end: 2px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -294,13 +294,13 @@
 }
 
 @keyframes dsh-session-panel-enter {
-  from { opacity: 0; transform: translateX(var(--panel-edge)); }
+  from { opacity: 0; transform: translateX(calc(var(--dsh-inline-sign) * var(--panel-edge))); }
   to { opacity: 1; transform: translateX(0); }
 }
 
 @keyframes dsh-session-panel-exit {
   from { opacity: 1; transform: translateX(0); }
-  to { opacity: 0; transform: translateX(var(--panel-edge)); }
+  to { opacity: 0; transform: translateX(calc(var(--dsh-inline-sign) * var(--panel-edge))); }
 }
 
 /* Rows. The rows of every section share one look without sharing a

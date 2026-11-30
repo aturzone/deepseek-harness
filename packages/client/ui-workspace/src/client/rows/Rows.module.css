@@ -43,7 +43,7 @@
   background: transparent;
   background-clip: padding-box;
   cursor: pointer;
-  text-align: left;
+  text-align: start;
   color: var(--dsw-alias-label-primary);
 }
 
@@ -79,7 +79,7 @@
   align-items: center;
   gap: 6px;
   min-width: 0;
-  margin-left: calc(16px + var(--dsh-sidebar-label-gap));
+  margin-inline-start: calc(16px + var(--dsh-sidebar-label-gap));
 }
 
 .searchResultWorkspace,
@@ -126,7 +126,8 @@
 }
 
 .sessionRow .title {
-  margin: 0 12px 0 var(--dsh-sidebar-label-gap);
+  margin-block: 0;
+  margin-inline: var(--dsh-sidebar-label-gap) 12px;
 }
 
 .slot {
@@ -231,7 +232,7 @@
   height: 20px;
   align-items: center;
   justify-content: center;
-  margin-left: 6px;
+  margin-inline-start: 6px;
   color: var(--dsw-alias-label-caption);
 }
 
@@ -260,7 +261,7 @@
 
 /* Keep 14px between the Session title and the first glyph, including its slot inset. */
 .sessionRow .rowActions {
-  margin-left: 1px;
+  margin-inline-start: 1px;
 }
 
 @media (hover: hover) {
@@ -281,7 +282,7 @@
 /* The search heading has no trailing time cell, so the unarchive action
    right-aligns itself. */
 .searchResultHeading .rowActions {
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 
 .rowResting {
@@ -293,7 +294,7 @@
 }
 
 .rowResting .pinIndicator {
-  margin-left: 0;
+  margin-inline-start: 0;
 }
 
 /* The unclipped hover state drops the ellipsis, which would otherwise cover
@@ -370,8 +371,8 @@
   content: '';
   position: absolute;
   z-index: 1;
-  left: calc(-1 * var(--dsh-sidebar-paint-inset));
-  right: calc(4px - var(--dsh-sidebar-paint-inset));
+  inset-inline-start: calc(-1 * var(--dsh-sidebar-paint-inset));
+  inset-inline-end: calc(4px - var(--dsh-sidebar-paint-inset));
   height: 12px;
   background:
     linear-gradient(

@@ -24,7 +24,7 @@
   min-height: 0;
 }
 
-/* The navigator takes its content row's height, on its own left rule, at the
+/* The navigator takes its content row's height, on its own inline-start rule, at the
    pane's clamped width preference the component passes in. */
 .navigator {
   position: relative;
@@ -42,22 +42,22 @@
   font-size: var(--dsh-content-font-size-secondary, 13px);
   line-height: 1.5;
   background: var(--dsw-alias-bg-base);
-  border-left: 0.5px solid var(--dsw-alias-border-l3);
+  border-inline-start: 0.5px solid var(--dsw-alias-border-l3);
 }
 
 /* The `files` page's navigator fills the page below its header. */
 .wholePage {
   flex: 1 1 auto;
   width: auto;
-  border-left: 0;
+  border-inline-start: 0;
 }
 
-/* The resize edge straddles the navigator's left rule. */
+/* The resize edge straddles the navigator's inline-start rule. */
 .separator {
   position: absolute;
   top: 0;
   bottom: 0;
-  left: -4px;
+  inset-inline-start: -4px;
   z-index: 1;
   width: 8px;
   cursor: col-resize;
@@ -71,7 +71,7 @@
   z-index: 2;
   width: auto;
   height: auto;
-  border-left: 0;
+  border-inline-start: 0;
 }
 
 /* navigator-layout `FULLSCREEN_QUERY`: every layout fills the row. */
@@ -82,7 +82,7 @@
     z-index: 2;
     width: auto;
     height: auto;
-    border-left: 0;
+    border-inline-start: 0;
   }
 
   .separator {
@@ -119,11 +119,11 @@
     margin: 8px;
   }
 
-  /* Below it: floating over the body's right part. */
+  /* Below it: floating over the body's inline-end part. */
   .overlay {
     position: absolute;
     top: 8px;
-    right: 8px;
+    inset-inline-end: 8px;
     bottom: 8px;
     z-index: 2;
     height: auto;
@@ -153,7 +153,8 @@
   align-items: center;
   box-sizing: border-box;
   height: 38px;
-  padding: 0 6px 0 16px;
+  padding-block: 0;
+  padding-inline: 16px 6px;
   border-bottom: 0.5px solid var(--dsw-alias-border-l3);
 }
 
@@ -163,7 +164,7 @@
   > .externalActions > [data-slot] > :not([data-slot-item])
 ) {
   --files-handoff-display: flex;
-  padding-right: 13.5px;
+  padding-inline-end: 13.5px;
 }
 
 .externalActions {
@@ -174,12 +175,12 @@
 
 /* Only a split control needs the extra separation to align Search with Split. */
 .externalActions:has(button[aria-haspopup='menu']) {
-  margin-left: 4.5px;
+  margin-inline-start: 4.5px;
 }
 
 /* The margin plus the header's gap keeps the path 16px clear of reload. */
 .path {
-  margin-right: 12px;
+  margin-inline-end: 12px;
 }
 
 .body {
@@ -189,8 +190,9 @@
      `.list`): the bar sits 2px clear of the pane's edge, and the stable gutter
      stands in for the right padding so the rows keep their inset whether or
      not the tree overflows. */
-  margin-right: 2px;
-  padding: 8px 0 8px 8px;
+  margin-inline-end: 2px;
+  padding-block: 8px;
+  padding-inline: 8px 0;
   overflow: auto;
   scrollbar-gutter: stable;
 }
@@ -378,7 +380,7 @@
 }
 
 .searchRetry {
-  margin-left: 10px;
+  margin-inline-start: 10px;
 }
 
 /* The `.gitignore` choice above the add field, at a rule's height. */
@@ -396,14 +398,15 @@
 .settings {
   position: absolute;
   top: var(--files-search-bar-height);
-  right: 8px;
+  inset-inline-end: 8px;
   bottom: 8px;
-  left: 8px;
+  inset-inline-start: 8px;
   z-index: 3;
   display: flex;
   flex-direction: column;
   min-height: 0;
-  padding: 6px 4px 6px 10px;
+  padding-block: 6px;
+  padding-inline: 10px 4px;
   background: var(--dsw-alias-bg-base);
   border-radius: var(--dsw-radius-lg);
   outline: none;
@@ -426,7 +429,7 @@
 .settingsDescription {
   flex: 0 0 auto;
   margin: 0 0 4px;
-  padding-right: 6px;
+  padding-inline-end: 6px;
   color: var(--dsw-alias-label-tertiary);
   font: var(--dsw-font-xxs-12);
 }
@@ -440,12 +443,12 @@
   box-sizing: border-box;
   min-height: 32px;
   margin: 0;
-  padding: 0 0 0 2px;
+  padding-inline: 2px 0;
   border-top: 0.5px solid var(--dsw-alias-border-l3);
 }
 
 .addRule {
-  padding-right: 6px;
+  padding-inline-end: 6px;
 }
 
 /* The add row's plus glyph rides the tertiary ink, as the tree's folder glyph does. */

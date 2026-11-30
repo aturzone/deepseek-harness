@@ -71,6 +71,7 @@ describe('logical CSS gate', () => {
     ['.row { border-radius: 4px 8px; }', 'border-radius: 4px 8px'],
     ['.row { mask-image: linear-gradient(to right, transparent, #000); }', 'mask-image: linear-gradient(to right, transparent, #000)'],
     ['.row { background: radial-gradient(to left, red, blue); }', 'background: radial-gradient(to left, red, blue)'],
+    ['.row { text-align: right !important; }', 'text-align: right !important'],
     ['.row { transform: translateX(-4px); }', 'transform: translateX(-4px)'],
     ['.row { transform: translateX(calc(-1 * var(--dsh-marquee-range))); }', 'transform: translateX(calc(-1 * var(--dsh-marquee-range)))'],
   ])('rejects a direction-dependent declaration: %s', (css, declaration) => {
@@ -85,6 +86,7 @@ describe('logical CSS gate', () => {
     ['.row { border-radius: 4px 4px 0 0; }'],
     ['.row { mask-image: linear-gradient(to var(--dsh-inline-end), transparent, #000); }'],
     ['.row { background: radial-gradient(to var(--dsh-inline-start), red, blue); }'],
+    ['.row { text-align: end !important; }'],
     ['.row { transform: translateX(calc(var(--dsh-inline-sign) * -4px)); }'],
     ['.row { transform: translateX(0); }'],
     ['.row { transform: translateX(0px); }'],

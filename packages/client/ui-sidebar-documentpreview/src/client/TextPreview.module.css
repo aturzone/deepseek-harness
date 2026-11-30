@@ -71,7 +71,8 @@
   align-items: center;
   box-sizing: border-box;
   height: 38px;
-  padding: 0 6px 0 16px;
+  padding-block: 0;
+  padding-inline: 16px 6px;
   border-bottom: 0.5px solid var(--dsw-alias-border-l3);
 }
 
@@ -91,7 +92,7 @@
 }
 
 .path {
-  margin-right: 12px;
+  margin-inline-end: 12px;
 }
 
 /* Announced, not applied: the reader keeps the text they are looking at. */
@@ -177,7 +178,7 @@
    opacity change, not movement, and its end removes the band. */
 .lineMark {
   position: absolute;
-  left: 0;
+  inset-inline-start: 0;
   background: var(--dsw-alias-interactive-bg-hover-accent);
   pointer-events: none;
   animation: line-mark-fade 2s ease-in forwards;
@@ -242,7 +243,8 @@
   gap: 6px;
   align-items: center;
   height: 32px;
-  padding: 0 14px 0 12px;
+  padding-block: 0;
+  padding-inline: 12px 14px;
   color: var(--dsw-alias-label-primary);
   font-size: var(--dsh-content-font-size-secondary, 13px);
   font-family: inherit;

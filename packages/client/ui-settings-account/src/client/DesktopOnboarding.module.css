@@ -22,6 +22,8 @@
 .content {
   position: absolute;
   top: 50%;
+  /* Centering on the physical viewport has no logical form; the inset pairs
+     with the centering transform below. */
   left: 50%;
   width: min(calc(100% - 2 * var(--page-padding)), 1200px);
   transform: translate(-50%, -50%);
@@ -73,7 +75,7 @@
 .welcome .copy {
   position: absolute;
   top: 50%;
-  left: clamp(64px, calc(41.667vw - 300px), 200px);
+  inset-inline-start: clamp(64px, calc(41.667vw - 300px), 200px);
   width: 520px;
   transform: translateY(-50%);
   z-index: 1;
@@ -87,13 +89,14 @@
 
 .welcomeIllustration {
   position: absolute;
-  left: min(calc(41.667vw + 112.5px), 712.5px);
+  inset-inline-start: min(calc(41.667vw + 112.5px), 712.5px);
   top: clamp(32px, calc(31.608vh - 157.65px), 133.145px);
   width: 1247px;
   height: 822px;
   pointer-events: none;
 }
 
+/* The artwork's internal composition offsets the image inside its own box. */
 .welcomeArtwork { position: absolute; left: -67px; top: -40px; width: 1331px; height: auto; }
 
 .illustration img { display: block; width: 100%; height: auto; }
@@ -126,6 +129,7 @@
   align-items: center;
   gap: 48px;
   top: calc(50% - 188.5px);
+  /* Paired with the physical centering inset on the page. */
   transform: translateX(-50%);
 }
 
@@ -157,7 +161,7 @@
     4px 4px 12px color-mix(in srgb, var(--dsw-alias-onboarding-accent) 4%, transparent);
   color: inherit;
   font: inherit;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
   backdrop-filter: blur(32.609px);
   transition: background-color 120ms ease;
@@ -247,6 +251,7 @@
   .navigation button:hover:not(:disabled) { color: var(--dsw-alias-label-primary); }
 }
 .backIcon { width: 17px; height: 14px; flex: none; background: currentColor; mask-size: contain; mask-repeat: no-repeat; mask-position: center; }
+/* Centered on the physical viewport; the transform pairs with the physical inset. */
 .status { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); font-size: 14px; line-height: 22px; }
 .confirmation { padding: 22px 24px 0; color: var(--dsw-alias-label-primary); }
 .confirmationHeading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
@@ -277,7 +282,7 @@
 }
 
 @media (max-width: 1200px) {
-  .welcomeIllustration { left: calc(73.333vw - 267.5px); }
+  .welcomeIllustration { inset-inline-start: calc(73.333vw - 267.5px); }
 }
 
 @media (min-height: 920px) {

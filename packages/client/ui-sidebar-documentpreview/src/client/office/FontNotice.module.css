@@ -44,6 +44,8 @@
   position-area: none;
   top: max(12px, calc(anchor(bottom) + 8px));
   bottom: 12px;
+  /* Anchor positioning exposes only physical sides; this inset pairs with
+     anchor(left) and the @position-try fallbacks below. */
   left: max(12px, anchor(left));
   right: 12px;
   position-try-fallbacks: --dsh-fonts-window, --dsh-fonts-opposite, --dsh-fonts-wide-opposite, --dsh-fonts-tall, --dsh-fonts-viewport;
@@ -120,6 +122,8 @@
   position-area: none;
   top: max(12px, var(--dsh-frame-overlay-top, 12px));
   bottom: 12px;
+  /* Anchor positioning exposes only physical sides; this inset pairs with
+     anchor(left) and the @position-try fallbacks below. */
   left: max(12px, anchor(left));
   right: 12px;
   margin: 0;

@@ -7,7 +7,7 @@
 
 /* Every nested level indents by one step; the root level sits flush. */
 .level .level {
-  padding-left: calc(16px + 6px);
+  padding-inline-start: calc(16px + 6px);
 }
 
 .item {
@@ -34,7 +34,7 @@
   padding: 5px 10px;
   color: inherit;
   font: inherit;
-  text-align: left;
+  text-align: start;
   background: transparent;
   border: 0;
   border-radius: var(--dsw-radius-md);
@@ -51,7 +51,7 @@
   display: flex;
   flex: 0 0 auto;
   align-items: center;
-  padding-right: 10px;
+  padding-inline-end: 10px;
 }
 
 @media (hover: hover) {

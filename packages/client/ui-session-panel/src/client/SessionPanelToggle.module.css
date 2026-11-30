@@ -46,7 +46,7 @@
 .indicators {
   position: absolute;
   top: 5px;
-  right: 5px;
+  inset-inline-end: 5px;
   width: 6px;
   height: 6px;
 }

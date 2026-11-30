@@ -83,6 +83,8 @@
   position-area: none;
   top: var(--dsh-warning-window-top);
   bottom: max(12px, calc(anchor(top) + 8px));
+  /* Anchor positioning exposes only physical sides; this inset pairs with
+     anchor(right) and the @position-try fallbacks below. */
   left: 12px;
   right: max(12px, anchor(right));
   align-self: end;
@@ -195,5 +197,5 @@
   line-height: 20px;
 }
 
-.withSubject .body { text-align: left; }
+.withSubject .body { text-align: start; }
 .withSubject .actionRow { flex-wrap: wrap; }

@@ -64,7 +64,7 @@ describe('SessionPanel.module.css docking geometry', () => {
   it('derives the docked width and the dock probe from one set of metrics', () => {
     expect([clear, edge, minWidth]).toEqual([40, 8, 300])
     const panel = declarationsOf('.panel')
-    expect(panel['right']).toBe('var(--panel-edge)')
+    expect(panel['inset-inline-end']).toBe('var(--panel-edge)')
     expect(panel['width']).toBe(
       'clamp(var(--panel-min-width), calc(var(--dsh-chat-aside-gutter, 0px) - var(--panel-clear) - var(--panel-edge)), 360px)',
     )
@@ -134,7 +134,7 @@ describe('SessionPanel.module.css section reordering', () => {
     expect(declarationsOf('.head')).toMatchObject({ position: 'relative', cursor: 'var(--section-head-cursor)' })
     // Out of the row's flow: 2px in and 24px wide puts its center 14px from the row's end, the rows' More column.
     expect(declarationsOf('.grip')).toMatchObject({
-      'position': 'absolute', 'top': '0', 'right': '2px', 'width': '24px', 'height': '24px',
+      'position': 'absolute', 'top': '0', 'inset-inline-end': '2px', 'width': '24px', 'height': '24px',
       'color': 'var(--dsw-alias-label-tertiary)', 'opacity': '0',
     })
     // A mark over the row's end: presses reach the title row, and at rest the trailing content, through it.
@@ -166,9 +166,9 @@ describe('SessionPanel.module.css section reordering', () => {
     // so the slide never puts the panel past that edge.
     const frames = (name: string): string => (new RegExp(`@keyframes ${name} \\{([\\s\\S]*?)\\n\\}`).exec(css)?.[1] ?? '').replace(/\s+/g, ' ').trim()
     expect(frames('dsh-session-panel-enter'))
-      .toBe('from { opacity: 0; transform: translateX(var(--panel-edge)); } to { opacity: 1; transform: translateX(0); }')
+      .toBe('from { opacity: 0; transform: translateX(calc(var(--dsh-inline-sign) * var(--panel-edge))); } to { opacity: 1; transform: translateX(0); }')
     expect(frames('dsh-session-panel-exit'))
-      .toBe('from { opacity: 1; transform: translateX(0); } to { opacity: 0; transform: translateX(var(--panel-edge)); }')
+      .toBe('from { opacity: 1; transform: translateX(0); } to { opacity: 0; transform: translateX(calc(var(--dsh-inline-sign) * var(--panel-edge))); }')
   })
 
   it('dims the dragged section and draws the landing line on the edge of the section under the pointer', () => {

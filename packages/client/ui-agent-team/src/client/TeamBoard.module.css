@@ -41,7 +41,7 @@
   background: transparent;
   color: var(--dsw-alias-label-primary);
   font: var(--dsw-font-xs-13);
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 }
 
@@ -89,7 +89,8 @@
 }
 
 .details {
-  padding: 0 6px 8px 30px;
+  padding-block: 0 8px;
+  padding-inline: 30px 6px;
   color: var(--dsw-alias-label-secondary);
   font-size: 12px;
   line-height: 18px;

@@ -75,6 +75,8 @@
   --min-font-size-inv: calc(1 / var(--min-font-size));
 }
 
+/* PDF text layers keep the page's physical rotation; each offset undoes that
+   rotation so the text overlay covers the rendered page. */
 .text :global(.textLayer)[data-main-rotation="90"] {
   transform: rotate(90deg) translateY(-100%);
 }

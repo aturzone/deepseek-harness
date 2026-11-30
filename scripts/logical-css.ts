@@ -38,6 +38,20 @@ export const LOGICAL_CSS_PACKAGES: readonly string[] = [
   'packages/client/locale',
   'packages/client/ui-commands',
   'packages/client/ui-input-trigger',
+  'packages/client/ui-trajectory',
+  'packages/client/ui-workspace',
+  'packages/client/ui-sidebar-files',
+  'packages/client/ui-sidebar-documentpreview',
+  'packages/client/ui-settings-account',
+  'packages/client/ui-session-panel',
+  'packages/client/ui-agent-preset',
+  'packages/client/ui-approval',
+  'packages/client/ui-workflow-run',
+  'packages/client/ui-sidebar-browser',
+  'packages/client/ui-sidebar-terminal',
+  'packages/client/ui-connector-account',
+  'packages/client/ui-account-notifications',
+  'packages/client/ui-agent-team',
 ]
 
 /** A physical declaration kept on purpose, with the reason it cannot become logical. */
@@ -254,6 +268,144 @@ export const LOGICAL_CSS_EXCEPTIONS: readonly LogicalCssException[] = [
     count: 1,
     reason: 'the bubble position is measured in script and published as a physical-composing inline inset, so the end-alignment offset stays physical',
   },
+  {
+    file: 'packages/client/ui-approval/src/client/ApprovalPanel.module.css',
+    declaration: 'left: 12px',
+    count: 1,
+    reason: 'the warning popover uses CSS anchor positioning, whose anchor() and @position-try sides are physical',
+  },
+  {
+    file: 'packages/client/ui-approval/src/client/ApprovalPanel.module.css',
+    declaration: 'right: max(12px, anchor(right))',
+    count: 1,
+    reason: 'the warning popover uses CSS anchor positioning, whose anchor() and @position-try sides are physical',
+  },
+  {
+    file: 'packages/client/ui-approval/src/client/ApprovalPanel.module.css',
+    declaration: 'right: 12px',
+    count: 3,
+    reason: 'the warning popover uses CSS anchor positioning, whose anchor() and @position-try sides are physical',
+  },
+  {
+    file: 'packages/client/ui-agent-preset/src/client/AgentPresetSection.module.css',
+    declaration: 'left: 50%',
+    count: 1,
+    reason: 'the broken-state tooltip tip centers on the physical viewport with its translateX(-50%) offset',
+  },
+  {
+    file: 'packages/client/ui-agent-preset/src/client/AgentPresetSection.module.css',
+    declaration: 'transform: translateX(-50%)',
+    count: 1,
+    reason: 'the broken-state tooltip tip centers on the physical viewport with its left: 50% offset',
+  },
+  {
+    file: 'packages/client/ui-settings-account/src/client/DesktopOnboarding.module.css',
+    declaration: 'left: 50%',
+    count: 3,
+    reason: 'the onboarding page centers these boxes on the physical viewport, pairing each with a centering transform',
+  },
+  {
+    file: 'packages/client/ui-settings-account/src/client/DesktopOnboarding.module.css',
+    declaration: 'transform: translateX(-50%)',
+    count: 3,
+    reason: 'the onboarding page centers these boxes on the physical viewport, pairing each with a left: 50% inset',
+  },
+  {
+    file: 'packages/client/ui-settings-account/src/client/DesktopOnboarding.module.css',
+    declaration: 'left: -67px',
+    count: 1,
+    reason: 'the artwork composition offsets the image inside its own illustration box, not in the page direction',
+  },
+  {
+    file: 'packages/client/ui-sidebar-documentpreview/src/client/office/FontNotice.module.css',
+    declaration: 'left: max(12px, anchor(left))',
+    count: 2,
+    reason: 'the font notice uses CSS anchor positioning, whose anchor(left) and @position-try sides are physical',
+  },
+  {
+    file: 'packages/client/ui-sidebar-documentpreview/src/client/office/FontNotice.module.css',
+    declaration: 'left: 12px',
+    count: 2,
+    reason: 'the font notice uses CSS anchor positioning, whose anchor(left) and @position-try sides are physical',
+  },
+  {
+    file: 'packages/client/ui-sidebar-documentpreview/src/client/office/FontNotice.module.css',
+    declaration: 'right: 12px',
+    count: 4,
+    reason: 'the font notice uses CSS anchor positioning, whose anchor(left) and @position-try sides are physical',
+  },
+  {
+    file: 'packages/client/ui-sidebar-documentpreview/src/client/pdf/PdfBody.module.css',
+    declaration: 'transform: rotate(270deg) translateX(-100%)',
+    count: 1,
+    reason: 'a rotated PDF text layer follows the page rotation, so its offset stays physical',
+  },
+  {
+    file: 'packages/client/ui-trajectory/src/client/TrajectoryTimeline.module.css',
+    declaration: 'left: 0',
+    count: 2,
+    reason: 'the timeline maps duration and pointer position on a fixed left-to-right axis, so its span, selection, and hover geometry stays physical',
+  },
+  {
+    file: 'packages/client/ui-trajectory/src/client/TrajectoryTimeline.module.css',
+    declaration: 'padding-left: 3px',
+    count: 1,
+    reason: 'the earlier-history affordance sits at the fixed left-to-right axis start',
+  },
+  {
+    file: 'packages/client/ui-trajectory/src/client/TrajectoryTimeline.module.css',
+    declaration: 'background: linear-gradient( to right, var(--dsw-alias-bg-layer-2) 0, var(--dsw-alias-bg-layer-2) 38%, transparent 100% )',
+    count: 1,
+    reason: 'the time-axis fade follows the fixed left-to-right axis',
+  },
+  {
+    file: 'packages/client/ui-trajectory/src/client/TrajectoryTimeline.module.css',
+    declaration: 'left: 50%',
+    count: 1,
+    reason: 'the empty-state label centers on the physical plot viewport',
+  },
+  {
+    file: 'packages/client/ui-trajectory/src/client/TrajectoryTimeline.module.css',
+    declaration: 'left: var(--trajectory-domain-left)',
+    count: 2,
+    reason: 'the domain layers are placed by time fractions on the fixed left-to-right axis',
+  },
+  {
+    file: 'packages/client/ui-trajectory/src/client/TrajectoryTimeline.module.css',
+    declaration: 'left: var(--trajectory-turn-left)',
+    count: 1,
+    reason: 'turn boundaries are placed by time fractions on the fixed left-to-right axis',
+  },
+  {
+    file: 'packages/client/ui-trajectory/src/client/TrajectoryTimeline.module.css',
+    declaration: 'left: calc(var(--trajectory-span-left) + var(--trajectory-span-gap))',
+    count: 1,
+    reason: 'spans are placed by time fractions on the fixed left-to-right axis',
+  },
+  {
+    file: 'packages/client/ui-trajectory/src/client/TrajectoryTimeline.module.css',
+    declaration: 'background: linear-gradient( to right, var(--trajectory-assistant-ttft-color) 0, var(--trajectory-assistant-ttft-color) var(--trajectory-assistant-ttft), var(--trajectory-assistant-decoding-color) var(--trajectory-assistant-ttft), var(--trajectory-assistant-decoding-color) 100% )',
+    count: 1,
+    reason: 'the TTFT-to-decoding gradient reads along the fixed left-to-right time axis',
+  },
+  {
+    file: 'packages/client/ui-trajectory/src/client/TrajectoryTimeline.module.css',
+    declaration: 'left: var(--trajectory-selection-left)',
+    count: 2,
+    reason: 'the selection range is placed by time fractions on the fixed left-to-right axis',
+  },
+  {
+    file: 'packages/client/ui-trajectory/src/client/TrajectoryTimeline.module.css',
+    declaration: 'left: clamp( 0px, calc(var(--trajectory-hover-left) - 1px), calc(100% - 2px) )',
+    count: 1,
+    reason: 'the hover line follows the pointer position on the fixed left-to-right axis',
+  },
+  {
+    file: 'packages/client/ui-trajectory/src/client/TrajectoryTimeline.module.css',
+    declaration: 'right: 0',
+    count: 1,
+    reason: 'the selection end marker sits on the fixed left-to-right axis',
+  },
 ]
 
 /** One physical declaration found in a converted package. */
@@ -414,9 +566,11 @@ export function scanLogicalCss(
       for (const match of masked.matchAll(DECLARATION)) {
         const property = match[1] ?? ''
         const value = match[2] ?? ''
+        // `text-align` and `float` take a physical keyword; a trailing `!important` does not change it.
+        const keyword = value.trim().replace(/\s*!important$/i, '').trim()
         const physical = PHYSICAL_LONGHAND.has(property)
           || PHYSICAL_CORNER.has(property)
-          || /^(?:left|right)$/.test(property === 'text-align' || property === 'float' ? value.trim() : '')
+          || /^(?:left|right)$/.test(property === 'text-align' || property === 'float' ? keyword : '')
           || PHYSICAL_SHORTHAND.has(property) && asymmetricShorthand(value)
           || property === 'border-radius' && asymmetricCorners(value)
           || PHYSICAL_GRADIENT.test(value)

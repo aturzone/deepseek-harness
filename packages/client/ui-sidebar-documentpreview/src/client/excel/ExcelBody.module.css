@@ -27,7 +27,7 @@
 }
 
 .workbook :global(.luckysheet-sheet-area div.luckysheet-sheets-item) {
-  padding-right: 5px;
+  padding-inline-end: 5px;
 }
 
 .workbook :global(.luckysheet-sheet-area) {
@@ -90,7 +90,7 @@
 .formulaWarning {
   position: absolute;
   top: 4px;
-  left: 142px;
+  inset-inline-start: 142px;
   z-index: 3;
   display: flex;
   width: 20px;
@@ -115,7 +115,7 @@
 }
 
 .withFormulaWarning :global(.fortune-fx-input) {
-  padding-left: 24px;
+  padding-inline-start: 24px;
 }
 
 .status {

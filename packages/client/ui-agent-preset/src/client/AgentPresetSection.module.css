@@ -107,7 +107,7 @@
 .brokenTip {
   position: absolute;
   top: calc(100% + 6px);
-  left: 0;
+  inset-inline-start: 0;
   z-index: 1;
   width: max-content;
   max-width: 100%;
@@ -118,7 +118,7 @@
   font-size: 11px;
   font-weight: 400;
   line-height: 1.5;
-  text-align: left;
+  text-align: start;
   white-space: pre-line;
   overflow-wrap: anywhere;
   opacity: 0;
@@ -182,7 +182,7 @@
   background: none;
   font: inherit;
   color: inherit;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
   display: flex;
   flex-direction: column;
@@ -279,7 +279,7 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  margin-right: auto;
+  margin-inline-end: auto;
 }
 
 .helpButton {
@@ -331,6 +331,7 @@
   content: attr(data-tip);
   position: absolute;
   bottom: calc(100% + 6px);
+  /* Centered on the physical viewport; the transform pairs with this inset. */
   left: 50%;
   transform: translateX(-50%);
   padding: 3px 8px;

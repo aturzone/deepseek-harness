@@ -109,7 +109,7 @@
 .spinner::before {
   content: '';
   position: absolute;
-  left: 1.12px;
+  inset-inline-start: 1.12px;
   top: 1.121px;
   width: 18.572px;
   height: 21.759px;

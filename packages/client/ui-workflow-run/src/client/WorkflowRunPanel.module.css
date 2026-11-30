@@ -30,7 +30,7 @@
   height: calc(16px + var(--dsh-content-font-delta, 0px));
   align-items: center;
   justify-content: center;
-  margin-right: 0;
+  margin-inline-end: 0;
   color: inherit;
 }
 
@@ -94,7 +94,7 @@
   height: calc(16px + var(--dsh-content-font-delta, 0px));
   align-items: center;
   justify-content: center;
-  margin-right: 0;
+  margin-inline-end: 0;
   color: inherit;
 }
 
@@ -130,7 +130,7 @@
   color: inherit;
   font-size: var(--dsh-content-font-size-secondary, 13px);
   line-height: calc(20px + var(--dsh-content-font-delta-secondary, 0px));
-  text-align: right;
+  text-align: end;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -149,7 +149,8 @@
   flex-direction: column;
   gap: 4px;
   min-width: 0;
-  padding: 4px 0 0 calc(8px + var(--workflow-indent));
+  padding-block: 4px 0;
+  padding-inline-start: calc(8px + var(--workflow-indent));
 }
 
 .phase {
@@ -161,7 +162,7 @@
   flex-direction: column;
   gap: 2px;
   min-width: 0;
-  padding: 0 0 0 var(--workflow-indent);
+  padding-inline-start: var(--workflow-indent);
 }
 
 .memberRow,
@@ -178,7 +179,7 @@
   background: transparent;
   color: var(--dsw-alias-label-secondary);
   font: inherit;
-  text-align: left;
+  text-align: start;
 }
 
 .memberButton {
@@ -254,7 +255,7 @@
   color: var(--dsw-alias-label-secondary);
   font-size: var(--dsh-content-font-size-secondary, 13px);
   line-height: calc(20px + var(--dsh-content-font-delta-secondary, 0px));
-  text-align: right;
+  text-align: end;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
