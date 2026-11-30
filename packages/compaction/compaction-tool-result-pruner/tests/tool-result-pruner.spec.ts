@@ -1,5 +1,5 @@
 import { imageOffloadProjection } from '@deepseek-ai/dsh-compaction-image-offload/projection'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { MemorySessionDataService, createUnpublishedSession } from '@deepseek-ai/dsh-agent-loop-testkit'
@@ -277,6 +277,26 @@ describe('ToolResultPruner session transaction', () => {
       first.pruned.reduce((sum, entry) => sum + entry.charsBefore - entry.charsAfter, 0),
     )
     expect(second).toEqual({ pruned: [], charsRemoved: 0 })
+  })
+
+  it('does not leave a shadow-price row when the replacement is refused', async () => {
+    const ctx = serviceContext()
+    const session = await createUnpublishedSession(ctx, { id: brandString<SessionId>('refused-prune') })
+    const originalSeq = appendToolStep(session, 1, 'one', [{ type: 'text', text: 'x'.repeat(100) }])
+    const append = session.append.bind(session)
+    vi.spyOn(session, 'append').mockImplementation(((type: string | readonly unknown[][], ...rest: never[]) => {
+      const candidates = Array.isArray(type) ? type : [[type, ...rest]]
+      if (candidates.some(candidate => Array.isArray(candidate) && candidate[0] === 'tool/result')) {
+        throw new Error('replacement refused')
+      }
+      return (append as (...args: never[]) => unknown)(type as never, ...rest)
+    }) as never)
+
+    expect(() => service().pruneSession(session)).toThrow('replacement refused')
+    // A price row without its replacement would make pure consumers subtract a saving
+    // that never happened.
+    expect(session.snapshotEvents().some(event => event.type === 'compaction/prune')).toBe(false)
+    expect(session.surface.nodes).toContain(originalSeq)
   })
 
   it('replays to the identical pruned model messages', async () => {

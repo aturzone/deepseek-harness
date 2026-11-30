@@ -8,7 +8,8 @@ import { Context, Service } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
 import { freezeMessage } from '@deepseek-ai/dsh-llm'
 import type { ContentBlock } from '@deepseek-ai/dsh-llm'
-import type { Session, SessionEvent, SessionSeq, ToolResultMessage } from '@deepseek-ai/dsh-session'
+import { SessionSeq } from '@deepseek-ai/dsh-session'
+import type { Session, SessionEvent, ToolResultMessage } from '@deepseek-ai/dsh-session'
 // Type-only: the `compaction/*` SessionEventMap merges (the shadow-price event).
 import type {} from '@deepseek-ai/dsh-compaction'
 // Type-only: the `ctx.tokenMeter` Context merge for the declared injection.
@@ -124,10 +125,10 @@ export class ToolResultPruner extends Service {
   /**
    * Prune every over-budget tool result from one stable current-surface snapshot.
    * Each replacement preserves the complete event data except for `content`,
-   * cites the shadowed node so replay can recover the replacement input, and is
-   * immediately preceded by a `compaction/prune` shadow-price event pricing the
-   * shadowed node through the injected token meter, so pure consumers can
-   * subtract it without per-node state.
+   * cites the shadowed node so replay can recover the replacement input, and
+   * commits in one append batch with a `compaction/prune` shadow-price event
+   * pricing the shadowed node through the injected token meter, so pure
+   * consumers can subtract it without per-node state.
    * @param session - session whose current surface is rewritten.
    * @returns landed replacements and aggregate Unicode-code-point savings.
    * @throws when the session rejects a replacement; replacements committed
@@ -154,24 +155,27 @@ export class ToolResultPruner extends Service {
         ...original,
         content,
       })
-      // Shadow-price protocol: the metering event and its replacement are
-      // appended synchronously adjacent, so pure consumers subtract the
-      // shadowed node's heuristic price without retaining per-node state.
-      session.append('compaction/prune', {
-        shadowedRange: { start: seq, end: seq },
-        shadowedSeqs: [seq],
-        shadowedTokenCount: this.ctx.tokenMeter.estimateMessage(original),
-      })
-      const replacement = session.append('tool/result', {
-        ...event.data,
-        message,
-      }, {
-        surfaceOp: { op: 'replace', startSeq: seq, endSeq: seq },
-        sourceEventSeqs: [seq],
-      })
+      // Shadow-price protocol: the price row and its replacement commit as one batch, so a
+      // refused replacement cannot leave a saving that never happened. The batch commits
+      // consecutive seqs; the replacement is its second member.
+      const replacementSeq = SessionSeq(session.seq + 1)
+      session.append([
+        ['compaction/prune', {
+          shadowedRange: { start: seq, end: seq },
+          shadowedSeqs: [seq],
+          shadowedTokenCount: this.ctx.tokenMeter.estimateMessage(original),
+        }],
+        ['tool/result', {
+          ...event.data,
+          message,
+        }, {
+          surfaceOp: { op: 'replace', startSeq: seq, endSeq: seq },
+          sourceEventSeqs: [seq],
+        }],
+      ])
       pruned.push({
         originalSeq: seq,
-        replacementSeq: replacement.seq,
+        replacementSeq,
         callId: event.data.message.source.callId,
         charsBefore,
         charsAfter,
