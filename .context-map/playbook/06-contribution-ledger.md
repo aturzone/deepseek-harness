@@ -54,12 +54,12 @@ rebased onto `origin/master` = `dsh-v0.2.3-alpha.2` (`4b399c39a6`); tips are in 
 | 33 | Context occupancy drops to 0% after a failed API request (Discussion #14387) | report + patch | **published**, awaiting reply | comment: `#discussioncomment-19943510` · branch `fix/context-pressure-zero-usage-sample` @ `fee76af0a8` · regression (real sample then error-attempt zero sample expects 100/100) fails pre-fix with 0/0; token-meter 138/138, `tsc -b` 0, oxlint 0, changed file 100% coverage | Only positive-pressure samples are accepted; first-failure sessions read unknown instead of 0%; `contextPressure` stateVersion 6 → 7 so old checkpoints refold |
 | 34 | Lone surrogate from a split emoji bricks the session (Discussions #14406/#14391) | report (re-confirmation) | **published**, same carrier as item 16 | comments: `#discussioncomment-19943511`, `#discussioncomment-19943512` · branch `fix/tool-result-well-formed` @ `cb1a270940` sanitizes at all three `tool/result` writers; `run_code` output flows through the tool batch writer | Workaround until a release carries it: `slice(...).toWellFormed()` in `run_code`; repairing a poisoned session log is unsupported |
 | 35 | UTF-8 BOM in the profile `package.json` crashes startup (Discussion #14459) | report + patch | **published**, awaiting reply | comment: `#discussioncomment-19970452` · branch `fix/profile-manifest-utf8-bom` @ `2f115e4b59` · regression fails pre-fix with the reported `Unexpected token '\uFEFF'`; app-boot 5,688/5,688, `tsc -b` 0, oxlint 0, `profile.ts` 100% coverage | Strips one leading BOM before `JSON.parse`; other malformed manifest content still fails loud. Workaround on rc.5: re-save the manifest as UTF-8 without BOM |
-| 36 | A compaction summary survives a refused checkpoint replacement and poisons the log (Discussion #14472) | report + patch | **published**, awaiting reply | comment: `#discussioncomment-19993426` · branch `fix/compaction-span-atomic-commit` @ `daa0d9f4b2` · regression refuses the checkpoint append and asserts only `compaction/start`+`compaction/end`; compaction-basic 182/182, `tsc -b` 0, oxlint 0, scoped `region.ts` coverage identical to master | Defect B fixed by one `Session.append([...])` batch; Defect A (three protected-head notions) needs the four surface values or a violating log; the tool-result pruner's same two-append shape is a noted follow-up |
+| 36 | A compaction summary survives a refused checkpoint replacement and poisons the log (Discussion #14472) | report + patch | **published**, awaiting reply | comments: `#discussioncomment-19993426`, pruner follow-up `#discussioncomment-20018680` · branch `fix/compaction-span-atomic-commit` @ `147f3350ec` (2 commits) · regressions refuse the checkpoint/pruner replacement and assert no orphan summary or price row; compaction-basic 182/182, pruner 13/13, both `tsc -b` 0, oxlint 0, `index.ts` 100% coverage | Summary+checkpoint and pruner price row both commit in one `Session.append([...])` batch; Defect A narrowed to "which seq sits at position 0" and needs the reporter's two surface values; fix likely belongs to the reseed/live-surface builder if they differ |
 | 32 | `team_task_list` rejects an empty-string `owner` combined with `unowned` (Discussion #14280) | report + patch | **published**, awaiting reply | comment: `#discussioncomment-19880649` · branch `fix/team-task-list-empty-owner` @ `e05381cc0a` · regression fails pre-fix with the reported `owner and unowned filters cannot be combined`; owning file 46/46, `tsc -b` 0, oxlint 0, changed file 100% coverage | Trim before the mutual-exclusion guard and treat empty/whitespace as no filter (also for name resolution); a real owner name + `unowned` still rejects INVALID_ARGS |
 
 ## Baseline facts
 
-- Upstream accepted/merged: **0** (re-verified 2026-11-29; no merged PR has ever existed).
+- Upstream accepted/merged: **0** (re-verified 2026-11-30; no merged PR has ever existed).
 - Upstream business: external PRs closed (`CONTRIBUTING.md:9`); Issues disabled; Discussions only.
 - Community expert engagement: PerryLink (not DeepSeek-affiliated) confirmed the settings bug on `fcc0ad46` and proposed a refinement we implemented.
 - Patches are on the fork `aturzone/deepseek-harness`; upstream `origin` remains canonical.
@@ -524,6 +524,46 @@ rebased onto `origin/master` = `dsh-v0.2.3-alpha.2` (`4b399c39a6`); tips are in 
   jobs on this host; host stays on rc.3. Handoff recorded in brain (`journal`, `memory`); daily check is not
   recreated until the migration is done. Post-migration order: re-clone/restore checkout → rebase the 18 branches
   onto rc.4 → upgrade runtime + profile plugins to rc.4 → recreate the daily check.
+
+### 2026-11-30 — daily check: alpha.3 steady, pruner atomic commit, Defect A narrowed
+
+**Sync:** `git fetch origin upstream` — `upstream/master` = `origin/master` = `master` = `841f76d3c5`
+(`dsh-v0.2.3-alpha.3`), 0 ahead / 0 behind. npm `alpha` = 0.2.3-alpha.3; `latest`/`next` remain 0.2.2-rc.5.
+
+**Branch queue:** 26 active branches are current on `841f76d3c5` (the 25 wave branches plus
+`fix/compaction-span-atomic-commit`), 0 drift, fork tips match; retire-candidate retained; the local-only
+`alpha-c/*` transport refs are unchanged.
+
+**Public channel:** the only new activity is argszero's reply on #14472 (2026-11-29T07:49Z): he independently
+re-measured the B fix (`daa0d9f4b2` touches exactly the two files; the batch-admission reasoning confirmed) and
+corrected the pruner consequence — a refused replacement leaves the shadow-price row, which is silent accounting
+drift rather than a load failure. Replied `#discussioncomment-20018680`. No DSH mentions; the two unread
+notifications are unrelated repositories (`aturzone/TONpayment` CI, `avan-platform/platform` PR) and were left
+untouched. Still zero maintainer replies.
+
+**Pruner fix (second commit on the same branch):** `pruneSession` now commits `compaction/prune` and its replacement
+in one `Session.append([...])` batch (tip `147f3350ec`), so a refused replacement cannot leave a price row for a
+saving that never happened. TDD: the regression refuses the replacement and asserts no price row and the original
+surface node intact; verified RED by reverting only the source (the price row survived pre-fix). Pruner 13/13,
+`index.ts` 100% statements/branches/functions/lines, `tsc -b packages/compaction/compaction-tool-result-pruner` 0,
+oxlint 0; compaction-basic still 182/182; pre-push typecheck passed (72.87 s).
+
+**Defect A narrowed, no patch:** `Session.eventAt(seq)` is the log slot, so live and replay cannot disagree on a
+seq's type; the open question is which seq sits at surface position 0. The cheap read is
+`session.surface.nodes[0]` at selection versus the first `system/message` carried with `surfaceOp: 'append'` into the
+empty surface. If they differ, the fix belongs to whatever builds the live surface (the reseed path), not
+`selectCompactableRange`. Requested those two values from a violating frame.
+
+**Status changes:** row 36 proof extended with the pruner commit and the follow-up comment. merged upstream = 0.
+
+**Checks run:** pruner suite 13/13 with coverage; compaction-basic 182/182; both focused `tsc -b` gates 0; oxlint 0;
+pre-push typecheck 5/5 gates.
+
+**Blocked by:** maintainer attention; Defect A needs the reporter's two surface values (their log is on Windows);
+the reattached worktrees still carry alpha.2 `node_modules` for their next test run.
+
+**Next:** pruner/Defect A follow-up if the values arrive; staged rc.5 swap still needs a supervised host-shell
+window.
 
 ### 2026-11-29 — daily check: alpha.3 wave verified, local refs reconciled, compaction atomic-commit fix
 
