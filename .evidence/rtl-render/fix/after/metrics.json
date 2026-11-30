@@ -1,0 +1,732 @@
+[
+  {
+    "label": "ltr-welcome",
+    "dir": "ltr",
+    "lang": "en",
+    "viewportWidth": 1440,
+    "documentScrollWidth": 1440,
+    "documentClientWidth": 1440,
+    "bodyScrollWidth": 1440,
+    "composer": {
+      "x": 469,
+      "y": 480,
+      "width": 770,
+      "height": 52,
+      "right": 1240
+    },
+    "send": null,
+    "sidebar": {
+      "x": 8,
+      "y": 122,
+      "width": 264,
+      "height": 100,
+      "right": 272
+    },
+    "menu": null,
+    "dialog": null,
+    "dialogSettingsRow": null,
+    "offscreenVisibleElements": 0,
+    "offscreenDetails": [],
+    "fontUnit": null,
+    "menuInsideViewport": null,
+    "settingsRowClipped": null
+  },
+  {
+    "label": "ltr-conversation",
+    "dir": "ltr",
+    "lang": "en",
+    "viewportWidth": 1440,
+    "documentScrollWidth": 1440,
+    "documentClientWidth": 1440,
+    "bodyScrollWidth": 1440,
+    "composer": {
+      "x": 469,
+      "y": 480,
+      "width": 770,
+      "height": 52,
+      "right": 1240
+    },
+    "send": null,
+    "sidebar": {
+      "x": 8,
+      "y": 122,
+      "width": 264,
+      "height": 100,
+      "right": 272
+    },
+    "menu": null,
+    "dialog": null,
+    "dialogSettingsRow": null,
+    "offscreenVisibleElements": 0,
+    "offscreenDetails": [],
+    "fontUnit": null,
+    "menuInsideViewport": null,
+    "settingsRowClipped": null
+  },
+  {
+    "label": "ltr-narrow",
+    "dir": "ltr",
+    "lang": "en",
+    "viewportWidth": 390,
+    "documentScrollWidth": 390,
+    "documentClientWidth": 390,
+    "bodyScrollWidth": 390,
+    "composer": {
+      "x": 16,
+      "y": 422,
+      "width": 347,
+      "height": 52,
+      "right": 363
+    },
+    "send": null,
+    "sidebar": {
+      "x": -272,
+      "y": 122,
+      "width": 264,
+      "height": 100,
+      "right": -8
+    },
+    "menu": null,
+    "dialog": {
+      "scrollWidth": 280,
+      "clientWidth": 280,
+      "scrollHeight": 844,
+      "clientHeight": 844,
+      "rect": {
+        "x": -280,
+        "y": 0,
+        "width": 280,
+        "height": 844,
+        "right": 0
+      }
+    },
+    "dialogSettingsRow": {
+      "dialogHorizontalOverflow": false
+    },
+    "offscreenVisibleElements": 9,
+    "offscreenDetails": [
+      {
+        "tag": "SPAN",
+        "className": "XXz2pa_sectionLabel XXz2pa_wide",
+        "text": "Workspaces",
+        "x": -261,
+        "right": -184,
+        "width": 77
+      },
+      {
+        "tag": "DIV",
+        "className": "XXz2pa_headerActions",
+        "text": "",
+        "x": -69,
+        "right": -9,
+        "width": 60
+      },
+      {
+        "tag": "SPAN",
+        "className": "tZ9Jbq_root",
+        "text": "",
+        "x": -69,
+        "right": -41,
+        "width": 28
+      },
+      {
+        "tag": "BUTTON",
+        "className": "XXz2pa_iconButton XXz2pa_wide",
+        "text": "",
+        "x": -69,
+        "right": -41,
+        "width": 28
+      },
+      {
+        "tag": "svg",
+        "className": "[object SVGAnimatedString]",
+        "text": "",
+        "x": -63,
+        "right": -47,
+        "width": 16
+      },
+      {
+        "tag": "use",
+        "className": "[object SVGAnimatedString]",
+        "text": "",
+        "x": -61,
+        "right": -48,
+        "width": 13
+      },
+      {
+        "tag": "BUTTON",
+        "className": "XXz2pa_iconButton",
+        "text": "",
+        "x": -37,
+        "right": -9,
+        "width": 28
+      },
+      {
+        "tag": "svg",
+        "className": "[object SVGAnimatedString]",
+        "text": "",
+        "x": -31,
+        "right": -15,
+        "width": 16
+      }
+    ],
+    "fontUnit": [],
+    "menuInsideViewport": null,
+    "settingsRowClipped": null
+  },
+  {
+    "label": "ltr-narrow-header-toggles",
+    "opener": {
+      "x": 12,
+      "right": 40,
+      "y": 11,
+      "width": 28
+    },
+    "rightExpand": {
+      "x": 350,
+      "right": 378,
+      "y": 11,
+      "width": 28
+    },
+    "viewport": 390
+  },
+  {
+    "label": "ltr-account-menu",
+    "dir": "ltr",
+    "lang": "en",
+    "viewportWidth": 1440,
+    "documentScrollWidth": 1440,
+    "documentClientWidth": 1440,
+    "bodyScrollWidth": 1440,
+    "composer": {
+      "x": 469,
+      "y": 480,
+      "width": 770,
+      "height": 52,
+      "right": 1240
+    },
+    "send": null,
+    "sidebar": {
+      "x": 8,
+      "y": 122,
+      "width": 264,
+      "height": 100,
+      "right": 272
+    },
+    "menu": {
+      "x": 12,
+      "y": 786,
+      "width": 124,
+      "height": 128,
+      "right": 136
+    },
+    "dialog": null,
+    "dialogSettingsRow": null,
+    "offscreenVisibleElements": 0,
+    "offscreenDetails": [],
+    "fontUnit": null,
+    "menuInsideViewport": true,
+    "settingsRowClipped": null
+  },
+  {
+    "label": "ltr-settings",
+    "dir": "ltr",
+    "lang": "en",
+    "viewportWidth": 1440,
+    "documentScrollWidth": 1440,
+    "documentClientWidth": 1440,
+    "bodyScrollWidth": 1440,
+    "composer": {
+      "x": 469,
+      "y": 480,
+      "width": 770,
+      "height": 52,
+      "right": 1240
+    },
+    "send": null,
+    "sidebar": {
+      "x": 8,
+      "y": 122,
+      "width": 264,
+      "height": 100,
+      "right": 272
+    },
+    "menu": null,
+    "dialog": {
+      "scrollWidth": 824,
+      "clientWidth": 824,
+      "scrollHeight": 800,
+      "clientHeight": 800,
+      "rect": {
+        "x": 308,
+        "y": 80,
+        "width": 824,
+        "height": 800,
+        "right": 1132
+      }
+    },
+    "dialogSettingsRow": {
+      "dialogHorizontalOverflow": false
+    },
+    "offscreenVisibleElements": 0,
+    "offscreenDetails": [],
+    "fontUnit": [
+      {
+        "text": "14",
+        "x": 991,
+        "right": 1009,
+        "direction": "ltr",
+        "unicodeBidi": "normal",
+        "ownDir": null
+      },
+      {
+        "text": "px",
+        "x": 1044,
+        "right": 1059,
+        "direction": "ltr",
+        "unicodeBidi": "normal",
+        "ownDir": null
+      }
+    ],
+    "menuInsideViewport": null,
+    "settingsRowClipped": null
+  },
+  {
+    "label": "rtl-conversation",
+    "dir": "rtl",
+    "lang": "fa",
+    "viewportWidth": 1440,
+    "documentScrollWidth": 1440,
+    "documentClientWidth": 1440,
+    "bodyScrollWidth": 1440,
+    "composer": {
+      "x": 200,
+      "y": 480,
+      "width": 770,
+      "height": 52,
+      "right": 971
+    },
+    "send": null,
+    "sidebar": {
+      "x": 1168,
+      "y": 122,
+      "width": 264,
+      "height": 100,
+      "right": 1432
+    },
+    "menu": null,
+    "dialog": null,
+    "dialogSettingsRow": null,
+    "offscreenVisibleElements": 4,
+    "offscreenDetails": [
+      {
+        "tag": "DIV",
+        "className": "_9PQuSG_panel",
+        "text": "Empty pane",
+        "x": -648,
+        "right": 0,
+        "width": 648
+      },
+      {
+        "tag": "DIV",
+        "className": "_9PQuSG_panelBody",
+        "text": "Empty pane",
+        "x": -648,
+        "right": 0,
+        "width": 648
+      },
+      {
+        "tag": "DIV",
+        "className": "_4AuzFW_surface",
+        "text": "Empty pane",
+        "x": -648,
+        "right": 0,
+        "width": 648
+      },
+      {
+        "tag": "DIV",
+        "className": "_4AuzFW_tabLayout",
+        "text": "Empty pane",
+        "x": -648,
+        "right": 0,
+        "width": 648
+      }
+    ],
+    "fontUnit": null,
+    "menuInsideViewport": null,
+    "settingsRowClipped": null
+  },
+  {
+    "label": "rtl-account-menu",
+    "dir": "rtl",
+    "lang": "fa",
+    "viewportWidth": 1440,
+    "documentScrollWidth": 1440,
+    "documentClientWidth": 1440,
+    "bodyScrollWidth": 1440,
+    "composer": {
+      "x": 200,
+      "y": 480,
+      "width": 770,
+      "height": 52,
+      "right": 971
+    },
+    "send": null,
+    "sidebar": {
+      "x": 1168,
+      "y": 122,
+      "width": 264,
+      "height": 100,
+      "right": 1432
+    },
+    "menu": {
+      "x": 1304,
+      "y": 786,
+      "width": 124,
+      "height": 128,
+      "right": 1428
+    },
+    "dialog": null,
+    "dialogSettingsRow": null,
+    "offscreenVisibleElements": 4,
+    "offscreenDetails": [
+      {
+        "tag": "DIV",
+        "className": "_9PQuSG_panel",
+        "text": "Empty pane",
+        "x": -648,
+        "right": 0,
+        "width": 648
+      },
+      {
+        "tag": "DIV",
+        "className": "_9PQuSG_panelBody",
+        "text": "Empty pane",
+        "x": -648,
+        "right": 0,
+        "width": 648
+      },
+      {
+        "tag": "DIV",
+        "className": "_4AuzFW_surface",
+        "text": "Empty pane",
+        "x": -648,
+        "right": 0,
+        "width": 648
+      },
+      {
+        "tag": "DIV",
+        "className": "_4AuzFW_tabLayout",
+        "text": "Empty pane",
+        "x": -648,
+        "right": 0,
+        "width": 648
+      }
+    ],
+    "fontUnit": null,
+    "menuInsideViewport": true,
+    "settingsRowClipped": null
+  },
+  {
+    "label": "rtl-settings",
+    "dir": "rtl",
+    "lang": "fa",
+    "viewportWidth": 1440,
+    "documentScrollWidth": 1440,
+    "documentClientWidth": 1440,
+    "bodyScrollWidth": 1440,
+    "composer": {
+      "x": 200,
+      "y": 480,
+      "width": 770,
+      "height": 52,
+      "right": 971
+    },
+    "send": null,
+    "sidebar": {
+      "x": 1168,
+      "y": 122,
+      "width": 264,
+      "height": 100,
+      "right": 1432
+    },
+    "menu": null,
+    "dialog": {
+      "scrollWidth": 824,
+      "clientWidth": 824,
+      "scrollHeight": 800,
+      "clientHeight": 800,
+      "rect": {
+        "x": 308,
+        "y": 80,
+        "width": 824,
+        "height": 800,
+        "right": 1132
+      }
+    },
+    "dialogSettingsRow": {
+      "dialogHorizontalOverflow": false
+    },
+    "offscreenVisibleElements": 4,
+    "offscreenDetails": [
+      {
+        "tag": "DIV",
+        "className": "_9PQuSG_panel",
+        "text": "Empty pane",
+        "x": -648,
+        "right": 0,
+        "width": 648
+      },
+      {
+        "tag": "DIV",
+        "className": "_9PQuSG_panelBody",
+        "text": "Empty pane",
+        "x": -648,
+        "right": 0,
+        "width": 648
+      },
+      {
+        "tag": "DIV",
+        "className": "_4AuzFW_surface",
+        "text": "Empty pane",
+        "x": -648,
+        "right": 0,
+        "width": 648
+      },
+      {
+        "tag": "DIV",
+        "className": "_4AuzFW_tabLayout",
+        "text": "Empty pane",
+        "x": -648,
+        "right": 0,
+        "width": 648
+      }
+    ],
+    "fontUnit": [
+      {
+        "text": "14",
+        "x": 408,
+        "right": 426,
+        "direction": "ltr",
+        "unicodeBidi": "normal",
+        "ownDir": null
+      },
+      {
+        "text": "px",
+        "x": 461,
+        "right": 476,
+        "direction": "ltr",
+        "unicodeBidi": "normal",
+        "ownDir": null
+      }
+    ],
+    "menuInsideViewport": null,
+    "settingsRowClipped": null
+  },
+  {
+    "label": "rtl-font-size-readout",
+    "dir": "ltr",
+    "leaves": [
+      {
+        "text": "14",
+        "x": 408
+      },
+      {
+        "text": "px",
+        "x": 461
+      }
+    ]
+  },
+  {
+    "label": "rtl-after-reload",
+    "dir": "rtl",
+    "lang": "fa",
+    "viewportWidth": 1440,
+    "documentScrollWidth": 1440,
+    "documentClientWidth": 1440,
+    "bodyScrollWidth": 1440,
+    "composer": {
+      "x": 200,
+      "y": 480,
+      "width": 770,
+      "height": 52,
+      "right": 971
+    },
+    "send": null,
+    "sidebar": {
+      "x": 1168,
+      "y": 122,
+      "width": 264,
+      "height": 100,
+      "right": 1432
+    },
+    "menu": null,
+    "dialog": null,
+    "dialogSettingsRow": null,
+    "offscreenVisibleElements": 4,
+    "offscreenDetails": [
+      {
+        "tag": "DIV",
+        "className": "_9PQuSG_panel",
+        "text": "Empty pane",
+        "x": -648,
+        "right": 0,
+        "width": 648
+      },
+      {
+        "tag": "DIV",
+        "className": "_9PQuSG_panelBody",
+        "text": "Empty pane",
+        "x": -648,
+        "right": 0,
+        "width": 648
+      },
+      {
+        "tag": "DIV",
+        "className": "_4AuzFW_surface",
+        "text": "Empty pane",
+        "x": -648,
+        "right": 0,
+        "width": 648
+      },
+      {
+        "tag": "DIV",
+        "className": "_4AuzFW_tabLayout",
+        "text": "Empty pane",
+        "x": -648,
+        "right": 0,
+        "width": 648
+      }
+    ],
+    "fontUnit": null,
+    "menuInsideViewport": null,
+    "settingsRowClipped": null
+  },
+  {
+    "label": "rtl-narrow",
+    "dir": "rtl",
+    "lang": "fa",
+    "viewportWidth": 390,
+    "documentScrollWidth": 390,
+    "documentClientWidth": 390,
+    "bodyScrollWidth": 390,
+    "composer": {
+      "x": 27,
+      "y": 422,
+      "width": 347,
+      "height": 52,
+      "right": 374
+    },
+    "send": null,
+    "sidebar": {
+      "x": -272,
+      "y": 122,
+      "width": 264,
+      "height": 100,
+      "right": -8
+    },
+    "menu": null,
+    "dialog": {
+      "scrollWidth": 280,
+      "clientWidth": 280,
+      "scrollHeight": 844,
+      "clientHeight": 844,
+      "rect": {
+        "x": -280,
+        "y": 0,
+        "width": 280,
+        "height": 844,
+        "right": 0
+      }
+    },
+    "dialogSettingsRow": {
+      "dialogHorizontalOverflow": false
+    },
+    "offscreenVisibleElements": 13,
+    "offscreenDetails": [
+      {
+        "tag": "SPAN",
+        "className": "XXz2pa_sectionLabel XXz2pa_wide",
+        "text": "Workspaces",
+        "x": -83,
+        "right": -6,
+        "width": 77
+      },
+      {
+        "tag": "DIV",
+        "className": "XXz2pa_headerActions",
+        "text": "",
+        "x": -256,
+        "right": -196,
+        "width": 60
+      },
+      {
+        "tag": "SPAN",
+        "className": "tZ9Jbq_root",
+        "text": "",
+        "x": -224,
+        "right": -196,
+        "width": 28
+      },
+      {
+        "tag": "BUTTON",
+        "className": "XXz2pa_iconButton XXz2pa_wide",
+        "text": "",
+        "x": -224,
+        "right": -196,
+        "width": 28
+      },
+      {
+        "tag": "svg",
+        "className": "[object SVGAnimatedString]",
+        "text": "",
+        "x": -218,
+        "right": -202,
+        "width": 16
+      },
+      {
+        "tag": "use",
+        "className": "[object SVGAnimatedString]",
+        "text": "",
+        "x": -216,
+        "right": -203,
+        "width": 13
+      },
+      {
+        "tag": "BUTTON",
+        "className": "XXz2pa_iconButton",
+        "text": "",
+        "x": -256,
+        "right": -228,
+        "width": 28
+      },
+      {
+        "tag": "svg",
+        "className": "[object SVGAnimatedString]",
+        "text": "",
+        "x": -250,
+        "right": -234,
+        "width": 16
+      }
+    ],
+    "fontUnit": [],
+    "menuInsideViewport": null,
+    "settingsRowClipped": null
+  },
+  {
+    "label": "rtl-narrow-header-toggles",
+    "opener": {
+      "x": 350,
+      "right": 378,
+      "y": 11,
+      "width": 28
+    },
+    "rightExpand": {
+      "x": 12,
+      "right": 40,
+      "y": 11,
+      "width": 28
+    },
+    "viewport": 390
+  }
+]
