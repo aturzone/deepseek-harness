@@ -23,6 +23,19 @@
   --dsw-radius-panel: 28px;
 }
 
+/* Writing-direction side keywords for values with no logical form, such as a
+ * gradient direction. Locale sync writes <html dir>; the default matches a
+ * document that has not selected a direction yet. */
+:root {
+  --dsh-inline-start: left;
+  --dsh-inline-end: right;
+}
+
+[dir='rtl'] {
+  --dsh-inline-start: right;
+  --dsh-inline-end: left;
+}
+
 /* User font lists (--dsh-font-family-text/-code, written on body by the theme
  * boot script and ThemePresenter) lead the built-in stacks. An unset list
  * falls back to the built-in stack itself; the repeated families are inert. */

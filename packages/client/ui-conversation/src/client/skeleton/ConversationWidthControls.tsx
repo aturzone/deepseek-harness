@@ -53,9 +53,15 @@ function wheelDeltaY(event: React.WheelEvent, scrollport: HTMLElement): number {
   return event.deltaY
 }
 
+/** Whether an element resolves to right-to-left, reading the direction the locale sync writes on <html>. */
+function readsRtl(element: HTMLElement): boolean {
+  return getComputedStyle(element).direction === 'rtl' || element.closest('[dir="rtl"]') !== null
+}
+
 /** One pointer-captured transcript width handle. */
 function WidthHandle(props: {
-  side: 'left' | 'right'
+  /** Logical side of the column; the inline start handle sits in the start gutter. */
+  side: 'start' | 'end'
   onStart: () => number
   /** Content-width change per pixel of outward pointer travel, read as the drag advances. */
   scale: () => number
@@ -70,6 +76,8 @@ function WidthHandle(props: {
   const latest = useRef(0)
   /** Pointer X the width was last advanced to. */
   const applied = useRef(0)
+  /** Writing direction read when the drag starts, so the growth sign cannot change mid-gesture. */
+  const rtl = useRef(false)
   const frame = useRef<number | null>(null)
   const callbacks = useRef(props)
   callbacks.current = props
@@ -77,7 +85,9 @@ function WidthHandle(props: {
   const outwardWidth = () => {
     const dx = latest.current - applied.current
     applied.current = latest.current
-    const outward = callbacks.current.side === 'right' ? dx : -dx
+    // Positive travel toward the inline end widens the end handle and narrows the start handle.
+    const towardEnd = rtl.current ? -dx : dx
+    const outward = callbacks.current.side === 'end' ? towardEnd : -towardEnd
     width.current += outward * callbacks.current.scale()
     return width.current
   }
@@ -91,6 +101,7 @@ function WidthHandle(props: {
     origin.current = event.clientX
     latest.current = event.clientX
     applied.current = event.clientX
+    rtl.current = readsRtl(event.currentTarget)
     width.current = callbacks.current.onStart()
     dragging.current = true
     event.currentTarget.toggleAttribute('data-dragging', true)
@@ -195,7 +206,7 @@ export function ConversationWidthControls({ container, phase }: ConversationWidt
   }, [container, publishWidths])
 
   if (container === null || phase !== 'active') return null
-  return (['left', 'right'] as const).map(side => (
+  return (['start', 'end'] as const).map(side => (
     <WidthHandle
       key={side}
       side={side}

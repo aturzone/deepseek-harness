@@ -4,8 +4,10 @@
  * A declaration that names a physical side assumes left-to-right: in an RTL writing direction the
  * control or spacing lands on the wrong side. Converted packages therefore express sides with
  * logical properties — `inset-inline-start`/`inset-inline-end`, `margin-inline-*`,
- * `padding-inline-*`, `border-inline-*`, and `text-align: start`/`end` — and asymmetric
- * `margin`/`padding`/`inset` shorthands as block/inline longhands.
+ * `padding-inline-*`, `border-inline-*`, `border-start-*-radius`, `float: inline-end`, and
+ * `text-align: start`/`end` — and asymmetric `margin`/`padding`/`inset`/`border-radius`
+ * shorthands as logical longhands. Gradient directions have no logical keyword, so the direction
+ * sheet publishes `--dsh-inline-start`/`--dsh-inline-end` and these sheets use them.
  *
  * CSS anchor positioning exposes only physical sides (`anchor(left)`, `anchor(right)`, and the
  * `@position-try` fallbacks that pair with them), and a few declarations tie a physical side to
@@ -102,52 +104,34 @@ export const LOGICAL_CSS_EXCEPTIONS: readonly LogicalCssException[] = [
     reason: 'the breakdown panel uses CSS anchor positioning, whose anchor() and @position-try sides are physical',
   },
   {
-    file: 'packages/client/ui-conversation/src/client/skeleton/ConversationRoot.module.css',
-    declaration: 'left: 4px',
+    file: 'packages/client/ui-layout/src/client/AppFrame.module.css',
+    declaration: 'border-radius: var(--dsh-windows-content-radius) 0 0 0',
     count: 1,
-    reason: 'the width handles are physical drag geometry computed from clientX and reserve widths',
-  },
-  {
-    file: 'packages/client/ui-conversation/src/client/skeleton/ConversationRoot.module.css',
-    declaration: 'left: calc(50% - var(--dsh-chat-end-inset) / 2 + var(--dsh-chat-content-width) / 2 + 24px)',
-    count: 1,
-    reason: 'the width handles are physical drag geometry computed from clientX and reserve widths',
-  },
-  {
-    file: 'packages/client/ui-conversation/src/client/skeleton/ConversationRoot.module.css',
-    declaration: 'right: 4px',
-    count: 1,
-    reason: 'the width handles are physical drag geometry computed from clientX and reserve widths',
-  },
-  {
-    file: 'packages/client/ui-conversation/src/client/skeleton/ConversationRoot.module.css',
-    declaration: 'right: calc(50% + var(--dsh-chat-end-inset) / 2 + var(--dsh-chat-content-width) / 2 + 24px)',
-    count: 1,
-    reason: 'the width handles are physical drag geometry computed from clientX and reserve widths',
+    reason: 'the leading seat follows the macOS traffic lights, the drag handle centers with a physical half-width margin, the drawer slide is physical geometry, and the Windows content radius is the OS window corner',
   },
   {
     file: 'packages/client/ui-layout/src/client/AppFrame.module.css',
     declaration: 'inset: 0 auto 0 0',
     count: 1,
-    reason: 'the leading seat follows the macOS traffic lights, the drag handle follows script-computed clientX, and the drawer slide is physical geometry',
+    reason: 'the leading seat follows the macOS traffic lights, the drag handle centers with a physical half-width margin, the drawer slide is physical geometry, and the Windows content radius is the OS window corner',
   },
   {
     file: 'packages/client/ui-layout/src/client/AppFrame.module.css',
     declaration: 'left: 12px',
     count: 3,
-    reason: 'the leading seat follows the macOS traffic lights, the drag handle follows script-computed clientX, and the drawer slide is physical geometry',
+    reason: 'the leading seat follows the macOS traffic lights, the drag handle centers with a physical half-width margin, the drawer slide is physical geometry, and the Windows content radius is the OS window corner',
   },
   {
     file: 'packages/client/ui-layout/src/client/AppFrame.module.css',
     declaration: 'left: 88px',
     count: 2,
-    reason: 'the leading seat follows the macOS traffic lights, the drag handle follows script-computed clientX, and the drawer slide is physical geometry',
+    reason: 'the leading seat follows the macOS traffic lights, the drag handle centers with a physical half-width margin, the drawer slide is physical geometry, and the Windows content radius is the OS window corner',
   },
   {
     file: 'packages/client/ui-layout/src/client/AppFrame.module.css',
     declaration: 'margin-left: -4px',
     count: 1,
-    reason: 'the leading seat follows the macOS traffic lights, the drag handle follows script-computed clientX, and the drawer slide is physical geometry',
+    reason: 'the leading seat follows the macOS traffic lights, the drag handle centers with a physical half-width margin, the drawer slide is physical geometry, and the Windows content radius is the OS window corner',
   },
   {
     file: 'packages/client/ui-primitives/src/client/JsonTree.module.css',
@@ -247,7 +231,14 @@ const PHYSICAL_LONGHAND = new Set([
   'border-right-width', 'border-right-color', 'border-right-style', 'left', 'right',
 ])
 
+const PHYSICAL_CORNER = new Set([
+  'border-top-left-radius', 'border-top-right-radius', 'border-bottom-left-radius', 'border-bottom-right-radius',
+])
+
 const PHYSICAL_SHORTHAND = new Set(['margin', 'padding', 'inset'])
+
+/** A gradient whose direction names a physical side rather than the inline axis. */
+const PHYSICAL_GRADIENT = /(?:linear|radial|conic)-gradient\(\s*to\s+(?:left|right)\b/
 
 const DECLARATION = /(?:^|[;{])\s*([a-z-]+)\s*:\s*([^;{}]*)/gm
 
@@ -284,6 +275,24 @@ function splitValues(value: string): string[] {
 function asymmetricShorthand(value: string): boolean {
   const values = splitValues(value)
   return values.length === 4 && values[3] !== values[1]
+}
+
+/** Report corner radii whose two inline ends differ, in shorthand order (block-start pair, then block-end pair). */
+function asymmetricCorners(value: string): boolean {
+  const values = splitValues(value)
+  if (values.length === 4) {
+    const [startStart, startEnd, endEnd, endStart] = values as [string, string, string, string]
+    return startStart !== startEnd || endStart !== endEnd
+  }
+  if (values.length === 3) {
+    const [startStart, , endEnd] = values as [string, string, string]
+    return startStart !== endEnd
+  }
+  if (values.length === 2) {
+    const [startStart, startEnd] = values as [string, string]
+    return startStart !== startEnd
+  }
+  return false
 }
 
 /** Every style sheet under one package, repository-relative. */
@@ -327,10 +336,11 @@ export function scanLogicalCss(
         const property = match[1] ?? ''
         const value = match[2] ?? ''
         const physical = PHYSICAL_LONGHAND.has(property)
-          ? true
-          : property === 'text-align'
-            ? /^(?:left|right)$/.test(value.trim())
-            : PHYSICAL_SHORTHAND.has(property) && asymmetricShorthand(value)
+          || PHYSICAL_CORNER.has(property)
+          || /^(?:left|right)$/.test(property === 'text-align' || property === 'float' ? value.trim() : '')
+          || PHYSICAL_SHORTHAND.has(property) && asymmetricShorthand(value)
+          || property === 'border-radius' && asymmetricCorners(value)
+          || PHYSICAL_GRADIENT.test(value)
         if (!physical) continue
         const declaration = normalized(property, value)
         const entry = recorded.get(`${file}\n${declaration}`)

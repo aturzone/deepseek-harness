@@ -15,8 +15,8 @@
   gap: 12px;
   padding: 9px 14px;
   background: var(--dsw-alias-markdown-code-block-banner);
-  border-top-left-radius: var(--dsl-search-radius);
-  border-top-right-radius: var(--dsl-search-radius);
+  border-start-start-radius: var(--dsl-search-radius);
+  border-start-end-radius: var(--dsl-search-radius);
 }
 
 .summary {

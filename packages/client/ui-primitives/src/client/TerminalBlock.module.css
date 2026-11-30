@@ -40,8 +40,8 @@
   margin-inline-start: calc(-1 * var(--dsl-terminal-gutter));
   padding-block: 9px;
   padding-inline: var(--dsl-terminal-gutter) 14px;
-  border-top-left-radius: var(--dsl-terminal-radius);
-  border-top-right-radius: var(--dsl-terminal-radius);
+  border-start-start-radius: var(--dsl-terminal-radius);
+  border-start-end-radius: var(--dsl-terminal-radius);
   /* A long multi-line command scrolls inside the banner (same cap as the
      IN/OUT card's sections) instead of pushing the output off screen. */
   max-height: 150px;

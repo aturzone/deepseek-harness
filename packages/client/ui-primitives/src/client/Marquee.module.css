@@ -15,12 +15,12 @@
    the mask and holds it. */
 .text[data-marquee] {
   text-overflow: clip;
-  mask-image: linear-gradient(to right, transparent, #000 12px, #000 calc(100% - 12px), transparent);
+  mask-image: linear-gradient(to var(--dsh-inline-end), transparent, #000 12px, #000 calc(100% - 12px), transparent);
   animation: dsh-marquee-arrive 0s var(--dsh-marquee-duration) forwards;
 }
 
 @keyframes dsh-marquee-arrive {
-  to { mask-image: linear-gradient(to right, transparent, #000 12px); }
+  to { mask-image: linear-gradient(to var(--dsh-inline-end), transparent, #000 12px); }
 }
 
 /* Inline at rest, so the ellipsis cuts between characters; a transform needs a box. */
@@ -36,7 +36,7 @@
 /* Reduced motion shows the far edge at once, so only the start edge hides text. */
 @media (prefers-reduced-motion: reduce) {
   .text[data-marquee] {
-    mask-image: linear-gradient(to right, transparent, #000 12px);
+    mask-image: linear-gradient(to var(--dsh-inline-end), transparent, #000 12px);
     animation: none;
   }
 

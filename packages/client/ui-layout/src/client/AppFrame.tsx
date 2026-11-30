@@ -68,18 +68,38 @@ function RightbarColumn(props: { children?: ReactNode; inert: boolean }) {
   return <div className={css.rightbarCol} data-rightbar-col {...inertProps(props.inert)}>{props.children}</div>
 }
 
+/** Whether an element resolves to right-to-left, reading the direction the locale sync writes on <html>. */
+function readsRtl(element: HTMLElement): boolean {
+  return getComputedStyle(element).direction === 'rtl' || element.closest('[dir="rtl"]') !== null
+}
+
 /**
  * One drag handle: pointer capture, rAF-throttled dx reports against the drag-start origin.
  * `side` keys the hover-reveal CSS to the owning column.
  */
-function DragHandle(props: { side: 'sidebar' | 'rightbar'; left: number; onStart: () => void; onDrag: (dx: number) => void; onEnd: () => void }) {
+function DragHandle(props: {
+  side: 'sidebar' | 'rightbar'
+  /** Logical inset side of the frame boundary this handle sits on. */
+  placement: 'inline-start' | 'inline-end'
+  offset: number
+  onStart: () => void
+  /** Width growth, already mirrored for the document's writing direction. */
+  onGrow: (delta: number) => void
+  onEnd: () => void
+}) {
   const [dragging, setDragging] = useState(false)
   const origin = useRef(0)
   const latest = useRef(0)
+  /** Writing direction read when the drag starts, so the sign cannot change mid-gesture. */
+  const rtl = useRef(false)
   const frame = useRef<number | null>(null)
   const capture = useRef<{ element: HTMLDivElement; id: number } | null>(null)
-  const callbacks = useRef({ onStart: props.onStart, onDrag: props.onDrag, onEnd: props.onEnd })
-  callbacks.current = { onStart: props.onStart, onDrag: props.onDrag, onEnd: props.onEnd }
+  const callbacks = useRef({
+    side: props.side, onStart: props.onStart, onGrow: props.onGrow, onEnd: props.onEnd,
+  })
+  callbacks.current = {
+    side: props.side, onStart: props.onStart, onGrow: props.onGrow, onEnd: props.onEnd,
+  }
 
   const endDrag = useCallback(() => {
     const active = capture.current
@@ -98,6 +118,7 @@ function DragHandle(props: { side: 'sidebar' | 'rightbar'; left: number; onStart
     e.currentTarget.setPointerCapture(e.pointerId)
     capture.current = { element: e.currentTarget, id: e.pointerId }
     origin.current = e.clientX
+    rtl.current = readsRtl(e.currentTarget)
     latest.current = e.clientX
     callbacks.current.onStart()
     setDragging(true)
@@ -107,12 +128,17 @@ function DragHandle(props: { side: 'sidebar' | 'rightbar'; left: number; onStart
     latest.current = e.clientX
     frame.current ??= requestAnimationFrame(() => {
       frame.current = null
-      callbacks.current.onDrag(latest.current - origin.current)
+      const physical = latest.current - origin.current
+      // The sidebar grows toward the inline end; the right column grows toward the inline start.
+      const towardEnd = rtl.current ? -physical : physical
+      callbacks.current.onGrow(callbacks.current.side === 'sidebar' ? towardEnd : -towardEnd)
     })
   }, [])
   const onPointerUp = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
     if (capture.current?.id !== e.pointerId) return
-    callbacks.current.onDrag(e.clientX - origin.current)
+    const physical = e.clientX - origin.current
+    const towardEnd = rtl.current ? -physical : physical
+    callbacks.current.onGrow(callbacks.current.side === 'sidebar' ? towardEnd : -towardEnd)
     endDrag()
   }, [endDrag])
   const onPointerCancel = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
@@ -122,7 +148,9 @@ function DragHandle(props: { side: 'sidebar' | 'rightbar'; left: number; onStart
   return (
     <div
       className={css.handle}
-      style={{ left: props.left }}
+      style={props.placement === 'inline-start'
+        ? { insetInlineStart: props.offset }
+        : { insetInlineEnd: props.offset }}
       data-side={props.side}
       data-dragging={dragging || undefined}
       onPointerDown={onPointerDown}
@@ -260,12 +288,12 @@ export function AppFrame({
   }, [animating])
   const onDragEnd = useCallback(() => { setDragging(false) }, [])
   const onSidebarStart = useCallback(() => { sidebarBase.current = colsRef.current.sidebar; setDragging(true) }, [])
-  const onSidebarDrag = useCallback((dx: number) => {
-    actions.setSidebar(sidebarBase.current + dx)
+  const onSidebarGrow = useCallback((delta: number) => {
+    actions.setSidebar(sidebarBase.current + delta)
   }, [actions])
   const onRightbarStart = useCallback(() => { rightbarBase.current = rightbarWidth.current; setDragging(true) }, [])
-  const onRightbarDrag = useCallback((dx: number) => {
-    actions.setRightbar(rightbarBase.current - dx)
+  const onRightbarGrow = useCallback((delta: number) => {
+    actions.setRightbar(rightbarBase.current + delta)
   }, [actions])
   const productTitle = process.env.DSH_CLIENT_TITLE ?? t('brand.localBuild')
   // The rendered template lets the grid solve the squeeze natively: the centre
@@ -345,9 +373,11 @@ export function AppFrame({
         </div>
       )}
       {/* The collapsed rail is fixed-width: no resize handle while closed. */}
-      {!drawer && !centeredSidebar && !sidebarCollapsed && <DragHandle side="sidebar" left={cols.sidebar} onStart={onSidebarStart} onDrag={onSidebarDrag} onEnd={onDragEnd} />}
+      {!drawer && !centeredSidebar && !sidebarCollapsed && (
+        <DragHandle side="sidebar" placement="inline-start" offset={cols.sidebar} onStart={onSidebarStart} onGrow={onSidebarGrow} onEnd={onDragEnd} />
+      )}
       {layoutInfo.rightbarShown && !layoutInfo.rightbarFullscreen && normal.rightbar > 0 && (
-        <DragHandle side="rightbar" left={viewport - normal.rightbar} onStart={onRightbarStart} onDrag={onRightbarDrag} onEnd={onDragEnd} />
+        <DragHandle side="rightbar" placement="inline-end" offset={normal.rightbar} onStart={onRightbarStart} onGrow={onRightbarGrow} onEnd={onDragEnd} />
       )}
     </div>
   )

@@ -466,7 +466,7 @@ describe('AppFrame right panel presentation', () => {
     expect(frame.dataset.animating).toBeUndefined()
     act(() => { instance.actions.toggleSidebar() })
     expect(frame.dataset.animating).toBe('true')
-    // Foreign transition ends (e.g. the handle's left) do not settle it...
+    // Foreign transition ends (e.g. the handle's inset-inline-start) do not settle it...
     act(() => {
       frame.dispatchEvent(Object.assign(new Event('transitionend'), { propertyName: 'left' }))
     })
@@ -540,7 +540,7 @@ describe('AppFrame right panel presentation', () => {
     const { frame, instance, rightOwner } = mountFrame()
     act(() => { instance.actions.openRightbar(true, false) })
     expect(tracks(frame)).toEqual([280, 864])
-    expect(handleFor(frame, 'rightbar').style.left).toBe('1056px')
+    expect(handleFor(frame, 'rightbar').style.insetInlineEnd).toBe('864px')
     act(() => { instance.actions.openRightbar(true, true) })
     expect(tracks(frame)).toEqual([280, 864])
     expect(rightOwner().width).toBe(864)
@@ -548,7 +548,7 @@ describe('AppFrame right panel presentation', () => {
     expect(frame.querySelector('[data-side="rightbar"]')).toBeNull()
     act(() => { instance.actions.openRightbar(true, false) })
     expect(tracks(frame)).toEqual([280, 864])
-    expect(handleFor(frame, 'rightbar').style.left).toBe('1056px')
+    expect(handleFor(frame, 'rightbar').style.insetInlineEnd).toBe('864px')
     expect(frame.dataset.rightbarFullscreen).toBeUndefined()
     act(() => { instance.actions.closeRightbar() })
     expect(tracks(frame)).toEqual([280, 0])
@@ -612,6 +612,20 @@ describe('AppFrame pointer resizing', () => {
     expect(handle.hasPointerCapture(1)).toBe(false)
   })
 
+  it('positions drag handles with logical insets and mirrors their growth for a right-to-left document', () => {
+    const { frame, sidebarOwner } = mountFrame()
+    const handle = handleFor(frame, 'sidebar')
+    expect(handle.style.insetInlineStart).toBe('280px')
+    document.documentElement.dir = 'rtl'
+    try {
+      // The sidebar sits on the physical right in RTL, so dragging left grows it toward the inline end.
+      drag(handle, 280, 255)
+      expect(sidebarOwner().width).toBe(305)
+    } finally {
+      document.documentElement.dir = ''
+    }
+  })
+
   it('tells the sidebar its width eases with the tracks only outside a drag', () => {
     const { frame, instance, sidebarOwner } = mountFrame()
     expect(sidebarOwner().animating).toBe(false)
@@ -631,12 +645,12 @@ describe('AppFrame pointer resizing', () => {
     const handle = handleFor(frame, 'rightbar')
     expect(rightOwner().width).toBe(420)
     expect(tracks(frame)[1]).toBe(770)
-    expect(handle.style.left).toBe('680px')
+    expect(handle.style.insetInlineEnd).toBe('420px')
     drag(handle, 680, 690)
     expect(instance.getSnapshot().layoutInfo.rightbar).toBe(410)
     expect(rightOwner().width).toBe(410)
     expect(tracks(frame)[1]).toBe(410)
-    expect(handle.style.left).toBe('690px')
+    expect(handle.style.insetInlineEnd).toBe('410px')
   })
 
   it('widens to the 70% limit and shrinks to 300px through pointer input', () => {

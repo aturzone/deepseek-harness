@@ -169,7 +169,7 @@
 
 .stringToggleSlot {
   display: flex;
-  float: right;
+  float: inline-end;
   align-items: flex-end;
   height: calc(var(--json-tree-collapsed-lines) * 16px);
   margin-inline-start: 2px;

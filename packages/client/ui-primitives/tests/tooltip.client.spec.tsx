@@ -164,12 +164,31 @@ describe('Tooltip', () => {
     expect(measured.mock.contexts).toEqual([anchor, anchor])
     bubbleSize = { inlineSize: 100, blockSize: 20 }
     act(() => { observers[0]!.deliver() })
-    expect(screen.getByRole('tooltip').style.left).toBe('62px')
+    expect(screen.getByRole('tooltip').style.insetInlineStart).toBe('62px')
     fireEvent(window, new Event('resize'))
     expect(measured.mock.contexts).toEqual([anchor, anchor, anchor])
     const disconnect = vi.spyOn(observers[0]!, 'disconnect')
     view.unmount()
     expect(disconnect).toHaveBeenCalledOnce()
+  })
+
+  it('publishes the placement as the inline-start inset, so a right-to-left document keeps the measured side', () => {
+    vi.stubGlobal('innerWidth', 1280)
+    vi.stubGlobal('innerHeight', 900)
+    document.documentElement.dir = 'rtl'
+    try {
+      bubbleSize = { inlineSize: 100, blockSize: 20 }
+      render(<Tooltip label="Mirror" side="bottom"><button>anchor</button></Tooltip>)
+      fireEvent.pointerEnter(screen.getByText('anchor'))
+      const bubble = screen.getByRole('tooltip')
+      act(() => { observers[0]!.deliver() })
+      // The physical box stays 62px from the left edge; inline-start in RTL is the viewport's right edge.
+      expect(bubble.style.left).toBe('')
+      expect(bubble.style.insetInlineStart).toBe('1118px')
+      expect(bubble.style.top).toBe('12px')
+    } finally {
+      document.documentElement.dir = ''
+    }
   })
 
   it('fits a default right-edge tooltip left and follows its focused anchor on resize', () => {
@@ -184,7 +203,7 @@ describe('Tooltip', () => {
     act(() => { anchor.focus() })
     const bubble = screen.getByRole('tooltip')
     expect(bubble.dataset.side).toBe('left')
-    expect(bubble.style.left).toBe('1022.5px')
+    expect(bubble.style.insetInlineStart).toBe('1022.5px')
     expect(bubble.parentElement).toBe(document.body)
     expect(document.activeElement).toBe(anchor)
 
@@ -194,7 +213,7 @@ describe('Tooltip', () => {
     fireEvent(window, new Event('resize'))
     act(() => { observers[0]!.deliver() })
     expect(bubble.dataset.side).toBe('bottom')
-    expect(bubble.style.left).toBe('191px')
+    expect(bubble.style.insetInlineStart).toBe('191px')
     expect(bubble.style.top).toBe('330px')
     act(() => { observers[0]!.deliver() })
     expect(bubble.dataset.side).toBe('bottom')
@@ -204,7 +223,7 @@ describe('Tooltip', () => {
     measure.mockReturnValue(new DOMRect(400, 400, 22, 22))
     fireEvent(window, new Event('resize'))
     expect(bubble.dataset.side).toBe('right')
-    expect(bubble.style.left).toBe('432px')
+    expect(bubble.style.insetInlineStart).toBe('432px')
     expect(document.activeElement).toBe(anchor)
   })
 
@@ -359,7 +378,7 @@ describe('Tooltip', () => {
     const bubble = screen.getByRole('tooltip')
     expect(bubble.textContent).toBe('Open sidebar')
     expect(bubble.getAttribute('data-side')).toBe('right')
-    expect(bubble.style.left).toBe('12px')
+    expect(bubble.style.insetInlineStart).toBe('12px')
     expect(bubble.style.top).toBe('12px')
     fireEvent.pointerLeave(anchor)
     expect(screen.queryByRole('tooltip')).toBeNull()
@@ -376,7 +395,7 @@ describe('Tooltip', () => {
     const bubble = screen.getByRole('tooltip')
     expect(bubble.getAttribute('data-side')).toBe('bottom')
     // Zero-width jsdom rect at x=0 clamps to the 12px edge margin.
-    expect(bubble.style.left).toBe('12px')
+    expect(bubble.style.insetInlineStart).toBe('12px')
     expect(bubble.style.top).toBe('12px')
     fireEvent.blur(anchor)
     expect(screen.queryByRole('tooltip')).toBeNull()
@@ -398,7 +417,7 @@ describe('Tooltip', () => {
       fireEvent.pointerEnter(screen.getByText('anchor'))
       const bubble = screen.getByRole('tooltip')
       expect(bubble.getAttribute('data-align')).toBe('end')
-      expect(bubble.style.left).toBe('200px')
+      expect(bubble.style.insetInlineStart).toBe('200px')
     } finally {
       spy.mockRestore()
     }
@@ -428,7 +447,7 @@ describe('Tooltip', () => {
       // pos.x = 1000 (anchor center); measured right edge 1100 overflows the
       // 1024 viewport's 12px safe margin (limit 1012) by 88, so the clamp
       // shifts left to 912.
-      expect(screen.getByRole('tooltip').style.left).toBe('912px')
+      expect(screen.getByRole('tooltip').style.insetInlineStart).toBe('912px')
     } finally {
       spy.mockRestore()
     }
@@ -445,7 +464,7 @@ describe('Tooltip', () => {
         </Tooltip>,
       )
       fireEvent.pointerEnter(screen.getByText('anchor'))
-      expect(screen.getByRole('tooltip').style.left).toBe('912px')
+      expect(screen.getByRole('tooltip').style.insetInlineStart).toBe('912px')
 
       view.rerender(
         <Tooltip label="Short" side="bottom">
@@ -454,11 +473,11 @@ describe('Tooltip', () => {
       )
       bubbleSize = { inlineSize: 100, blockSize: 20 }
       act(() => { observers[0]!.deliver() })
-      expect(screen.getByRole('tooltip').style.left).toBe('950px')
+      expect(screen.getByRole('tooltip').style.insetInlineStart).toBe('950px')
 
       Object.defineProperty(window, 'innerWidth', { configurable: true, value: 900 })
       fireEvent(window, new Event('resize'))
-      expect(screen.getByRole('tooltip').style.left).toBe('838px')
+      expect(screen.getByRole('tooltip').style.insetInlineStart).toBe('838px')
       expect(observers).toHaveLength(1)
       expect(spy).toHaveBeenCalledTimes(2)
     } finally {
@@ -479,7 +498,7 @@ describe('Tooltip', () => {
       fireEvent.pointerEnter(screen.getByText('anchor'))
       // pos.x = 30 (anchor center); measured left edge -20 underflows the
       // 12px safe margin by 32, so the clamp shifts right to 62.
-      expect(screen.getByRole('tooltip').style.left).toBe('62px')
+      expect(screen.getByRole('tooltip').style.insetInlineStart).toBe('62px')
     } finally {
       spy.mockRestore()
     }
@@ -506,7 +525,7 @@ describe('Tooltip', () => {
       // top sits at the anchor's top less the 8px gutter.
       expect(bubble.getAttribute('data-side')).toBe('top')
       expect(bubble.style.top).toBe('692px')
-      expect(bubble.style.left).toBe('150px')
+      expect(bubble.style.insetInlineStart).toBe('150px')
     } finally {
       spy.mockRestore()
     }
@@ -575,7 +594,7 @@ describe('Tooltip', () => {
       )
       fireEvent.pointerEnter(screen.getByText('anchor'))
       expect(screen.getByRole('tooltip').getAttribute('data-side')).toBe('right')
-      expect(screen.getByRole('tooltip').style.left).toBe('210px')
+      expect(screen.getByRole('tooltip').style.insetInlineStart).toBe('210px')
     } finally {
       spy.mockRestore()
     }

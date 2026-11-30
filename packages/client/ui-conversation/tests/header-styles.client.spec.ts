@@ -28,7 +28,7 @@ describe('conversation header geometry', () => {
     expect(cluster).toContain('margin-inline: -4px calc(-1 * var(--title-cluster-fade))')
     expect(cluster).toContain('padding-block: 4px')
     expect(cluster).toContain('padding-inline: 4px var(--title-cluster-fade)')
-    expect(cluster).toContain('mask-image: linear-gradient(to left, transparent calc(0.3 * var(--title-cluster-fade)), #000 var(--title-cluster-fade))')
+    expect(cluster).toContain('mask-image: linear-gradient(to var(--dsh-inline-start), transparent calc(0.3 * var(--title-cluster-fade)), #000 var(--title-cluster-fade))')
     expect(css.match(/^\.headerUtilities\s*\{([^}]*)\}/m)?.[1]).toContain('margin-inline-start: 20px')
     expect(css.match(/\.titleCluster:has\(\+ \.headerUtilities:empty\)\s*\{([^}]*)\}/)?.[1]).toContain('--title-cluster-fade: 8px')
     expect(css.match(/^\.headerCorner\s*\{([^}]*)\}/m)?.[1]).toContain('margin-inline-start: 8px')

@@ -101,7 +101,7 @@
   padding-block: 4px;
   padding-inline: 4px var(--title-cluster-fade);
   overflow: clip;
-  mask-image: linear-gradient(to left, transparent calc(0.3 * var(--title-cluster-fade)), #000 var(--title-cluster-fade));
+  mask-image: linear-gradient(to var(--dsh-inline-start), transparent calc(0.3 * var(--title-cluster-fade)), #000 var(--title-cluster-fade));
 }
 
 /* Without utilities the corner's 8px margin is the gap the fade spans. */
@@ -346,15 +346,16 @@
 /* The strips follow the column when the end reserve moves it off the body's
    center by half the end inset. Each strip takes its width from the gutter
    on its own side: the start gutter loses that half and the end gutter
-   gains it. The handles are physical drag geometry: their data-side and the
-   pointer delta in ConversationWidthControls are horizontal. */
-.widthHandle[data-side='left'] {
-  right: calc(50% + var(--dsh-chat-end-inset) / 2 + var(--dsh-chat-content-width) / 2 + 24px);
+   gains it. Sides are logical, so a right-to-left column mirrors both; the
+   pointer growth direction is the horizontal projection of the same inline
+   axis in ConversationWidthControls. */
+.widthHandle[data-side='start'] {
+  inset-inline-end: calc(50% + var(--dsh-chat-end-inset) / 2 + var(--dsh-chat-content-width) / 2 + 24px);
   width: min(10px, calc((100% - var(--dsh-chat-end-inset) - var(--dsh-chat-content-width)) / 2 - 24px - 24px));
 }
 
-.widthHandle[data-side='right'] {
-  left: calc(50% - var(--dsh-chat-end-inset) / 2 + var(--dsh-chat-content-width) / 2 + 24px);
+.widthHandle[data-side='end'] {
+  inset-inline-start: calc(50% - var(--dsh-chat-end-inset) / 2 + var(--dsh-chat-content-width) / 2 + 24px);
   width: min(10px, calc((100% + var(--dsh-chat-end-inset) - var(--dsh-chat-content-width)) / 2 - 24px - 24px));
 }
 
@@ -384,12 +385,12 @@
   pointer-events: none;
 }
 
-.widthHandle[data-side='left']::after {
-  right: 4px;
+.widthHandle[data-side='start']::after {
+  inset-inline-end: 4px;
 }
 
-.widthHandle[data-side='right']::after {
-  left: 4px;
+.widthHandle[data-side='end']::after {
+  inset-inline-start: 4px;
 }
 
 .widthHandle[data-dragging]::after {

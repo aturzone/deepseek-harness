@@ -57,7 +57,7 @@
 }
 
 .summary[data-streaming] {
-  mask-image: linear-gradient(to right, black calc(100% - 48px), transparent);
+  mask-image: linear-gradient(to var(--dsh-inline-end), black calc(100% - 48px), transparent);
 }
 
 .summary[data-streaming] .summaryText {

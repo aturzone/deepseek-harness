@@ -24,7 +24,7 @@ function declarations(css: string, selector: string): Map<string, string> {
   return found
 }
 
-const START_FADE = 'linear-gradient(to right, transparent, #000 12px)'
+const START_FADE = 'linear-gradient(to var(--dsh-inline-end), transparent, #000 12px)'
 
 describe('Marquee.module.css', () => {
   it('clips one line with an ellipsis at rest, with the travelling span inline so the ellipsis cuts between characters', () => {
@@ -36,7 +36,7 @@ describe('Marquee.module.css', () => {
   it('drops the ellipsis and fades both edges while the text travels, then only the start edge once the travel time has passed', () => {
     const travelling = declarations(base, '.text[data-marquee]')
     expect(travelling.get('text-overflow')).toBe('clip')
-    expect(travelling.get('mask-image')).toBe('linear-gradient(to right, transparent, #000 12px, #000 calc(100% - 12px), transparent)')
+    expect(travelling.get('mask-image')).toBe('linear-gradient(to var(--dsh-inline-end), transparent, #000 12px, #000 calc(100% - 12px), transparent)')
     expect(travelling.get('animation')).toBe('dsh-marquee-arrive 0s var(--dsh-marquee-duration) forwards')
     expect(base.replace(/\s+/g, ' ')).toContain(`@keyframes dsh-marquee-arrive { to { mask-image: ${START_FADE}; } }`)
   })

@@ -63,6 +63,30 @@ describe('logical CSS gate', () => {
     expect(scan(fixture(css)).violations).toEqual([])
   })
 
+  it.each([
+    ['.row { float: right; }', 'float: right'],
+    ['.row { border-top-left-radius: 4px; }', 'border-top-left-radius: 4px'],
+    ['.row { border-bottom-right-radius: 4px; }', 'border-bottom-right-radius: 4px'],
+    ['.row { border-radius: 4px 0 0 0; }', 'border-radius: 4px 0 0 0'],
+    ['.row { border-radius: 4px 8px; }', 'border-radius: 4px 8px'],
+    ['.row { mask-image: linear-gradient(to right, transparent, #000); }', 'mask-image: linear-gradient(to right, transparent, #000)'],
+    ['.row { background: radial-gradient(to left, red, blue); }', 'background: radial-gradient(to left, red, blue)'],
+  ])('rejects a direction-dependent declaration: %s', (css, declaration) => {
+    expect(scan(fixture(css)).violations.map(violation => violation.declaration)).toEqual([declaration])
+  })
+
+  it.each([
+    ['.row { float: inline-end; }'],
+    ['.row { border-start-start-radius: 4px; border-end-end-radius: 4px; }'],
+    ['.row { border-radius: 4px; }'],
+    ['.row { border-radius: 4px 4px; }'],
+    ['.row { border-radius: 4px 4px 0 0; }'],
+    ['.row { mask-image: linear-gradient(to var(--dsh-inline-end), transparent, #000); }'],
+    ['.row { background: radial-gradient(to var(--dsh-inline-start), red, blue); }'],
+  ])('admits a direction-agnostic replacement: %s', (css) => {
+    expect(scan(fixture(css)).violations).toEqual([])
+  })
+
   it('consumes a recorded exception and reports a stale one that no longer appears', () => {
     const css = '.panel {\n  left: anchor(left);\n}\n'
     const recorded: LogicalCssException[] = [{

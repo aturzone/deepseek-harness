@@ -3,7 +3,12 @@
   margin: 16px 0;
   color: var(--dsw-alias-label-primary);
   background: var(--dsw-alias-markdown-code-block);
-  border-radius: var(--dsw-radius-lg);
+  /* Logical longhands, not the shorthand: `.header` inherits the block-start
+     corners by their logical names. */
+  border-start-start-radius: var(--dsw-radius-lg);
+  border-start-end-radius: var(--dsw-radius-lg);
+  border-end-start-radius: var(--dsw-radius-lg);
+  border-end-end-radius: var(--dsw-radius-lg);
   font: var(--dsw-font-markdown-code-block);
 }
 
@@ -15,8 +20,8 @@
   padding-block: 10px 8px;
   padding-inline: 22px 18px;
   background: var(--dsl-code-block-background, var(--dsw-alias-markdown-code-block));
-  border-top-left-radius: inherit;
-  border-top-right-radius: inherit;
+  border-start-start-radius: inherit;
+  border-start-end-radius: inherit;
   color: var(--dsw-alias-label-secondary);
   font: 11px/18px var(--dsw-font-family);
 }

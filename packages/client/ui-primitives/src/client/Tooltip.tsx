@@ -5,6 +5,7 @@ import type { FocusEventHandler, MouseEventHandler, PointerEventHandler, ReactEl
 import { createPortal } from 'react-dom'
 import { ShortcutKeys } from './ShortcutKeys.tsx'
 import { placeTooltip, type TooltipSide } from './tooltip-placement.ts'
+import { documentWritingDirection, inlineStartInset } from './inline-inset.ts'
 import { useDismissOnOutsidePointer } from './useDismissOnOutsidePointer.ts'
 import css from './Tooltip.module.css'
 // Tooltips take the wide answer — any key returns to the keyboard. Focus rings read the
@@ -126,7 +127,12 @@ export function Tooltip({ label, shortcutKeys, side = 'right', align = 'center',
       const horizontal = placement.side === 'right' || placement.side === 'left'
       const offsetX = horizontal ? 0 : align === 'end' ? placement.width : placement.width / 2
       const offsetY = horizontal ? placement.height / 2 : placement.side === 'top' ? placement.height : 0
-      el.style.left = `${placement.left + offsetX}px`
+      // The measured left is physical; publishing it as the inline-start inset keeps the
+      // placement out of physical CSS and mirrors with the document's writing direction.
+      el.style.insetInlineStart = `${inlineStartInset(
+        placement.left + offsetX, placement.width, window.innerWidth, documentWritingDirection(),
+      )}px`
+      el.style.removeProperty('left')
       el.style.top = `${placement.top + offsetY}px`
       el.dataset.side = placement.side
       el.style.visibility = 'visible'
@@ -224,7 +230,12 @@ export function Tooltip({ label, shortcutKeys, side = 'right', align = 'center',
       data-pinned={pinned || undefined}
       data-align={align}
       data-has-shortcut={shortcutKeys?.length ? true : undefined}
-      style={{ left: pos.left, top: pos.top, visibility: 'hidden', ...maxWidth === undefined ? {} : { maxWidth: `min(${maxWidth}px, calc(100vw - 24px))` } }}
+      style={{
+        insetInlineStart: inlineStartInset(pos.left, pos.width, window.innerWidth, documentWritingDirection()),
+        top: pos.top,
+        visibility: 'hidden',
+        ...maxWidth === undefined ? {} : { maxWidth: `min(${maxWidth}px, calc(100vw - 24px))` },
+      }}
       role="tooltip"
       aria-label={shortcutKeys?.length ? [resolvedLabel, shortcutKeys.join(' ')].filter(Boolean).join(' ') : undefined}
     >

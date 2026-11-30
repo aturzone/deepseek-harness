@@ -977,7 +977,7 @@ describe('ConversationRoot resident composer', () => {
     const content = b.view.container.querySelector('[data-conversation-content]') as HTMLElement
     Object.defineProperty(content, 'offsetWidth', { value: 1600, configurable: true })
     act(() => { fireResize(content, 1600) })
-    const handle = b.view.container.querySelector('[data-width-handle="right"]') as HTMLElement
+    const handle = b.view.container.querySelector('[data-width-handle="end"]') as HTMLElement
     expect(handle).not.toBeNull()
     // jsdom lacks pointer capture: emulate per-element so hasPointerCapture
     // gates pass; the finally block restores the original descriptors so the
@@ -1030,7 +1030,7 @@ describe('ConversationRoot resident composer', () => {
     const scrollport = content.querySelector('[data-conversation-scroll]') as HTMLElement
     Object.defineProperty(content, 'offsetWidth', { value: 1600, configurable: true })
     act(() => { fireResize(content, 1600) })
-    const handle = b.view.container.querySelector('[data-width-handle="left"]') as HTMLElement
+    const handle = b.view.container.querySelector('[data-width-handle="start"]') as HTMLElement
     const names = ['setPointerCapture', 'releasePointerCapture', 'hasPointerCapture'] as const
     const originals = names.map(name =>
       [name, Object.getOwnPropertyDescriptor(Element.prototype, name)] as const)
@@ -1055,6 +1055,36 @@ describe('ConversationRoot resident composer', () => {
       fireEvent.pointerUp(handle, { pointerId: 1, clientX: 390, clientY: 300 })
       expect(content.style.getPropertyValue('--dsh-chat-user-width')).toBe('925px')
     } finally {
+      for (const [name, descriptor] of originals) {
+        if (descriptor === undefined) Reflect.deleteProperty(Element.prototype, name)
+        else Object.defineProperty(Element.prototype, name, descriptor)
+      }
+    }
+  })
+
+  it('grows from a right-to-left handle toward its logical inline end, not the physical one', () => {
+    const b = mount(sessionSnapshotOf())
+    const content = b.view.container.querySelector('[data-conversation-content]') as HTMLElement
+    Object.defineProperty(content, 'offsetWidth', { value: 1600, configurable: true })
+    act(() => { fireResize(content, 1600) })
+    const handle = b.view.container.querySelector('[data-width-handle="end"]') as HTMLElement
+    expect(b.view.container.querySelector('[data-width-handle="start"]')).not.toBeNull()
+    const names = ['setPointerCapture', 'releasePointerCapture', 'hasPointerCapture'] as const
+    const originals = names.map(name =>
+      [name, Object.getOwnPropertyDescriptor(Element.prototype, name)] as const)
+    const captured = new Set<Element>()
+    Element.prototype.setPointerCapture = function () { captured.add(this) }
+    Element.prototype.releasePointerCapture = function () { captured.delete(this) }
+    Element.prototype.hasPointerCapture = function () { return captured.has(this) }
+    document.documentElement.dir = 'rtl'
+    try {
+      // The end handle sits on the physical left in RTL; dragging left is outward growth.
+      fireEvent.pointerDown(handle, { pointerId: 1, clientX: 800, clientY: 300 })
+      fireEvent.pointerMove(handle, { pointerId: 1, clientX: 775, clientY: 300 })
+      fireEvent.pointerUp(handle, { pointerId: 1, clientX: 775, clientY: 300 })
+      expect(content.style.getPropertyValue('--dsh-chat-user-width')).toBe('930px')
+    } finally {
+      document.documentElement.dir = ''
       for (const [name, descriptor] of originals) {
         if (descriptor === undefined) Reflect.deleteProperty(Element.prototype, name)
         else Object.defineProperty(Element.prototype, name, descriptor)
@@ -1087,7 +1117,7 @@ describe('ConversationRoot resident composer', () => {
   it('forwards wheel scrolling from a width handle to the transcript', () => {
     const b = mount(sessionSnapshotOf())
     const scrollport = b.view.container.querySelector('[data-conversation-scroll]') as HTMLElement
-    const handle = b.view.container.querySelector('[data-width-handle="right"]') as HTMLElement
+    const handle = b.view.container.querySelector('[data-width-handle="end"]') as HTMLElement
     const scrollBy = vi.fn()
     Object.defineProperty(scrollport, 'clientHeight', { value: 480, configurable: true })
     Object.defineProperty(scrollport, 'scrollBy', { value: scrollBy, configurable: true })
@@ -1111,7 +1141,7 @@ describe('ConversationRoot resident composer', () => {
 
   it('does not check capture, measure, style, or schedule width-handle moves before dragging', () => {
     const b = mount(sessionSnapshotOf())
-    const handle = b.view.container.querySelector('[data-width-handle="right"]') as HTMLElement
+    const handle = b.view.container.querySelector('[data-width-handle="end"]') as HTMLElement
     const capture = vi.fn(() => false)
     Object.defineProperty(handle, 'hasPointerCapture', { value: capture })
     const measure = vi.spyOn(handle, 'getBoundingClientRect')
@@ -1133,7 +1163,7 @@ describe('ConversationRoot resident composer', () => {
 
   it('starts width dragging only from the primary pointer button', () => {
     const b = mount(sessionSnapshotOf())
-    const handle = b.view.container.querySelector('[data-width-handle="right"]') as HTMLElement
+    const handle = b.view.container.querySelector('[data-width-handle="end"]') as HTMLElement
     const captured = new Set<number>()
     Object.defineProperties(handle, {
       setPointerCapture: { configurable: true, value: (pointerId: number) => { captured.add(pointerId) } },
