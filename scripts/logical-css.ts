@@ -26,6 +26,8 @@ export const LOGICAL_CSS_PACKAGES: readonly string[] = [
   'packages/client/ui-primitives',
   'packages/client/ui-conversation',
   'packages/client/ui-layout',
+  'packages/client/ui-sidebar',
+  'packages/client/ui-sidebar-right',
   'packages/client/ui-attachment',
   'packages/client/locale',
   'packages/client/ui-commands',
@@ -50,7 +52,8 @@ export interface LogicalCssException {
  * The chat statistics dialog anchors its popover with `anchor(left)`, which the CSS anchor
  * positioning API exposes only physically (the same rule governs the menu, submenu, and context
  * meter popovers below). The remaining entries pair a physical side with physical geometry: a
- * transform offset, a script-computed pixel inset, or a glyph whose shape is physical.
+ * transform offset, a script-computed pixel inset, a glyph whose shape is physical, OS window
+ * controls that keep their side in every writing direction, or a panel whose slide is physical.
  */
 export const LOGICAL_CSS_EXCEPTIONS: readonly LogicalCssException[] = [
   {
@@ -134,7 +137,7 @@ export const LOGICAL_CSS_EXCEPTIONS: readonly LogicalCssException[] = [
   {
     file: 'packages/client/ui-layout/src/client/AppFrame.module.css',
     declaration: 'left: 12px',
-    count: 3,
+    count: 2,
     reason: 'the leading seat follows the macOS traffic lights, the drag handle follows script-computed clientX, and the drawer slide is physical geometry',
   },
   {
@@ -148,6 +151,24 @@ export const LOGICAL_CSS_EXCEPTIONS: readonly LogicalCssException[] = [
     declaration: 'margin-left: -4px',
     count: 1,
     reason: 'the leading seat follows the macOS traffic lights, the drag handle follows script-computed clientX, and the drawer slide is physical geometry',
+  },
+  {
+    file: 'packages/client/ui-sidebar/src/client/SidebarRoot.module.css',
+    declaration: 'left: 12px',
+    count: 1,
+    reason: 'the Windows caption control is fixed beside the OS window controls, which stay on the physical left',
+  },
+  {
+    file: 'packages/client/ui-sidebar/src/client/SidebarRoot.module.css',
+    declaration: 'left: 48px',
+    count: 1,
+    reason: 'the Windows caption New Session control follows the physical-left sidebar toggle',
+  },
+  {
+    file: 'packages/client/ui-sidebar-right/src/client/shell/SidebarRight.module.css',
+    declaration: 'right: 0',
+    count: 1,
+    reason: 'the docked panel anchors to the physical right edge and its hidden state slides off it with a physical translateX',
   },
   {
     file: 'packages/client/ui-primitives/src/client/JsonTree.module.css',

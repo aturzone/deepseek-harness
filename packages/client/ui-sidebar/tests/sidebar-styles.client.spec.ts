@@ -90,8 +90,8 @@ describe('SidebarRoot.module.css', () => {
     expect(scrollport?.get('grid-template-rows')).toBe('8px max-content 2px max-content')
     expect(declarations('.scrollRegion')?.get('margin-top')).toBe('4px')
     expect(declarations('.collapsed .scrollRegion')?.get('margin-top')).toBe('0')
-    expect(scrollport?.get('margin-left')).toBe('-4px')
-    expect(scrollport?.get('margin-right')).toBe('calc(2px - var(--dsh-sidebar-inline-padding))')
+    expect(scrollport?.get('margin-inline-start')).toBe('-4px')
+    expect(scrollport?.get('margin-inline-end')).toBe('calc(2px - var(--dsh-sidebar-inline-padding))')
     expect(scrollport?.get('scroll-padding-block')).toBeUndefined()
     expect(declarations('.panelList')?.get('grid-row')).toBe('2')
     expect(declarations('.regionArea')?.get('grid-row')).toBe('4')
@@ -115,7 +115,8 @@ describe('SidebarRoot.module.css', () => {
   })
 
   it('keeps the reviewed expanded spacing separate from rail and caption controls', () => {
-    expect(declarations('.logoRow')?.get('padding')).toBe('8px 0 8px 8px')
+    expect(declarations('.logoRow')?.get('padding-block')).toBe('8px')
+    expect(declarations('.logoRow')?.get('padding-inline')).toBe('8px 0')
     expect(declarations('.logoRow')?.get('margin-bottom')).toBe('0')
     expect(declarations('.newSessionRow')?.get('margin')).toBe('0 calc(var(--dsh-sidebar-paint-inset) + 1px) 6px')
     expect(declarations('.newSession')?.get('margin')).toBe('0')
@@ -211,9 +212,9 @@ describe('SidebarRoot.module.css', () => {
   it('lays panel trailing content out after the title like a Session row, reserving no room without content', () => {
     const trailing = declarations('.panelTrailing')
     expect(trailing?.get('flex')).toBe('none')
-    expect(trailing?.get('margin-left')).toBe('auto')
+    expect(trailing?.get('margin-inline-start')).toBe('auto')
     expect(trailing?.has('position')).toBe(false)
-    expect(declarations('.panelEntryWide .panelRow')?.get('padding-right')).toBe('38px')
+    expect(declarations('.panelEntryWide .panelRow')?.get('padding-inline-end')).toBe('38px')
     expect(css).not.toMatch(/\.panelTrailing:(?:not\()?:?empty/)
     expect(css).not.toMatch(/\.panelRow\s*\{[^}]*padding-right:\s*72px/)
   })
@@ -224,7 +225,7 @@ describe('SidebarRoot.module.css', () => {
     const hover = /@media \(hover: hover\) \{((?:[^{}]*\{[^{}]*\})*[^{}]*\.panelUnpin \{ opacity: 0; \}(?:[^{}]*\{[^{}]*\})*)\s*\}/.exec(withoutComments)?.[1] ?? ''
     const rule = (selector: string): string => new RegExp(`${selector.replace(/[.()[\]:]/g, '\\$&')}\\s*\\{([^{}]*)\\}`).exec(hover)?.[1]?.replace(/\s+/g, ' ').trim() ?? ''
     // 7px to the unpin glyph's trailing edge and 31px of content box fill the 38px a row keeps for the action elsewhere.
-    expect(rule('.panelEntryWide .panelRow')).toBe('padding-right: 7px;')
+    expect(rule('.panelEntryWide .panelRow')).toBe('padding-inline-end: 7px;')
     expect(rule('.panelEntryWide .panelTrailing')).toBe('justify-content: flex-end; min-width: 31px;')
     // Only a row that has the action hides its content, on hover and on keyboard focus alike.
     expect(hover.replace(/\s+/g, ' ')).toContain(
@@ -237,7 +238,7 @@ describe('SidebarRoot.module.css', () => {
   it('pins panel trailing content over the collapsed rail icon\'s top trailing corner', () => {
     const collapsed = declarations('.collapsed .panelTrailing')
     expect(collapsed?.get('position')).toBe('absolute')
-    expect(collapsed?.get('right')).toBe('5px')
+    expect(collapsed?.get('inset-inline-end')).toBe('5px')
     expect(collapsed?.get('top')).toBe('5px')
   })
 })

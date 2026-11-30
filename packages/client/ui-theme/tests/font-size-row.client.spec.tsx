@@ -82,6 +82,17 @@ describe('FontSizeRow', () => {
     expect(arrow('Decrease font size').disabled).toBe(false)
   })
 
+  it('keeps the value and its unit in one left-to-right run while the row mirrors', () => {
+    mount(14)
+    const readout = document.querySelector<HTMLElement>('[dir="ltr"]')
+    expect(readout).not.toBeNull()
+    // The unit joins the value inside the isolated run; a mirrored flex row cannot reorder them.
+    expect(readout?.textContent).toBe(`14${COPY['fontSize.unit'] ?? 'fontSize.unit'}`)
+    expect(readout?.querySelector('[dir]')).toBeNull()
+    const value = readout?.querySelector('span')
+    expect(value?.textContent).toBe('14')
+  })
+
   it('arrow clicks step by 1; display follows the store mirror, not the click echo', () => {
     const b = mount(14)
     fireEvent.click(arrow('Increase font size'))

@@ -56,30 +56,33 @@ export function FontSizeRow({ t, role, setFontSize, useStore, expander }: FontSi
         <div className={css.desc}>{t(`fontSize.${role}.description`)}</div>
       </div>
       <div className={css.control}>
-        <div className={css.stepper}>
-          <span className={css.value}>{fontSize}</span>
-          <span className={css.arrows}>
-            <button
-              type="button"
-              className={css.arrow}
-              aria-label={t(`fontSize.${role}.increase`)}
-              disabled={fontSize >= max}
-              onClick={() => { setFontSize(fontSize + 1) }}
-            >
-              <IconChevronUpOutlineRegular size={9} />
-            </button>
-            <button
-              type="button"
-              className={css.arrow}
-              aria-label={t(`fontSize.${role}.decrease`)}
-              disabled={fontSize <= min}
-              onClick={() => { setFontSize(fontSize - 1) }}
-            >
-              <IconChevronDownOutlineRegular size={9} />
-            </button>
+        {/* The number and its unit stay one left-to-right run while the row mirrors in RTL. */}
+        <span className={css.readout} dir="ltr">
+          <span className={css.stepper}>
+            <span className={css.value}>{fontSize}</span>
+            <span className={css.arrows}>
+              <button
+                type="button"
+                className={css.arrow}
+                aria-label={t(`fontSize.${role}.increase`)}
+                disabled={fontSize >= max}
+                onClick={() => { setFontSize(fontSize + 1) }}
+              >
+                <IconChevronUpOutlineRegular size={9} />
+              </button>
+              <button
+                type="button"
+                className={css.arrow}
+                aria-label={t(`fontSize.${role}.decrease`)}
+                disabled={fontSize <= min}
+                onClick={() => { setFontSize(fontSize - 1) }}
+              >
+                <IconChevronDownOutlineRegular size={9} />
+              </button>
+            </span>
           </span>
-        </div>
-        <span className={css.unit}>{t('fontSize.unit')}</span>
+          <span className={css.unit}>{t('fontSize.unit')}</span>
+        </span>
         {expander !== undefined && (
           <button
             type="button"

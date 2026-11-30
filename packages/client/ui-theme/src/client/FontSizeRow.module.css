@@ -16,13 +16,13 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding-right: 48px;
+  padding-inline-end: 48px;
 }
 
 @media (max-width: 767px) {
   /* The wide-row gutter squeezes labels beside steppers in narrow browser panels. */
   :global(html:not([data-windows-titlebar]):not([data-platform='darwin'])) .row:not(.stacked) .rowText {
-    padding-right: 16px;
+    padding-inline-end: 16px;
   }
 
   .stacked {
@@ -32,7 +32,7 @@
 
   .stacked .rowText {
     flex: none;
-    padding-right: 0;
+    padding-inline-end: 0;
   }
 }
 
@@ -57,8 +57,17 @@
   gap: 8px;
 }
 
+/* The numeric readout and unit form one left-to-right run; `dir="ltr"` on the
+   wrapper isolates it, so a mirrored row still reads "14 px". */
+.readout {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  unicode-bidi: isolate;
+}
+
 .stepper {
-  position: relative; /* the arrow column anchors to the pill's right edge */
+  position: relative; /* the arrow column anchors to the pill's trailing edge */
   display: inline-flex;
   align-items: center;
   justify-content: center;

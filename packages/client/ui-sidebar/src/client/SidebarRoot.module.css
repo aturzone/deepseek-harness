@@ -58,7 +58,7 @@
 }
 
 :global([data-windows-titlebar]) .root:not(.collapsed) .brand {
-  padding-left: 8px;
+  padding-inline-start: 8px;
 }
 
 :global([data-windows-titlebar]) .brandIdentity {
@@ -259,7 +259,8 @@
   justify-content: flex-end;
   gap: 8px;
   height: 60px;
-  padding: 8px 0 8px 8px;
+  padding-block: 8px;
+  padding-inline: 8px 0;
   margin-bottom: 0;
   box-sizing: border-box;
   overflow: hidden;
@@ -601,8 +602,8 @@
   grid-template-columns: 4px minmax(0, 1fr) calc(var(--dsh-sidebar-inline-padding) - 2px);
   grid-template-rows: 8px max-content 2px max-content;
   align-content: start;
-  margin-left: -4px;
-  margin-right: calc(2px - var(--dsh-sidebar-inline-padding));
+  margin-inline-start: -4px;
+  margin-inline-end: calc(2px - var(--dsh-sidebar-inline-padding));
   overflow-x: hidden;
   overflow-y: auto;
 }
@@ -685,7 +686,7 @@
   width: 100%;
   margin: 0;
   border-inline: 0;
-  padding-right: 38px;
+  padding-inline-end: 38px;
   background: transparent;
 }
 
@@ -696,7 +697,7 @@
 
 .panelUnpin {
   position: absolute;
-  right: 0;
+  inset-inline-end: 0;
   top: 2px;
   display: inline-flex;
   align-items: center;
@@ -724,7 +725,7 @@
   flex: none;
   display: inline-flex;
   align-items: center;
-  margin-left: auto;
+  margin-inline-start: auto;
   color: var(--dsw-alias-label-tertiary);
   font-size: 12px;
   line-height: 18px;
@@ -733,7 +734,7 @@
 
 .collapsed .panelTrailing {
   position: absolute;
-  right: 5px;
+  inset-inline-end: 5px;
   top: 5px;
 }
 
@@ -748,7 +749,7 @@
   /* The unpin action shows only while its row is hovered or holds keyboard focus, so trailing content rests in the
      action's place, as a Session row's time rests in the place of its actions: its trailing edge is the unpin glyph's,
      7px from the row's, and its box fills the rest of the 38px the row keeps for the action. */
-  .panelEntryWide .panelRow { padding-right: 7px; }
+  .panelEntryWide .panelRow { padding-inline-end: 7px; }
   .panelEntryWide .panelTrailing {
     justify-content: flex-end;
     min-width: 31px;
@@ -785,7 +786,7 @@
   color: var(--dsw-alias-label-primary);
   font: inherit;
   line-height: 22px;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 }
 
