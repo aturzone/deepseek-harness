@@ -30,7 +30,7 @@
 }
 
 @keyframes dsh-marquee-travel {
-  to { transform: translateX(calc(-1 * var(--dsh-marquee-range))); }
+  to { transform: translateX(calc(var(--dsh-inline-sign) * -1 * var(--dsh-marquee-range))); }
 }
 
 /* Reduced motion shows the far edge at once, so only the start edge hides text. */
@@ -42,6 +42,6 @@
 
   .text[data-marquee] > .travel {
     animation: none;
-    transform: translateX(calc(-1 * var(--dsh-marquee-range)));
+    transform: translateX(calc(var(--dsh-inline-sign) * -1 * var(--dsh-marquee-range)));
   }
 }

@@ -45,13 +45,13 @@ describe('Marquee.module.css', () => {
     const travel = declarations(base, '.text[data-marquee] > .travel')
     expect(travel.get('display')).toBe('inline-block')
     expect(travel.get('animation')).toBe('dsh-marquee-travel var(--dsh-marquee-duration) linear forwards')
-    expect(base.replace(/\s+/g, ' ')).toContain('@keyframes dsh-marquee-travel { to { transform: translateX(calc(-1 * var(--dsh-marquee-range))); } }')
+    expect(base.replace(/\s+/g, ' ')).toContain('@keyframes dsh-marquee-travel { to { transform: translateX(calc(var(--dsh-inline-sign) * -1 * var(--dsh-marquee-range))); } }')
   })
 
   it('shows the far edge at once under reduced motion, with the start fade alone', () => {
     const text = declarations(reduced, '.text[data-marquee]')
     expect([text.get('mask-image'), text.get('animation')]).toEqual([START_FADE, 'none'])
     const travel = declarations(reduced, '.text[data-marquee] > .travel')
-    expect([travel.get('animation'), travel.get('transform')]).toEqual(['none', 'translateX(calc(-1 * var(--dsh-marquee-range)))'])
+    expect([travel.get('animation'), travel.get('transform')]).toEqual(['none', 'translateX(calc(var(--dsh-inline-sign) * -1 * var(--dsh-marquee-range)))'])
   })
 })

@@ -29,11 +29,15 @@
 :root {
   --dsh-inline-start: left;
   --dsh-inline-end: right;
+  /* Multiply inline travel by this sign so a mirrorable transform keeps the
+   * same shape in both directions: `calc(var(--dsh-inline-sign) * -100%)`. */
+  --dsh-inline-sign: 1;
 }
 
 [dir='rtl'] {
   --dsh-inline-start: right;
   --dsh-inline-end: left;
+  --dsh-inline-sign: -1;
 }
 
 /* User font lists (--dsh-font-family-text/-code, written on body by the theme

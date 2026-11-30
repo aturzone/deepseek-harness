@@ -45,5 +45,5 @@
 }
 
 .switch[aria-checked='true'] .thumb {
-  transform: translateX(16px);
+  transform: translateX(calc(var(--dsh-inline-sign) * 16px));
 }

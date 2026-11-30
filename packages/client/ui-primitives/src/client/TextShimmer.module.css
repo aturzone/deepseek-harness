@@ -37,7 +37,7 @@
   overflow: hidden;
   color: var(--dsw-alias-label-shimmer);
   mask-image: linear-gradient(105deg, transparent 0%, black 40% 60%, transparent 100%);
-  transform: translateX(-100%);
+  transform: translateX(calc(var(--dsh-inline-sign) * -100%));
   animation-name: dsh-row-shimmer-sweep;
 }
 
@@ -54,7 +54,7 @@
 .highlight {
   width: 100%;
   height: 100%;
-  transform: translateX(100%);
+  transform: translateX(calc(var(--dsh-inline-sign) * 100%));
   animation-name: dsh-row-shimmer-highlight;
 }
 
@@ -67,13 +67,13 @@
 }
 
 @keyframes dsh-row-shimmer-sweep {
-  0% { transform: translateX(-100%); }
-  66.6667%, 100% { transform: translateX(100%); }
+  0% { transform: translateX(calc(var(--dsh-inline-sign) * -100%)); }
+  66.6667%, 100% { transform: translateX(calc(var(--dsh-inline-sign) * 100%)); }
 }
 
 @keyframes dsh-row-shimmer-highlight {
-  0% { transform: translateX(100%); }
-  66.6667%, 100% { transform: translateX(-100%); }
+  0% { transform: translateX(calc(var(--dsh-inline-sign) * 100%)); }
+  66.6667%, 100% { transform: translateX(calc(var(--dsh-inline-sign) * -100%)); }
 }
 
 @media (prefers-reduced-motion: reduce) {

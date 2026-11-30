@@ -191,7 +191,35 @@ describe('Tooltip', () => {
     }
   })
 
-  it('fits a default right-edge tooltip left and follows its focused anchor on resize', () => {
+  it('places the default bubble on the inline-end side in each direction and keeps explicit physical sides', () => {
+    vi.stubGlobal('innerWidth', 1280)
+    vi.stubGlobal('innerHeight', 900)
+    bubbleSize = { inlineSize: 118, blockSize: 26 }
+    const place = (dir: 'ltr' | 'rtl', side?: 'right' | 'start') => {
+      cleanup()
+      document.documentElement.dir = dir === 'rtl' ? 'rtl' : ''
+      render(<Tooltip label="Side" {...side === undefined ? {} : { side }}><button>anchor</button></Tooltip>)
+      const anchor = screen.getByText('anchor')
+      vi.spyOn(anchor, 'getBoundingClientRect').mockReturnValue(new DOMRect(500, 400, 22, 22))
+      fireEvent.pointerEnter(anchor)
+      act(() => { observers.at(-1)!.deliver() })
+      return screen.getByRole('tooltip').dataset.side
+    }
+    try {
+      // The default is the inline-end side, so only the right-to-left document mirrors it.
+      expect(place('ltr')).toBe('right')
+      expect(place('rtl')).toBe('left')
+      // An explicit physical side keeps its physical placement in both directions.
+      expect(place('rtl', 'right')).toBe('right')
+      // Logical requests follow the document direction.
+      expect(place('ltr', 'start')).toBe('left')
+      expect(place('rtl', 'start')).toBe('right')
+    } finally {
+      document.documentElement.dir = ''
+    }
+  })
+
+  it('fits a default inline-end tooltip left and follows its focused anchor on resize', () => {
     vi.stubGlobal('innerWidth', 1280)
     vi.stubGlobal('innerHeight', 900)
     bubbleSize = { inlineSize: 118, blockSize: 26 }

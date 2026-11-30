@@ -77,8 +77,8 @@
 }
 
 @keyframes image-upload-progress {
-  from { transform: translateX(-70%); }
-  to { transform: translateX(220%); }
+  from { transform: translateX(calc(var(--dsh-inline-sign) * -70%)); }
+  to { transform: translateX(calc(var(--dsh-inline-sign) * 220%)); }
 }
 
 .remove {

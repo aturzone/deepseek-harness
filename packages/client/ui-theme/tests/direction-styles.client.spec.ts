@@ -24,11 +24,15 @@ function declarations(selector: string): Record<string, string> {
 }
 
 describe('writing-direction side keywords', () => {
-  it('maps the inline sides to physical sides for left-to-right documents', () => {
-    expect(declarations(':root')).toMatchObject({ '--dsh-inline-start': 'left', '--dsh-inline-end': 'right' })
+  it('maps the inline sides to physical sides and keeps travel unmirrored for left-to-right documents', () => {
+    expect(declarations(':root')).toMatchObject({
+      '--dsh-inline-start': 'left', '--dsh-inline-end': 'right', '--dsh-inline-sign': '1',
+    })
   })
 
-  it('swaps them when the document declares a right-to-left direction', () => {
-    expect(declarations("[dir='rtl']")).toEqual({ '--dsh-inline-start': 'right', '--dsh-inline-end': 'left' })
+  it('swaps the sides and negates inline travel when the document declares a right-to-left direction', () => {
+    expect(declarations("[dir='rtl']")).toEqual({
+      '--dsh-inline-start': 'right', '--dsh-inline-end': 'left', '--dsh-inline-sign': '-1',
+    })
   })
 })

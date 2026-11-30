@@ -43,6 +43,20 @@ describe('tooltip placement', () => {
     expectSeparated(options, result)
   })
 
+  it.each([
+    ['start', 'ltr', 'left', 272],
+    ['start', 'rtl', 'right', 432],
+    ['end', 'ltr', 'right', 432],
+    ['end', 'rtl', 'left', 272],
+  ] as const)('maps logical %s through a %s document to the %s side', (side, direction, physical, left) => {
+    const result = placeTooltip({ ...input, side, direction })
+    expect(result).toMatchObject({ side: physical, left, overflow: false })
+  })
+
+  it('keeps an explicit physical side in a right-to-left document', () => {
+    expect(placeTooltip({ ...input, side: 'left', direction: 'rtl' })).toMatchObject({ side: 'left', left: 272, overflow: false })
+  })
+
   it('flips left to right at the left edge', () => {
     const options = { ...input, side: 'left' as const, anchor: { left: 20, right: 42, top: 200, bottom: 222 } }
     const result = placeTooltip(options)
