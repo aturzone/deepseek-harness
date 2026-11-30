@@ -45,8 +45,9 @@
 
 .chevron {
   min-width: 24px;
-  padding: 3px 4px 3px 3px;
-  border-left: 0.5px solid var(--dsw-alias-border-l4);
+  padding-block: 3px 3px;
+  padding-inline: 3px 4px;
+  border-inline-start: 0.5px solid var(--dsw-alias-border-l4);
   color: var(--dsw-alias-label-secondary);
 }
 

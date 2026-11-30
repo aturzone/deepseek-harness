@@ -12,10 +12,11 @@
 .placement { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; padding-top: 12px; border-top: 0.5px solid var(--dsw-alias-border-l1); }
 .description { margin: 0; min-width: 0; font-size: 12px; line-height: 1.6; color: var(--dsw-alias-label-secondary); overflow-wrap: anywhere; }
 .footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; flex-wrap: wrap; }
-.actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.actions { display: flex; align-items: center; gap: 8px; margin-inline-start: auto; }
 .status { margin: 12px 0 0; font-size: 12px; line-height: 1.6; color: var(--dsw-alias-label-secondary); }
 .controls { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 16px; padding-top: 16px; border-top: 0.5px solid var(--dsw-alias-border-l1); }
-.controls .footer { margin: 0 0 0 auto; }
+.controls .footer { margin-block: 0 0;
+  margin-inline: auto 0; }
 .locationRow { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .locationLabel { font-size: 12px; line-height: 1.6; color: var(--dsw-alias-label-secondary); }
 .locationButton { gap: 8px; font-size: 13px; }

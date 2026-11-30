@@ -139,7 +139,7 @@ describe.each([en, zh])('saved delivery records', (dictionary) => {
     // Timeline segments hang on the glyph centre, skip the edge beyond the
     // first and last glyphs, and stay 6px clear of each glyph.
     const segmentRule = ruleBlock(stylesheet, 'delivery::before,\n.delivery::after')
-    expect(segmentRule).toMatch(/left:\s*15\.75px;/)
+    expect(segmentRule).toMatch(/inset-inline-start:\s*15\.75px;/)
     expect(segmentRule).toMatch(/width:\s*0\.5px;/)
     expect(segmentRule).toMatch(/background:\s*var\(--dsw-alias-border-l3\);/)
     expect(ruleBlock(stylesheet, 'delivery:not\\(:first-of-type\\)::before')).toMatch(/height:\s*14px;/)
@@ -176,7 +176,8 @@ describe.each([en, zh])('saved delivery records', (dictionary) => {
     // The toggle's negative margin cancels its inline padding, so its label
     // starts at the instruction's left edge.
     const toggleRule = ruleBlock(stylesheet, 'savedPromptToggle')
-    expect(toggleRule).toMatch(/margin:\s*2px 0 0 -6px;/)
+    expect(toggleRule).toMatch(/margin-block:\s*2px 0;/)
+    expect(toggleRule).toMatch(/margin-inline:\s*-6px 0;/)
     expect(toggleRule).toMatch(/padding:\s*1px 6px;/)
   })
 

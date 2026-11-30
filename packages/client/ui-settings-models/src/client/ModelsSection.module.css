@@ -148,7 +148,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 
 /* `box-sizing` on every control here: the app has no global border-box reset,
@@ -431,8 +431,8 @@
   content: '';
   position: absolute;
   top: 100%;
-  left: 0;
-  right: 0;
+  inset-inline-start: 0;
+  inset-inline-end: 0;
   height: 100vh;
   background: inherit;
 }
@@ -442,7 +442,7 @@
 }
 
 .editorFooterSticky > .editorActions {
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 
 /* A field focused from the keyboard scrolls clear of the stuck row. */
@@ -556,8 +556,9 @@
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  margin-left: -4px;
-  padding: 2px 2px 2px 4px;
+  margin-inline-start: -4px;
+  padding-block: 2px 2px;
+  padding-inline: 4px 2px;
   border: none;
   border-radius: var(--dsw-radius-sm);
   background: transparent;
@@ -580,7 +581,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 
 .foldBody {
@@ -601,7 +602,7 @@
   gap: 6px;
   width: fit-content;
   padding: 2px 4px;
-  margin-left: -4px;
+  margin-inline-start: -4px;
   border-radius: var(--dsw-radius-sm);
   cursor: pointer;
   font-size: 12px;
@@ -675,7 +676,8 @@
   position: relative;
   border: 0.5px solid var(--dsw-alias-border-l4);
   border-radius: var(--dsw-radius-lg);
-  padding: 6px 6px 6px 12px;
+  padding-block: 6px 6px;
+  padding-inline: 12px 6px;
 }
 
 /* A row with a field the last save refused: its head aligns to the top, so the
@@ -709,7 +711,7 @@
 .modelGrip {
   position: absolute;
   top: 50%;
-  left: 7px;
+  inset-inline-start: 7px;
   display: inline-flex;
   color: var(--dsw-alias-label-tertiary);
   opacity: 0;
@@ -745,7 +747,7 @@
   gap: 8px;
   min-width: 0;
   min-height: 32px;
-  padding-left: 10px;
+  padding-inline-start: 10px;
 }
 
 .modelEntry:not([draggable='true']) .modelSummary {
@@ -835,8 +837,8 @@
   content: '';
   position: absolute;
   z-index: 1;
-  left: 0;
-  right: 0;
+  inset-inline-start: 0;
+  inset-inline-end: 0;
   height: calc(var(--model-row-gap) / 2 + 1px);
 }
 
@@ -1122,12 +1124,13 @@ select.input {
 }
 
 .keyInputFilled {
-  padding-right: 40px;
+  padding-inline-end: 40px;
 }
 
 .keyToggle {
   position: absolute;
-  inset: 1px 1px 1px auto;
+  inset-block: 1px 1px;
+  inset-inline: auto 1px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1157,16 +1160,16 @@ select.input {
 }
 
 /* Select variant of .input: replaces the OS arrow (which sits flush against
-   the right edge) with the shared 12px chevron inset like the composer's
-   .select chips; the right pad reserves its cell. */
+   the inline end) with the shared 12px chevron inset like the composer's
+   .select chips; the inline-end pad reserves its cell. */
 .selectInput {
   appearance: none;
-  padding-right: 32px;
+  padding-inline-end: 32px;
   /* Data-URI SVGs cannot resolve CSS variables; #81858C is the caption gray
      shared by both themes. */
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M3 4.5L6 7.5L9 4.5' stroke='%2381858C' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
-  background-position: right 12px center;
+  background-position: var(--dsh-inline-end) 12px center;
   background-size: 12px 12px;
 }
 

@@ -68,15 +68,15 @@
 .splitRow > .divider::before {
   top: 0;
   bottom: 0;
-  left: -0.25px;
+  inset-inline-start: -0.25px;
   width: 0.5px;
 }
 
 .splitRow > .divider::after {
   top: 0;
   bottom: 0;
-  left: -4px;
-  right: -4px;
+  inset-inline-start: -4px;
+  inset-inline-end: -4px;
 }
 
 .splitColumn > .divider {
@@ -85,15 +85,15 @@
 }
 
 .splitColumn > .divider::before {
-  left: 0;
-  right: 0;
+  inset-inline-start: 0;
+  inset-inline-end: 0;
   top: -0.25px;
   height: 0.5px;
 }
 
 .splitColumn > .divider::after {
-  left: 0;
-  right: 0;
+  inset-inline-start: 0;
+  inset-inline-end: 0;
   top: -4px;
   bottom: -4px;
 }
@@ -118,7 +118,7 @@
 }
 
 .splitColumn > .divider::after {
-  background: linear-gradient(to right, transparent, var(--dsw-alias-label-caption) 50%, transparent) center / 100% 1px no-repeat;
+  background: linear-gradient(to var(--dsh-inline-end), transparent, var(--dsw-alias-label-caption) 50%, transparent) center / 100% 1px no-repeat;
 }
 
 /* Both floors: a flex item's minimum is its content's, and a body's longest
@@ -173,7 +173,7 @@
 }
 
 .tabCell[data-dockkit-host='dock'][data-dockkit-column='0'] > .tabHost {
-  border-left: 0.5px solid var(--dsw-alias-border-l4);
+  border-inline-start: 0.5px solid var(--dsw-alias-border-l4);
 }
 
 .tabHostHeader {
@@ -195,15 +195,15 @@
 .tabLayoutDivider::before {
   top: 0;
   bottom: 0;
-  left: -0.25px;
+  inset-inline-start: -0.25px;
   width: 0.5px;
 }
 
 .tabLayoutDivider::after {
   top: 0;
   bottom: 0;
-  left: -4px;
-  right: -4px;
+  inset-inline-start: -4px;
+  inset-inline-end: -4px;
   background: linear-gradient(to bottom, transparent, var(--dsw-alias-label-caption) 50%, transparent) center / 1px 100% no-repeat;
 }
 
@@ -245,7 +245,8 @@
   /* The start inset is a published variable so a host that pins the surface
      against window chrome (the right sidebar fullscreen under macOS traffic
      lights) can widen it per pane; the fallback is the design's own 10px. */
-  padding: 10px 6px 0 var(--dsh-dockkit-strip-inline-start, 10px);
+  padding-block: 10px 0;
+  padding-inline: var(--dsh-dockkit-strip-inline-start, 10px) 6px;
   touch-action: none;
 }
 
@@ -275,15 +276,15 @@
 }
 
 .stripTabs[data-dockkit-strip-scroll='end'] {
-  mask-image: linear-gradient(to right, black calc(100% - 24px), transparent);
+  mask-image: linear-gradient(to var(--dsh-inline-end), black calc(100% - 24px), transparent);
 }
 
 .stripTabs[data-dockkit-strip-scroll='start'] {
-  mask-image: linear-gradient(to right, transparent, black 24px);
+  mask-image: linear-gradient(to var(--dsh-inline-end), transparent, black 24px);
 }
 
 .stripTabs[data-dockkit-strip-scroll='start end'] {
-  mask-image: linear-gradient(to right, transparent, black 24px, black calc(100% - 24px), transparent);
+  mask-image: linear-gradient(to var(--dsh-inline-end), transparent, black 24px, black calc(100% - 24px), transparent);
 }
 
 /* Takes the free space and gives it all back first: a zero basis shrinks
@@ -300,7 +301,7 @@
   gap: 4px;
   align-items: center;
   height: 28px;
-  margin-left: 0;
+  margin-inline-start: 0;
 }
 
 /* macOS desktop: an embedder may pin this surface at the window's top edge.
@@ -387,7 +388,7 @@
   min-width: 0;
   overflow: hidden;
   line-height: 1.4;
-  mask-image: linear-gradient(to right, black calc(100% - 16px), transparent);
+  mask-image: linear-gradient(to var(--dsh-inline-end), black calc(100% - 16px), transparent);
 }
 
 /* While the close shows, the title is gone under the close's circle and fades
@@ -396,12 +397,12 @@
    Quiet and floating titles have no overlaid close. */
 .tab:not(.floatTitle, .tabQuiet):focus-within .tabTitle,
 .tabActive:not(.tabQuiet) .tabTitle {
-  mask-image: linear-gradient(to right, black calc(100% - 30px), transparent calc(100% - 14px));
+  mask-image: linear-gradient(to var(--dsh-inline-end), black calc(100% - 30px), transparent calc(100% - 14px));
 }
 
 @media (hover: hover) {
   .tab:not(.floatTitle, .tabQuiet):hover .tabTitle {
-    mask-image: linear-gradient(to right, black calc(100% - 30px), transparent calc(100% - 14px));
+    mask-image: linear-gradient(to var(--dsh-inline-end), black calc(100% - 30px), transparent calc(100% - 14px));
   }
 }
 
@@ -410,7 +411,7 @@
 .tabClose {
   position: absolute;
   top: 4px;
-  right: 4px;
+  inset-inline-end: 4px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -566,7 +567,7 @@
   padding: 4px 7px;
   color: var(--dsw-alias-label-primary);
   font-size: calc(var(--dsh-content-font-size-secondary, 13px) - 1px);
-  text-align: left;
+  text-align: start;
   background: transparent;
   border: none;
   border-radius: var(--dsw-radius-md);
@@ -642,25 +643,25 @@
 .dockHint[data-dockkit-dock-zone='left'] {
   top: 0;
   bottom: 0;
-  left: 0;
+  inset-inline-start: 0;
   width: 40%;
 }
 
 .dockHint[data-dockkit-dock-zone='right'] {
   top: 0;
-  right: 0;
+  inset-inline-end: 0;
   bottom: 0;
   width: 40%;
 }
 
 [data-dockkit-drop-zones='horizontal'] .dockHint[data-dockkit-dock-zone='left'] {
   width: 50%;
-  padding-right: 4px;
+  padding-inline-end: 4px;
 }
 
 [data-dockkit-drop-zones='horizontal'] .dockHint[data-dockkit-dock-zone='right'] {
   width: 50%;
-  padding-left: 4px;
+  padding-inline-start: 4px;
 }
 
 .dockHintCard {
@@ -733,15 +734,15 @@
 
 .dockHint[data-dockkit-dock-zone='top'] {
   top: 0;
-  right: 0;
-  left: 0;
+  inset-inline-end: 0;
+  inset-inline-start: 0;
   height: 40%;
 }
 
 .dockHint[data-dockkit-dock-zone='bottom'] {
-  right: 0;
+  inset-inline-end: 0;
   bottom: 0;
-  left: 0;
+  inset-inline-start: 0;
   height: 40%;
 }
 

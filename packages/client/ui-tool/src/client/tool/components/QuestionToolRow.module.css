@@ -3,7 +3,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  margin-left: 8px;
+  margin-inline-start: 8px;
   padding: 0 10px;
   height: calc(22px + var(--dsh-content-font-delta, 0px));
   border: none;

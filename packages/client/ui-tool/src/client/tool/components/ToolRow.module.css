@@ -49,7 +49,7 @@
    which would break the one-line row in the narrow case the slot exists for. */
 .summarySuffix {
   flex: none;
-  margin-left: 4px;
+  margin-inline-start: 4px;
   white-space: nowrap;
   font-size: var(--dsh-content-font-size-secondary, 13px);
   line-height: calc(24px + var(--dsh-content-font-delta, 0px));
@@ -62,7 +62,7 @@
    half-pixel nudge closes the baseline gap the size difference leaves under
    the row's box-centering (a transform, so flex layout is untouched). */
 .diffStat {
-  margin-left: 10px;
+  margin-inline-start: 10px;
   font-family: var(--ds-font-family-code);
   font-size: calc(var(--dsh-content-font-size-secondary, 13px) - 2px);
   transform: translateY(0.5px);
@@ -104,7 +104,7 @@
   border: none;
   background: none;
   font: inherit;
-  text-align: left;
+  text-align: start;
   font-size: var(--dsh-content-font-size-secondary, 13px);
   line-height: calc(24px + var(--dsh-content-font-delta, 0px));
   color: inherit;
@@ -186,7 +186,7 @@
 .detailsBodyWrap .detailsInspect {
   position: absolute;
   top: 12px;
-  right: 12px;
+  inset-inline-end: 12px;
   margin: 0;
 }
 
@@ -206,7 +206,8 @@
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
   column-gap: 14px;
-  margin: 4px 0 4px 4px;
+  margin-block: 4px 4px;
+  margin-inline: 4px 0;
   border: 0.5px solid var(--dsw-alias-border-l1);
   border-radius: var(--dsw-radius-lg);
   background: var(--dsw-alias-markdown-code-block);
@@ -286,14 +287,16 @@
 .imageBody,
 .searchBody,
 .webBody {
-  margin: 4px 0 4px 4px;
+  margin-block: 4px 4px;
+  margin-inline: 4px 0;
 }
 
 /* The recovery footer for a capped search: the result text (its `Full … stored
    at …` locator) below the card in the muted tone, since the card holds only the
    retained rows. Same column indent as the card body. */
 .searchRecovery {
-  margin: 4px 0 4px 4px;
+  margin-block: 4px 4px;
+  margin-inline: 4px 0;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   font: var(--dsw-font-xs-13);

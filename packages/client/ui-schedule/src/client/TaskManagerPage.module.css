@@ -106,13 +106,16 @@
 
 /* The existing Plugins page's adjacent creation menu. */
 .createGroup { display: inline-flex; align-items: stretch; }
-.createPrimary { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.createPrimary { border-start-end-radius: 0; border-end-end-radius: 0; }
 .createMore {
   height: 32px;
   width: 32px;
   padding: 0;
-  border-radius: 0 var(--dsw-radius-md) var(--dsw-radius-md) 0;
-  border-left: 0.5px solid color-mix(in srgb, var(--dsw-alias-label-primary-foreground) 30%, transparent);
+  border-start-start-radius: 0;
+  border-start-end-radius: var(--dsw-radius-md);
+  border-end-end-radius: var(--dsw-radius-md);
+  border-end-start-radius: 0;
+  border-inline-start: 0.5px solid color-mix(in srgb, var(--dsw-alias-label-primary-foreground) 30%, transparent);
 }
 .createMenu [role='menuitem'] { gap: 10px; padding: 6px 12px; }
 .targetMenu { width: 320px; max-width: calc(100vw - 48px); }
@@ -276,7 +279,7 @@
   flex: none;
   width: 28px;
   height: 28px;
-  margin-right: -6px;
+  margin-inline-end: -6px;
   padding: 0;
   color: var(--dsw-alias-label-tertiary);
 }
@@ -315,7 +318,7 @@
   height: auto;
   padding: 8px;
   border-radius: var(--dsw-radius-lg);
-  text-align: left;
+  text-align: start;
   white-space: normal;
 }
 
@@ -443,7 +446,7 @@
 }
 
 .conflictNotice > button {
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 
 /* The centered state every panel without content shares: empty, deleted,
@@ -510,7 +513,7 @@
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  border-left: 0.5px solid var(--dsw-alias-border-l4);
+  border-inline-start: 0.5px solid var(--dsw-alias-border-l4);
   background: var(--dsw-alias-bg-base);
 }
 
@@ -533,7 +536,7 @@
 
 .tabBody > .detail {
   flex: 1 1 auto;
-  border-left: 0;
+  border-inline-start: 0;
 }
 
 /* A tab without a task holds only its centered state, so the state takes the
@@ -560,7 +563,7 @@
    above: dockkit `.strip` keeps a 6px end inset, so the actions give back all
    of the bar's stepped gutter beyond those 6px at every breakpoint. */
 .tabBody > .detail .detailActions {
-  margin-right: calc(6px - var(--detail-gutter));
+  margin-inline-end: calc(6px - var(--detail-gutter));
 }
 
 /* The mock's `.detail-heading`: the task name is the first content of the
@@ -662,7 +665,7 @@
 .detailActions {
   flex: none;
   align-items: center;
-  margin-right: -8px;
+  margin-inline-end: -8px;
 }
 
 /* The strip's icon controls are the 28px square targets other header icon
@@ -695,9 +698,9 @@
 .detailTab::after {
   content: '';
   position: absolute;
-  right: 0;
+  inset-inline-end: 0;
   bottom: -1px;
-  left: 0;
+  inset-inline-start: 0;
   height: 2px;
   border-radius: 2px;
   background: transparent;
@@ -720,7 +723,7 @@
   min-height: 0;
   overflow: auto;
   padding: 24px var(--detail-gutter) 28px;
-  padding-right: max(0px, calc(var(--detail-gutter) - var(--detail-scrollbar-space, 0px)));
+  padding-inline-end: max(0px, calc(var(--detail-gutter) - var(--detail-scrollbar-space, 0px)));
   scrollbar-gutter: stable;
   --dsh-scrollbar-width: 9px;
   --dsh-scrollbar-thumb-border: 2px;
@@ -853,7 +856,7 @@
    rows container's 12px padding, so the chevron, the native time control, the
    interval input, and the Weekday pills share one right edge. */
 .ruleControl {
-  margin-right: 0;
+  margin-inline-end: 0;
 }
 
 .ruleRows .ruleControl:focus-visible {
@@ -878,7 +881,7 @@
   color: var(--dsw-alias-label-primary);
   font-size: 14px;
   line-height: 1.6;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 }
 
@@ -929,7 +932,7 @@
   flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
-  text-align: right;
+  text-align: end;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -964,14 +967,14 @@
   flex: 0 1 58%;
   min-width: 0;
   padding: 5px 8px;
-  margin-right: 0;
+  margin-inline-end: 0;
   border: none;
   border-radius: var(--dsw-radius-md);
   background: transparent;
   color: var(--dsw-alias-label-primary);
   font: inherit;
   font-size: 14px;
-  text-align: right;
+  text-align: end;
   transition: background 0.15s;
 }
 
@@ -1036,7 +1039,7 @@
 
 .ruleIntervalArrows {
   position: absolute;
-  right: 8px;
+  inset-inline-end: 8px;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -1181,7 +1184,7 @@
   position: absolute;
   /* The glyph centre (8px row padding + half the 16px glyph) minus half the
      hairline's own 0.5px, so the line sits exactly on the centre. */
-  left: 15.75px;
+  inset-inline-start: 15.75px;
   width: 0.5px;
   background: var(--dsw-alias-border-l3);
 }
@@ -1256,7 +1259,8 @@
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  margin: 2px 0 0 -6px;
+  margin-block: 2px 0;
+  margin-inline: -6px 0;
   padding: 1px 6px;
   border: 0;
   border-radius: var(--dsw-radius-sm);
@@ -1412,7 +1416,7 @@
 
   .detail {
     flex-basis: 100%;
-    border-left: 0;
+    border-inline-start: 0;
   }
 
   .detailScroll {
@@ -1496,7 +1500,7 @@
   height: auto;
   padding: 12px;
   border-radius: var(--dsw-radius-lg);
-  text-align: left;
+  text-align: start;
   white-space: normal;
 }
 

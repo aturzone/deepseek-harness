@@ -18,7 +18,8 @@
      width, and the expanded text would then always fit. */
   max-width: 360px;
   height: 28px;
-  padding: 0 4px 0 8px;
+  padding-block: 0 0;
+  padding-inline: 8px 4px;
   border: none;
   /* Rounded chip chrome, matching the sibling permission trigger. */
   border-radius: var(--dsw-radius-sm);
@@ -188,13 +189,13 @@
 }
 
 .searchRow .searchWithQuery {
-  padding-right: 34px;
+  padding-inline-end: 34px;
 }
 
 .searchClear {
   position: absolute;
   top: 50%;
-  right: 4px;
+  inset-inline-end: 4px;
   transform: translateY(-50%);
   display: inline-flex;
   align-items: center;
@@ -262,7 +263,7 @@
   outline: none;
   background: transparent;
   color: inherit;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 }
 
@@ -357,7 +358,7 @@
   font-size: 13px;
   line-height: 20px;
   cursor: pointer;
-  text-align: left;
+  text-align: start;
   outline: none;
 }
 
@@ -382,7 +383,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  text-align: right;
+  text-align: end;
   color: var(--dsw-alias-label-tertiary);
 }
 
