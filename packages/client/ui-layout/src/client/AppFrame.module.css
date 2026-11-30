@@ -214,6 +214,7 @@
 }
 
 :global([data-platform='darwin'][data-fullscreen]) .leadingSeat {
+  inset-inline-start: auto;
   left: 12px;
 }
 
@@ -229,16 +230,22 @@
    lights (centre y ≈ 24). Sits above column content, below frame overlays
    (20) and the fullscreen right panel (40). The box subtracts itself from any
    window drag row beneath (Electron app-regions are geometry, not stacking).
-   The macOS traffic lights and caption controls stay on the physical left in
-   every writing direction, so the seat's `left` offsets stay physical. */
+   The inset starts logical so the Web drawer seat follows the writing
+   direction; the darwin overrides below restore the physical left that the
+   macOS traffic lights and caption controls keep in every direction. */
 .leadingSeat {
   position: absolute;
   top: 11px;
-  left: 88px;
+  inset-inline-start: 88px;
   z-index: 15;
   display: flex;
   align-items: center;
   -webkit-app-region: no-drag;
+}
+
+:global([data-platform='darwin']) .leadingSeat {
+  inset-inline-start: auto;
+  left: 88px;
 }
 
 /* Drag handles are frame children (columns clip overflow): an 8px hit strip
@@ -362,7 +369,7 @@
 
 .frame[data-sidebar-drawer] .leadingSeat {
   top: 11px;
-  left: 12px;
+  inset-inline-start: 12px;
 }
 
 :global([data-platform='darwin']) .frame[data-sidebar-drawer] {
@@ -370,6 +377,7 @@
 }
 
 :global([data-platform='darwin']) .frame[data-sidebar-drawer] .leadingSeat {
+  inset-inline-start: auto;
   left: 88px;
 }
 
@@ -378,6 +386,7 @@
 }
 
 :global([data-platform='darwin'][data-fullscreen]) .frame[data-sidebar-drawer] .leadingSeat {
+  inset-inline-start: auto;
   left: 12px;
 }
 
