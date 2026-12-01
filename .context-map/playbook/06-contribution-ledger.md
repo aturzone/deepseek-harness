@@ -539,7 +539,7 @@ source-level and record-keeping.
 match, retire-candidate retained. The audit excluded the concurrent autopilot session's in-flight RTL branches, all
 local WIP and untouched by this session: `feat/locale-writing-direction` (local `656cd0a35e`; published
 `82df092947`), `feat/bidi-content` (`82df092947`), `feat/rtl-breadth-a` (`8a7079eae9`), `fold/rtl-breadth-b`
-(`c0de5a16d1`), `fold/rtl-defects` (`1accbe980c`), `fold/rtl-slice4` (`309eb88c9f`).
+(`c0de5a16d1`), `fold/rtl-defects` (`1accbe980c`), `fold/rtl-slice4` (`309eb88c9f`). Later the same day that session published `fix/rtl-rendered-defects`, `fix/rtl-transforms-slice4` and `feat/bidi-content`; the published queue is then 29 branches, still 0 drift.
 
 **Public channel:** no new DSH replies — #14472's last comment is ours, #14498/#14499 still have none. New report
 #14644 (MCP stdio broken in alpha.3) answered with source-level triage `#discussioncomment-20045063`: the stdio
