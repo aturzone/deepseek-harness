@@ -18,6 +18,23 @@ rc.3-based and pending rebase; newest shipped fix `fix/hmr-module-graph-child-fi
 `/home/atur/Workspace/deepseek-harness` (see `migration/DEBIAN-WORKSPACE-2026-11-23.md`). All 19 branches were
 rebased onto `origin/master` = `dsh-v0.2.3-alpha.2` (`4b399c39a6`); tips are in the 2026-11-23 entry below.
 
+### 2026-12-01 (later) — runtime rc.5 verified; memory-guard false block fixed; Persian pack started
+
+Atur executed the staged runtime swap. Verified: `dsh --version` and the live package are **0.2.2-rc.5**;
+`dsh-web.service` restarted at 09:58 with no startup errors; `:3080` healthy (401 without token); rc.1 rollback
+directories and profile backups retained; all profile bundles load. `dsh plugin list` cannot run inside the agent
+sandbox (it writes a lock in `~/.dsh`, read-only there) — a sandbox limit, not a host fault.
+
+Today's 09:30 daily run ran (upstream frozen at alpha.3; answered Discussion #14644 on MCP stdio) but its memory guard
+wrongly reported MEMORY-BLOCKED: it read the `free` column (~0.3 GB) instead of **available** (~6.1 GB). The daily
+schedule text now says to use `free -m` **available** and stop only below 2 GB available or above 8 GB swap. This is
+the second guard-logic defect found from the crash, and it is now corrected.
+
+Started the accepted Persian language pack (`@aturzone/dsh-locale-fa`): a bundle + client plugin registering `fa`
+with fallback `en` and per-namespace dictionaries, safe on rc.5 (does not force RTL while the core direction feature
+is unmerged), with a scratch-runtime install test and a public GitHub release. Details land in the next entry when
+the pack is published.
+
 ## Active contributions
 
 | # | Item | Type | Status | Proof / link | Next action |
