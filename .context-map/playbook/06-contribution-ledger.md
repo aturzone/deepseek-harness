@@ -40,6 +40,17 @@ clean scratch-`DSH_HOME` install from GitHub, a Playwright pass (selector lists 
 `lang=fa`, dir unset), and auth fences (401/200). Install: `dsh plugin --profile web add github:aturzone/dsh-locale-fa`.
 Announced in Discussion #14657 and linked from #10144 (`#discussioncomment-20046483`).
 
+**Runtime bidi stopgap published.** `@aturzone/dsh-bidi` is public at https://github.com/aturzone/dsh-bidi
+(MIT, `v0.1.0`, topic `dsh-plugin`). On rc.5 it sets per-block `dir="auto"` for chat prose, `dir="auto"` on user
+bubbles, and `dir="ltr"` + `unicode-bidi: isolate` on `pre`/`code`, via a `MutationObserver` on
+`[data-chat-flow-kind]` roots; the document, settings and dialogs stay untouched and elements that already carry a
+direction are skipped (it steps aside for the core branch). Evidence: Persian paragraph `ltr→rtl`, code `ltr`,
+mixed line `rtl`, 0 attributes outside chat, streaming handled, idempotent enable/disable, no console errors, tested
+with a local OpenAI-compatible mock provider on a scratch `DSH_HOME`. Install:
+`dsh plugin --profile web add github:aturzone/dsh-bidi`. Announced in Discussion #14665 and linked from #10144
+(`#discussioncomment-20047005`). Limits: DOM stopgap tied to rc.5 chat `data-*` selectors; user bubble gets one
+direction; durable fix remains the unmerged core branch.
+
 ## Active contributions
 
 | # | Item | Type | Status | Proof / link | Next action |
