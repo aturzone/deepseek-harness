@@ -30,10 +30,15 @@ wrongly reported MEMORY-BLOCKED: it read the `free` column (~0.3 GB) instead of 
 schedule text now says to use `free -m` **available** and stop only below 2 GB available or above 8 GB swap. This is
 the second guard-logic defect found from the crash, and it is now corrected.
 
-Started the accepted Persian language pack (`@aturzone/dsh-locale-fa`): a bundle + client plugin registering `fa`
-with fallback `en` and per-namespace dictionaries, safe on rc.5 (does not force RTL while the core direction feature
-is unmerged), with a scratch-runtime install test and a public GitHub release. Details land in the next entry when
-the pack is published.
+**Persian language pack published.** `@aturzone/dsh-locale-fa` is public at https://github.com/aturzone/dsh-locale-fa
+(MIT, release `v0.1.0`, topic `dsh-plugin`): a bundle + client plugin registering `fa` (fallback `en`, direction
+`rtl` for forward compatibility) with **788 Persian strings** across `conversation` (392), `chat` (207), `settings`
+(65), `common` (41), `commands` (28), `model` (23), `settings.shell` (14), `sidebar` (10), `approval` (7) and
+`settings.locale` (1); untranslated namespaces fall back to English. It deliberately does **not** force `<html dir>`
+on rc.5, whose CSS is LTR-only; when the core direction feature lands the same pack flips the shell. Verified by a
+clean scratch-`DSH_HOME` install from GitHub, a Playwright pass (selector lists فارسی, Persian renders in 14 checks,
+`lang=fa`, dir unset), and auth fences (401/200). Install: `dsh plugin --profile web add github:aturzone/dsh-locale-fa`.
+Announced in Discussion #14657 and linked from #10144 (`#discussioncomment-20046483`).
 
 ## Active contributions
 
