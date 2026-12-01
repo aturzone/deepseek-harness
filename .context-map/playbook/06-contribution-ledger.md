@@ -55,11 +55,12 @@ rebased onto `origin/master` = `dsh-v0.2.3-alpha.2` (`4b399c39a6`); tips are in 
 | 34 | Lone surrogate from a split emoji bricks the session (Discussions #14406/#14391) | report (re-confirmation) | **published**, same carrier as item 16 | comments: `#discussioncomment-19943511`, `#discussioncomment-19943512` · branch `fix/tool-result-well-formed` @ `cb1a270940` sanitizes at all three `tool/result` writers; `run_code` output flows through the tool batch writer | Workaround until a release carries it: `slice(...).toWellFormed()` in `run_code`; repairing a poisoned session log is unsupported |
 | 35 | UTF-8 BOM in the profile `package.json` crashes startup (Discussion #14459) | report + patch | **published**, awaiting reply | comment: `#discussioncomment-19970452` · branch `fix/profile-manifest-utf8-bom` @ `2f115e4b59` · regression fails pre-fix with the reported `Unexpected token '\uFEFF'`; app-boot 5,688/5,688, `tsc -b` 0, oxlint 0, `profile.ts` 100% coverage | Strips one leading BOM before `JSON.parse`; other malformed manifest content still fails loud. Workaround on rc.5: re-save the manifest as UTF-8 without BOM |
 | 36 | A compaction summary survives a refused checkpoint replacement and poisons the log (Discussion #14472) | report + patch | **published**, awaiting reply | comments: `#discussioncomment-19993426`, pruner follow-up `#discussioncomment-20018680` · branch `fix/compaction-span-atomic-commit` @ `147f3350ec` (2 commits) · regressions refuse the checkpoint/pruner replacement and assert no orphan summary or price row; compaction-basic 182/182, pruner 13/13, both `tsc -b` 0, oxlint 0, `index.ts` 100% coverage | Summary+checkpoint and pruner price row both commit in one `Session.append([...])` batch; Defect A narrowed to "which seq sits at position 0" and needs the reporter's two surface values; fix likely belongs to the reseed/live-surface builder if they differ |
+| 37 | MCP stdio connection broken in alpha.3 (Discussion #14644) | triage | **answered**, awaiting composition/logs | comment: `#discussioncomment-20045063` · stdio transport files identical across `4b399c39a6..841f76d3c5`; candidates are the alpha.3 row-schema `enabled` refusal (`packages/mcp/mcp-manager/src/server-row.ts:49`) and the breaking `tool-executor-*` → `tool-registry-*` rename (guide `docs/upgrade-guide/v0.2.3-alpha.2/tool-registry-roots`) | Asked for profile deps/lockfile, the MCP row, and startup logs (`enabled expected nullable`, `TOOL_REGISTRY_UNAVAILABLE`, `setExecutor is not a function`); no fix claimed |
 | 32 | `team_task_list` rejects an empty-string `owner` combined with `unowned` (Discussion #14280) | report + patch | **published**, awaiting reply | comment: `#discussioncomment-19880649` · branch `fix/team-task-list-empty-owner` @ `e05381cc0a` · regression fails pre-fix with the reported `owner and unowned filters cannot be combined`; owning file 46/46, `tsc -b` 0, oxlint 0, changed file 100% coverage | Trim before the mutual-exclusion guard and treat empty/whitespace as no filter (also for name resolution); a real owner name + `unowned` still rejects INVALID_ARGS |
 
 ## Baseline facts
 
-- Upstream accepted/merged: **0** (re-verified 2026-11-30; no merged PR has ever existed).
+- Upstream accepted/merged: **0** (re-verified 2026-12-01; no merged PR has ever existed).
 - Upstream business: external PRs closed (`CONTRIBUTING.md:9`); Issues disabled; Discussions only.
 - Community expert engagement: PerryLink (not DeepSeek-affiliated) confirmed the settings bug on `fcc0ad46` and proposed a refinement we implemented.
 - Patches are on the fork `aturzone/deepseek-harness`; upstream `origin` remains canonical.
@@ -524,6 +525,42 @@ rebased onto `origin/master` = `dsh-v0.2.3-alpha.2` (`4b399c39a6`); tips are in 
   jobs on this host; host stays on rc.3. Handoff recorded in brain (`journal`, `memory`); daily check is not
   recreated until the migration is done. Post-migration order: re-clone/restore checkout → rebase the 18 branches
   onto rc.4 → upgrade runtime + profile plugins to rc.4 → recreate the daily check.
+
+### 2026-12-01 — daily check: alpha.3 steady; memory guard blocked heavy work; MCP alpha.3 regression triaged
+
+**Sync:** `git fetch origin upstream` — `upstream/master` = `origin/master` = `master` = `841f76d3c5`
+(`dsh-v0.2.3-alpha.3`), 0 ahead / 0 behind; npm `alpha` = 0.2.3-alpha.3, `latest`/`next` = 0.2.2-rc.5.
+
+**Memory guard:** host free RAM was 262–349 MB with ≈6.1 GB available and 3.7 GB swap; `/proc/pressure/memory`
+`avg10=0`. The mandatory guard stops heavy work below 2 GB free, so no `pnpm`/`vitest`/`tsc` ran today; all work was
+source-level and record-keeping.
+
+**Branch queue:** the published queue is unchanged — **26 active branches current on alpha.3, 0 drift**, fork tips
+match, retire-candidate retained. The audit excluded the concurrent autopilot session's in-flight RTL branches, all
+local WIP and untouched by this session: `feat/locale-writing-direction` (local `656cd0a35e`; published
+`82df092947`), `feat/bidi-content` (`82df092947`), `feat/rtl-breadth-a` (`8a7079eae9`), `fold/rtl-breadth-b`
+(`c0de5a16d1`), `fold/rtl-defects` (`1accbe980c`), `fold/rtl-slice4` (`309eb88c9f`).
+
+**Public channel:** no new DSH replies — #14472's last comment is ours, #14498/#14499 still have none. New report
+#14644 (MCP stdio broken in alpha.3) answered with source-level triage `#discussioncomment-20045063`: the stdio
+transport files are identical across `4b399c39a6..841f76d3c5` and `packages/subprocess` has no commits in that range,
+so the two plausible causes are (1) the alpha.3 row-schema `enabled` refusal
+(`packages/mcp/mcp-manager/src/server-row.ts:49`) — rows now fail at Loader resolution with
+`$.enabled expected nullable but got false` while `servers` dictionary entries still accept `enabled` — and (2)
+mixed tool-registry package versions after the breaking `tool-executor-*` → `tool-registry-*` rename (guide
+`docs/upgrade-guide/v0.2.3-alpha.2/tool-registry-roots`). Asked for the profile deps/lockfile, the MCP row, and the
+startup logs. No fix claimed.
+
+**Status changes:** new row 37 (#14644) = **answered**, awaiting artifacts. merged upstream = 0.
+
+**Checks run:** none heavy (guard); source greps and the alpha.2→alpha.3 diff inspection only; light queue audit.
+
+**Blocked by:** mandatory memory guard (free RAM < 2 GB); maintainer attention; #14472 Defect A still needs the two
+surface values.
+
+**Next:** when free RAM recovers, run the deferred heavy checks (the two atomic-commit branches were verified
+yesterday and need no rerun) and pick a fixable fresh report; staged rc.5 swap still needs a supervised host-shell
+window.
 
 ### 2026-11-30 — daily check: alpha.3 steady, pruner atomic commit, Defect A narrowed
 
