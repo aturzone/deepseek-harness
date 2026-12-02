@@ -18,6 +18,42 @@ rc.3-based and pending rebase; newest shipped fix `fix/hmr-module-graph-child-fi
 `/home/atur/Workspace/deepseek-harness` (see `migration/DEBIAN-WORKSPACE-2026-11-23.md`). All 19 branches were
 rebased onto `origin/master` = `dsh-v0.2.3-alpha.2` (`4b399c39a6`); tips are in the 2026-11-23 entry below.
 
+### 2026-12-02 — daily check: MEMORY-BLOCKED; rc.5 runtime confirmed; search-failure regression confirmed
+
+**Memory guard:** `free -m` **available** was 1,323 MB (< 2 GB) with 1.4 GB swap used, so this run is
+**MEMORY-BLOCKED**: no `pnpm`/`vitest`/`tsc`/build ran. (The guard now reads the available column, after the
+2026-12-01 false block was fixed.)
+
+**Sync:** `upstream/master` = `origin/master` = `master` = `841f76d3c5` (0 ahead / 0 behind). `dsh --version` =
+**0.2.2-rc.5** — the staged runtime swap executed on 2026-12-01 09:58 (see the 2026-12-01 (later) entry), so the
+runbook is no longer pending.
+
+**Branch queue:** **31 published branches current on alpha.3**, with a single drift: the concurrent session's
+in-flight `feat/locale-writing-direction` (local `656cd0a35e` vs published `82df092947`), plus 7 local-only WIP
+branches (`fold/rtl-*`, `feat/rtl-breadth-a`, …). All were left untouched. The published RTL fixes
+`fix/rtl-rendered-defects` @ `9ad4cd203e` and `fix/rtl-transforms-slice4` @ `11cb29e0db` are current; the
+retire-candidate is retained.
+
+**Public channel:** #14644's community follow-up (ikooq) independently separates transport/discovery/registration and
+lands on the same candidates; no reply needed. #14639 (alpha.3 Cmd+K search silently drops content-search failures)
+was confirmed from source at `841f76d3c5` and answered `#discussioncomment-20077395`: the placeholder is
+`ui-workspace/src/client/locales.ts:47,:184`; `WorkspaceBrowser.tsx:1209` sets `status: 'error'` while only `:852`
+consumes `loading`, so failures are silent; `tree.ts:625-636` orders local matches first and truncates to the limit;
+the Host contract is intact (`session-controller/src/list.ts:203-209`). No patch: a UI change needs rendered
+verification and the guard blocks it. No maintainer replies anywhere; 10 unread notifications are mostly unrelated
+`[BE]` issues in another repository and were left for Atur.
+
+**Status changes:** new row 38 (#14639) = **answered**, no patch. merged upstream = 0.
+
+**Checks run:** none heavy (MEMORY-BLOCKED); source greps and line confirmation; light queue audit.
+
+**Open decision:** the Persian language pack `@aturzone/dsh-locale-fa` v0.1.0 is public and announced (#14657, linked
+from #10144), and the bidi stopgap `@aturzone/dsh-bidi` v0.1.0 too (#14665); the core `fa` dictionary and the RTL
+direction contribution remain the open decision (no maintainer reply; row 20, alpha.3 core branch published).
+
+**Next:** when available RAM clears, run the deferred heavy checks and pick a fixable report (for example the #14639
+client fix); rc.5 is live, so the runtime is no longer a blocker.
+
 ### 2026-12-01 (later) — runtime rc.5 verified; memory-guard false block fixed; Persian pack started
 
 Atur executed the staged runtime swap. Verified: `dsh --version` and the live package are **0.2.2-rc.5**;
@@ -89,11 +125,12 @@ direction; durable fix remains the unmerged core branch.
 | 35 | UTF-8 BOM in the profile `package.json` crashes startup (Discussion #14459) | report + patch | **published**, awaiting reply | comment: `#discussioncomment-19970452` · branch `fix/profile-manifest-utf8-bom` @ `2f115e4b59` · regression fails pre-fix with the reported `Unexpected token '\uFEFF'`; app-boot 5,688/5,688, `tsc -b` 0, oxlint 0, `profile.ts` 100% coverage | Strips one leading BOM before `JSON.parse`; other malformed manifest content still fails loud. Workaround on rc.5: re-save the manifest as UTF-8 without BOM |
 | 36 | A compaction summary survives a refused checkpoint replacement and poisons the log (Discussion #14472) | report + patch | **published**, awaiting reply | comments: `#discussioncomment-19993426`, pruner follow-up `#discussioncomment-20018680` · branch `fix/compaction-span-atomic-commit` @ `147f3350ec` (2 commits) · regressions refuse the checkpoint/pruner replacement and assert no orphan summary or price row; compaction-basic 182/182, pruner 13/13, both `tsc -b` 0, oxlint 0, `index.ts` 100% coverage | Summary+checkpoint and pruner price row both commit in one `Session.append([...])` batch; Defect A narrowed to "which seq sits at position 0" and needs the reporter's two surface values; fix likely belongs to the reseed/live-surface builder if they differ |
 | 37 | MCP stdio connection broken in alpha.3 (Discussion #14644) | triage | **answered**, awaiting composition/logs | comment: `#discussioncomment-20045063` · stdio transport files identical across `4b399c39a6..841f76d3c5`; candidates are the alpha.3 row-schema `enabled` refusal (`packages/mcp/mcp-manager/src/server-row.ts:49`) and the breaking `tool-executor-*` → `tool-registry-*` rename (guide `docs/upgrade-guide/v0.2.3-alpha.2/tool-registry-roots`) | Asked for profile deps/lockfile, the MCP row, and startup logs (`enabled expected nullable`, `TOOL_REGISTRY_UNAVAILABLE`, `setExecutor is not a function`); no fix claimed |
+| 38 | Cmd+K sidebar search silently drops content-search failures (Discussion #14639) | triage | **answered**, no patch (memory-blocked) | comment: `#discussioncomment-20077395` · verified at `841f76d3c5`: placeholder `ui-workspace/src/client/locales.ts:47,:184`; dead error state `WorkspaceBrowser.tsx:1209` set vs only `:852` consuming `loading`; local-first ordering + truncation `tree.ts:625-636`; host contract intact `session-controller/src/list.ts:203-209` | Fix shape: restore an error notice in every locale dictionary, restore the accurate placeholder, rank content hits or surface the refine hint; needs rendered verification, blocked by the 2026-12-02 memory guard |
 | 32 | `team_task_list` rejects an empty-string `owner` combined with `unowned` (Discussion #14280) | report + patch | **published**, awaiting reply | comment: `#discussioncomment-19880649` · branch `fix/team-task-list-empty-owner` @ `e05381cc0a` · regression fails pre-fix with the reported `owner and unowned filters cannot be combined`; owning file 46/46, `tsc -b` 0, oxlint 0, changed file 100% coverage | Trim before the mutual-exclusion guard and treat empty/whitespace as no filter (also for name resolution); a real owner name + `unowned` still rejects INVALID_ARGS |
 
 ## Baseline facts
 
-- Upstream accepted/merged: **0** (re-verified 2026-12-01; no merged PR has ever existed).
+- Upstream accepted/merged: **0** (re-verified 2026-12-02; no merged PR has ever existed).
 - Upstream business: external PRs closed (`CONTRIBUTING.md:9`); Issues disabled; Discussions only.
 - Community expert engagement: PerryLink (not DeepSeek-affiliated) confirmed the settings bug on `fcc0ad46` and proposed a refinement we implemented.
 - Patches are on the fork `aturzone/deepseek-harness`; upstream `origin` remains canonical.
