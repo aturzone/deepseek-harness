@@ -18,6 +18,47 @@ rc.3-based and pending rebase; newest shipped fix `fix/hmr-module-graph-child-fi
 `/home/atur/Workspace/deepseek-harness` (see `migration/DEBIAN-WORKSPACE-2026-11-23.md`). All 19 branches were
 rebased onto `origin/master` = `dsh-v0.2.3-alpha.2` (`4b399c39a6`); tips are in the 2026-11-23 entry below.
 
+### 2026-12-03 — daily check: partial ripgrep results fixed; memory guard clear
+
+**Memory guard:** `free -m` **available** was 8.2 GB and swap 5.7 GB, so heavy work was allowed; every heavy command
+ran alone under `flock .tools/heavy.lock` with the 3 GB heap cap.
+
+**Sync:** `upstream/master` = `origin/master` = `master` = `841f76d3c5` (0 ahead / 0 behind); `dsh --version` =
+0.2.2-rc.5.
+
+**New report fixed (#14763):** `grep`/`glob` treated ripgrep exit 2 — an unreadable traversed path — as a
+whole-search failure and discarded valid results. `runRipgrep` now carries the exit-2 diagnostic into the run; each
+tool parses what ripgrep produced, appends `Warning: some paths could not be read: <stderr excerpt>`, and still
+fails when no usable result survived (missing target → `SEARCH_FAILED`, rejected pattern → `SEARCH_INVALID_PATTERN`).
+Branch `fix/fs-search-partial-results` @ `dfd3bc2751`, reported `#discussioncomment-20100660`. Evidence: new grep and
+glob partial-run tests plus the no-output failure case; package 186/186; every `src` file 100%
+statements/branches/functions/lines; `tsc -b packages/fs/tool-fs-search` 0; oxlint 0; the real-`rg` integration
+suite (including the missing-target classification) stays green.
+
+**#14391 follow-up answered:** skoenng's 144-log scan (6 sessions / 4.2%, all from model-written `slice()` over tool
+text in `run_code`) confirms the carrier; acknowledged `#discussioncomment-20100668` and noted that
+`fix/tool-result-well-formed` @ `9f9c6325fc` covers new `tool/result` records while repairing already-poisoned logs
+is still a separate log-side fix.
+
+**Branch queue:** **32 published branches on alpha.3** after today's branch (31 + this one); the concurrent
+session's RTL WIP is untouched (`feat/locale-writing-direction` local `656cd0a35e` vs published `82df092947`, plus
+the local `fold/rtl-*` branches). The retire-candidate is retained.
+
+**Public channel:** #14644's community follow-up (ikooq) independently splits transport/discovery/registration and
+matches the earlier triage; no reply needed. No maintainer replies anywhere. Notifications: 11 unread, almost all
+unrelated `[BE]` issues in another repository; the DSH surrogate thread was answered and marked read.
+
+**Status changes:** new row 39 (#14763) = **published**, branch offered. merged upstream = 0.
+
+**Checks run:** `pnpm exec vitest run packages/fs/tool-fs-search/tests/` 186/186 with scoped `src/**` coverage 100%;
+`pnpm exec tsc -b packages/fs/tool-fs-search` 0; oxlint 0 on the four changed files; branch pushed to the fork.
+
+**Open decision:** the Persian language pack v0.1.0 and bidi stopgap v0.1.0 are public and announced; the core `fa`
+dictionary + RTL direction contribution decision remains open (no maintainer reply).
+
+**Next:** keep the 32 branches current; the staged rc.5 swap is done (runtime is rc.5); pick the next fixable report
+from the fresh queue.
+
 ### 2026-12-02 — daily check: MEMORY-BLOCKED; rc.5 runtime confirmed; search-failure regression confirmed
 
 **Memory guard:** `free -m` **available** was 1,323 MB (< 2 GB) with 1.4 GB swap used, so this run is
@@ -126,11 +167,12 @@ direction; durable fix remains the unmerged core branch.
 | 36 | A compaction summary survives a refused checkpoint replacement and poisons the log (Discussion #14472) | report + patch | **published**, awaiting reply | comments: `#discussioncomment-19993426`, pruner follow-up `#discussioncomment-20018680` · branch `fix/compaction-span-atomic-commit` @ `147f3350ec` (2 commits) · regressions refuse the checkpoint/pruner replacement and assert no orphan summary or price row; compaction-basic 182/182, pruner 13/13, both `tsc -b` 0, oxlint 0, `index.ts` 100% coverage | Summary+checkpoint and pruner price row both commit in one `Session.append([...])` batch; Defect A narrowed to "which seq sits at position 0" and needs the reporter's two surface values; fix likely belongs to the reseed/live-surface builder if they differ |
 | 37 | MCP stdio connection broken in alpha.3 (Discussion #14644) | triage | **answered**, awaiting composition/logs | comment: `#discussioncomment-20045063` · stdio transport files identical across `4b399c39a6..841f76d3c5`; candidates are the alpha.3 row-schema `enabled` refusal (`packages/mcp/mcp-manager/src/server-row.ts:49`) and the breaking `tool-executor-*` → `tool-registry-*` rename (guide `docs/upgrade-guide/v0.2.3-alpha.2/tool-registry-roots`) | Asked for profile deps/lockfile, the MCP row, and startup logs (`enabled expected nullable`, `TOOL_REGISTRY_UNAVAILABLE`, `setExecutor is not a function`); no fix claimed |
 | 38 | Cmd+K sidebar search silently drops content-search failures (Discussion #14639) | triage | **answered**, no patch (memory-blocked) | comment: `#discussioncomment-20077395` · verified at `841f76d3c5`: placeholder `ui-workspace/src/client/locales.ts:47,:184`; dead error state `WorkspaceBrowser.tsx:1209` set vs only `:852` consuming `loading`; local-first ordering + truncation `tree.ts:625-636`; host contract intact `session-controller/src/list.ts:203-209` | Fix shape: restore an error notice in every locale dictionary, restore the accurate placeholder, rank content hits or surface the refine hint; needs rendered verification, blocked by the 2026-12-02 memory guard |
+| 39 | grep/glob discard all results when one traversed path is unreadable (Discussion #14763) | report + patch | **published**, awaiting reply | comment: `#discussioncomment-20100660` · branch `fix/fs-search-partial-results` @ `dfd3bc2751` · exit 2 keeps readable-path results and adds `Warning: some paths could not be read: …`; no usable result still fails (missing target / rejected pattern); package 186/186, src 100% coverage, `tsc -b` 0, oxlint 0 | `runRipgrep` carries the exit-2 diagnostic; `partialRunWarning()` decides warning vs classified failure per tool; warning is ripgrep's bounded stderr excerpt, not an exhaustive path list |
 | 32 | `team_task_list` rejects an empty-string `owner` combined with `unowned` (Discussion #14280) | report + patch | **published**, awaiting reply | comment: `#discussioncomment-19880649` · branch `fix/team-task-list-empty-owner` @ `e05381cc0a` · regression fails pre-fix with the reported `owner and unowned filters cannot be combined`; owning file 46/46, `tsc -b` 0, oxlint 0, changed file 100% coverage | Trim before the mutual-exclusion guard and treat empty/whitespace as no filter (also for name resolution); a real owner name + `unowned` still rejects INVALID_ARGS |
 
 ## Baseline facts
 
-- Upstream accepted/merged: **0** (re-verified 2026-12-02; no merged PR has ever existed).
+- Upstream accepted/merged: **0** (re-verified 2026-12-03; no merged PR has ever existed).
 - Upstream business: external PRs closed (`CONTRIBUTING.md:9`); Issues disabled; Discussions only.
 - Community expert engagement: PerryLink (not DeepSeek-affiliated) confirmed the settings bug on `fcc0ad46` and proposed a refinement we implemented.
 - Patches are on the fork `aturzone/deepseek-harness`; upstream `origin` remains canonical.
