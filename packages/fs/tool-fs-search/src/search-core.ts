@@ -105,6 +105,8 @@ export interface RipgrepRun {
   noMatches: boolean
   /** The resolved working directory the command ran in (the display-relativization base). */
   workdir: string
+  /** Set when ripgrep exited 2: some traversed path could not be read, but readable paths may have produced output. */
+  partialFailure?: { stderr: string; lossy: boolean }
 }
 
 /**
@@ -251,11 +253,42 @@ export async function runRipgrep(
   if (outcome.signal !== null || outcome.exitCode === null) {
     throw new SearchError(`${toolName} search command was killed by signal ${outcome.signal ?? '(unknown)'}`, 'SEARCH_FAILED')
   }
-  if (outcome.exitCode !== 0 && outcome.exitCode !== 1) {
+  if (outcome.exitCode !== 0 && outcome.exitCode !== 1 && outcome.exitCode !== 2) {
     throw classifyRunFailure(toolName, outcome.exitCode, stderr.text, stderr.lossy)
   }
   const text = completeStdout(toolName, stdout, rawOutputMaxBytes)
-  return { stdout: text, noMatches: outcome.exitCode === 1, workdir }
+  return {
+    stdout: text,
+    noMatches: outcome.exitCode === 1,
+    workdir,
+    // Exit 2 means ripgrep could not read some traversed path; whether usable output survived
+    // is a per-tool question the consumer answers from the parsed results.
+    ...outcome.exitCode === 2 ? { partialFailure: { stderr: stderr.text, lossy: stderr.lossy } } : {},
+  }
+}
+
+/**
+ * Resolve one exit-2 run into its result warning, or fail it when no usable result survived.
+ * @param toolName - the tool's name for diagnostics.
+ * @param run - the completed acquisition.
+ * @param resultCount - usable parsed results from the readable paths.
+ * @returns the warning to surface, or undefined when every path was readable.
+ * @throws {SearchError} when ripgrep reported an unreadable path and produced no usable result.
+ */
+export function partialRunWarning(toolName: string, run: RipgrepRun, resultCount: number): string | undefined {
+  if (run.partialFailure === undefined) return undefined
+  if (resultCount === 0) throw classifyRunFailure(toolName, 2, run.partialFailure.stderr, run.partialFailure.lossy)
+  return `some paths could not be read: ${stderrExcerpt(run.partialFailure.stderr, run.partialFailure.lossy)}`
+}
+
+/**
+ * Append one search warning to the model-facing result text.
+ * @param text - the formatted result text.
+ * @param warning - the warning line, or undefined when the search was complete.
+ * @returns the text with the warning as its final paragraph.
+ */
+export function withSearchWarning(text: string, warning: string | undefined): string {
+  return warning === undefined ? text : `${text}\n\nWarning: ${warning}`
 }
 
 /**

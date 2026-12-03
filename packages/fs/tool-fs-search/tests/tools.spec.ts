@@ -643,6 +643,44 @@ describe('exit semantics and failure classification', () => {
   })
 })
 
+describe('partial ripgrep results', () => {
+  it('keeps grep matches when ripgrep reports an unreadable path', async () => {
+    const { ctx, subprocess } = await setup()
+    subprocess.handler = () => runResult(matchLine('src/a.ts', 3, 'BUG4_MARKER'), {
+      exitCode: 2,
+      stderr: { text: 'rg: badlink: Permission denied (os error 5)' },
+    })
+    const result = await call(ctx, 'grep', { pattern: 'BUG4_MARKER' })
+    expect(result.isError).toBe(false)
+    expect(text(result)).toContain('BUG4_MARKER')
+    expect(text(result)).toContain('some paths could not be read')
+    expect(text(result)).toContain('Permission denied')
+  })
+
+  it('keeps glob paths when ripgrep reports an unreadable path', async () => {
+    const { ctx, subprocess } = await setup()
+    subprocess.handler = () => runResult('src/a.ts\n', {
+      exitCode: 2,
+      stderr: { text: 'rg: badlink: Permission denied (os error 5)' },
+    })
+    const result = await call(ctx, 'glob', { pattern: '*.ts' })
+    expect(result.isError).toBe(false)
+    expect(text(result)).toContain('src/a.ts')
+    expect(text(result)).toContain('some paths could not be read')
+  })
+
+  it('still fails when ripgrep produced no output', async () => {
+    const { ctx, subprocess } = await setup()
+    subprocess.handler = () => runResult('', {
+      exitCode: 2,
+      stderr: { text: 'rg: missing: No such file or directory' },
+    })
+    const result = await call(ctx, 'grep', { pattern: 'x' })
+    expect(result.isError).toBe(true)
+    expect(result.error).toMatchObject({ info: { code: 'SEARCH_FAILED' } })
+  })
+})
+
 describe('raw output acquisition', () => {
   it('fails with SEARCH_RAW_OUTPUT_OVERFLOW when truncated stdout has a raw spill path', async () => {
     const { ctx, subprocess } = await setup({ config: { rawOutputMaxBytes: 16 } })
