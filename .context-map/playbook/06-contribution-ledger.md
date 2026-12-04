@@ -18,6 +18,52 @@ rc.3-based and pending rebase; newest shipped fix `fix/hmr-module-graph-child-fi
 `/home/atur/Workspace/deepseek-harness` (see `migration/DEBIAN-WORKSPACE-2026-11-23.md`). All 19 branches were
 rebased onto `origin/master` = `dsh-v0.2.3-alpha.2` (`4b399c39a6`); tips are in the 2026-11-23 entry below.
 
+### 2026-12-04 — daily check: JavaScript content-type fix; inbox-stranding and PTC skill reports triaged
+
+**Memory guard:** `free -m` **available** was 8.0 GB and swap 1.7 GB, so heavy work was allowed and ran serially under
+`flock .tools/heavy.lock` with the 3 GB heap cap.
+
+**Sync:** `upstream/master` = `origin/master` = `master` = `841f76d3c5` (0 ahead / 0 behind); `dsh --version` =
+0.2.2-rc.5.
+
+**New report fixed (#14764):** `classifyContentType` refused the JavaScript media types, so `web_fetch` failed on a
+plain `.js` URL even though the body is decodable UTF-8 text. Branch `fix/web-fetch-js-content-type` @ `8db4ea5439`
+classifies `application/javascript`, `application/x-javascript`, and `application/ecmascript` as `text`; the body is
+returned to the model as text and never executed, and binary/unknown types stay unsupported. Reported
+`#discussioncomment-20128728`. Evidence: the content-type regression covers all three media types; package 109/109;
+`policy.ts` at 100% statements/branches/functions/lines; `tsc -b packages/web/web-fetch-http` 0; oxlint 0.
+
+**Source-only triage (no patch):**
+- **#14877** (a next-turn message queued during a failing turn is stranded): mechanism confirmed — `send()` during a
+  live turn does not latch `wakeRequested`, `turn()` throws past its `hasPending` loop, and `kick()` only wakes when
+  the latch is set. A blanket wake is wrong: `returnClaims()` prepends the failed prompt, so waking would retry a
+  persistent failure in a loop (the existing "returns a prompt on every failure" test pins that). The proper fix
+  needs a design choice — an attempted-claim marker or separate next-turn wake semantics.
+- **#14781** (PTC preset duplicates `skill-filesystem`/`tool-skill`): the duplication is real
+  (`packages/bundle/web-app/presets/ptc.patch.yml` vs `packages/bundle/base/cordis.patch.yml`), but alpha.3's catalog
+  emitter no longer gates on `tools.get(...) === skillTool` and publishes by registration scope, so the reported
+  "never injected" symptom needs re-checking on alpha.3 (duplicate emitters may instead produce two catalogs).
+  Removing the duplicate rows is the likely fix; it needs a PTC composition test.
+- **#14866** (SSE keepalives): part 1 (comment keepalives not rearming the watchdog) is exactly
+  `fix/pi-ai-sse-keepalive-idle`; part 2 (event-only frames parsed as empty JSON) is being fixed by joei4cm on
+  `fix/sse-keepalive-frames` — no duplicate work from here.
+
+**Branch queue:** **33 published branches on alpha.3** after today's branch; the concurrent session's RTL WIP is
+untouched; the retire-candidate is retained.
+
+**Public channel:** no maintainer replies anywhere; 10 unread notifications are unrelated `[BE]` issues in another
+repository and were left for Atur.
+
+**Status changes:** new row 40 (#14764) = **published**.
+
+**Checks run:** `pnpm exec vitest run packages/web/web-fetch-http/tests/` 109/109 with scoped `policy.ts` coverage
+100%; `pnpm exec tsc -b packages/web/web-fetch-http` 0; oxlint 0 on both changed files; branch pushed to the fork.
+
+**Open decision:** Persian pack and bidi stopgap are public/announced; the core `fa` dictionary + RTL direction
+decision remains open (no maintainer reply).
+
+**Next:** keep the 33 branches current; the remaining fresh reports are design-level or need reporter artifacts.
+
 ### 2026-12-03 — daily check: partial ripgrep results fixed; memory guard clear
 
 **Memory guard:** `free -m` **available** was 8.2 GB and swap 5.7 GB, so heavy work was allowed; every heavy command
@@ -168,11 +214,12 @@ direction; durable fix remains the unmerged core branch.
 | 37 | MCP stdio connection broken in alpha.3 (Discussion #14644) | triage | **answered**, awaiting composition/logs | comment: `#discussioncomment-20045063` · stdio transport files identical across `4b399c39a6..841f76d3c5`; candidates are the alpha.3 row-schema `enabled` refusal (`packages/mcp/mcp-manager/src/server-row.ts:49`) and the breaking `tool-executor-*` → `tool-registry-*` rename (guide `docs/upgrade-guide/v0.2.3-alpha.2/tool-registry-roots`) | Asked for profile deps/lockfile, the MCP row, and startup logs (`enabled expected nullable`, `TOOL_REGISTRY_UNAVAILABLE`, `setExecutor is not a function`); no fix claimed |
 | 38 | Cmd+K sidebar search silently drops content-search failures (Discussion #14639) | triage | **answered**, no patch (memory-blocked) | comment: `#discussioncomment-20077395` · verified at `841f76d3c5`: placeholder `ui-workspace/src/client/locales.ts:47,:184`; dead error state `WorkspaceBrowser.tsx:1209` set vs only `:852` consuming `loading`; local-first ordering + truncation `tree.ts:625-636`; host contract intact `session-controller/src/list.ts:203-209` | Fix shape: restore an error notice in every locale dictionary, restore the accurate placeholder, rank content hits or surface the refine hint; needs rendered verification, blocked by the 2026-12-02 memory guard |
 | 39 | grep/glob discard all results when one traversed path is unreadable (Discussion #14763) | report + patch | **published**, awaiting reply | comment: `#discussioncomment-20100660` · branch `fix/fs-search-partial-results` @ `dfd3bc2751` · exit 2 keeps readable-path results and adds `Warning: some paths could not be read: …`; no usable result still fails (missing target / rejected pattern); package 186/186, src 100% coverage, `tsc -b` 0, oxlint 0 | `runRipgrep` carries the exit-2 diagnostic; `partialRunWarning()` decides warning vs classified failure per tool; warning is ripgrep's bounded stderr excerpt, not an exhaustive path list |
+| 40 | web_fetch rejects JavaScript source as an unsupported content type (Discussion #14764) | report + patch | **published**, awaiting reply | comment: `#discussioncomment-20128728` · branch `fix/web-fetch-js-content-type` @ `8db4ea5439` · `application/javascript`, `application/x-javascript`, `application/ecmascript` classified as text; package 109/109, `policy.ts` 100% coverage, `tsc -b` 0, oxlint 0 | Body is decoded and returned as text, never executed; binary types stay unsupported |
 | 32 | `team_task_list` rejects an empty-string `owner` combined with `unowned` (Discussion #14280) | report + patch | **published**, awaiting reply | comment: `#discussioncomment-19880649` · branch `fix/team-task-list-empty-owner` @ `e05381cc0a` · regression fails pre-fix with the reported `owner and unowned filters cannot be combined`; owning file 46/46, `tsc -b` 0, oxlint 0, changed file 100% coverage | Trim before the mutual-exclusion guard and treat empty/whitespace as no filter (also for name resolution); a real owner name + `unowned` still rejects INVALID_ARGS |
 
 ## Baseline facts
 
-- Upstream accepted/merged: **0** (re-verified 2026-12-03; no merged PR has ever existed).
+- Upstream accepted/merged: **0** (re-verified 2026-12-04; no merged PR has ever existed).
 - Upstream business: external PRs closed (`CONTRIBUTING.md:9`); Issues disabled; Discussions only.
 - Community expert engagement: PerryLink (not DeepSeek-affiliated) confirmed the settings bug on `fcc0ad46` and proposed a refinement we implemented.
 - Patches are on the fork `aturzone/deepseek-harness`; upstream `origin` remains canonical.
