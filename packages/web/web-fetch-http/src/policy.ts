@@ -69,17 +69,26 @@ export function isSameOrigin(a: URL, b: URL): boolean {
 /**
  * Classify a response `Content-Type` into a decodable body kind, or `undefined`
  * for an unsupported (e.g. binary) type. `text/html` and `application/xhtml+xml`
- * are `html`; other `text/*` plus a few structured text types are `text`.
+ * are `html`; other `text/*` plus structured text types (JSON/XML families and JavaScript source) are `text`.
  *
  * @param contentType - the raw `Content-Type` header, or `null` when the
  *   response carries none (unsupported).
  * @returns the decodable kind, or `undefined` for an unsupported type.
  */
+/** Structured text types that `text/*` does not cover: data formats and JavaScript source. */
+const STRUCTURED_TEXT_TYPES: ReadonlySet<string> = new Set([
+  'application/json',
+  'application/xml',
+  'application/javascript',
+  'application/x-javascript',
+  'application/ecmascript',
+])
+
 export function classifyContentType(contentType: string | null): FetchableKind | undefined {
   const mime = (contentType ?? '').replace(/;.*$/s, '').trim().toLowerCase()
   if (mime === 'text/html' || mime === 'application/xhtml+xml') return 'html'
   if (mime.startsWith('text/')) return 'text'
-  if (mime === 'application/json' || mime === 'application/xml' || mime.endsWith('+json') || mime.endsWith('+xml')) return 'text'
+  if (STRUCTURED_TEXT_TYPES.has(mime) || mime.endsWith('+json') || mime.endsWith('+xml')) return 'text'
   return undefined
 }
 

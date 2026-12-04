@@ -66,6 +66,10 @@ describe('policy helpers', () => {
     expect(classifyContentType('application/xhtml+xml')).toBe('html')
     expect(classifyContentType('text/plain')).toBe('text')
     expect(classifyContentType('application/json')).toBe('text')
+    // JavaScript bodies are decodable UTF-8 text; refusing them has no safety benefit.
+    expect(classifyContentType('application/javascript')).toBe('text')
+    expect(classifyContentType('application/x-javascript; charset=utf-8')).toBe('text')
+    expect(classifyContentType('application/ecmascript')).toBe('text')
     expect(classifyContentType('image/png')).toBeUndefined()
     expect(classifyContentType(null)).toBeUndefined()
   })
