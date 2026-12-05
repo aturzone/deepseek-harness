@@ -18,6 +18,45 @@ rc.3-based and pending rebase; newest shipped fix `fix/hmr-module-graph-child-fi
 `/home/atur/Workspace/deepseek-harness` (see `migration/DEBIAN-WORKSPACE-2026-11-23.md`). All 19 branches were
 rebased onto `origin/master` = `dsh-v0.2.3-alpha.2` (`4b399c39a6`); tips are in the 2026-11-23 entry below.
 
+### 2026-12-05 — daily check: no code shipped; atomic-write rename failure triaged
+
+**Memory guard:** `free -m` **available** was 7.4 GB and swap 3.1 GB, so heavy work was allowed, but the day produced
+no verified code change — every fresh report examined was design-level (below).
+
+**Sync:** `upstream/master` = `origin/master` = `master` = `841f76d3c5` (0 ahead / 0 behind); `dsh --version` =
+0.2.2-rc.5.
+
+**Triage (#14937, filed 2026-12-05):** on Windows hosts running a filesystem filter driver (Aliyun EDS), rename is
+blocked, so tmp→rename atomic writes fail and the host crash-loops (workspace and credentials both fail). Source:
+`packages/util/atomic-write/src/index.ts:20` retries only `EACCES`/`EBUSY`/`EPERM` (eight tries, 20–200 ms,
+`:27-42`); the reported `ENOENT` is a hard failure, and both consumers use the helper
+(`credentials-local/src/index.ts:717`). Answered `#discussioncomment-20155448`: a default direct-write fallback would
+trade a deterministic startup failure for possible partial-write corruption of exactly the files that block startup,
+so it needs maintainer direction — either an explicit opt-in fallback or a clearer blocked-rename diagnostic. No
+patch claimed.
+
+**Other fresh reports assessed as design-level or non-mechanical (no patch):** #14929 (`tools.restrict` own-scope
+opt-in; the contract says inherited-only), #14935 (failed HMR reload drops a plugin; a rollback exists in
+`boot/hmr/src/index.ts` but can itself fail — needs a reliability design), #14938 (client step summary hardcodes tool
+names — needs tool metadata), #14931 (worktree write containment — multi-root sandbox design #12131), plus #14877 and
+#14781 carried from 2026-12-04.
+
+**Branch queue:** **33 published branches current on alpha.3, 0 drift**; the only drift is the concurrent session's
+in-flight `feat/locale-writing-direction`; the retire-candidate is retained.
+
+**Public channel:** no maintainer replies anywhere; 10 unread notifications are unrelated `[BE]` issues in another
+repository and were left for Atur.
+
+**Status changes:** new row 41 (#14937) = **answered**, no patch. merged upstream = 0.
+
+**Checks run:** none heavy (no code change); source greps and line confirmation; light queue audit.
+
+**Open decision:** the Persian pack and bidi stopgap are public/announced; the core `fa` dictionary + RTL direction
+decision remains open (no maintainer reply).
+
+**Next:** keep the 33 branches current; the recent queue is dominated by design-level reports, so the next mechanical
+one gets a branch.
+
 ### 2026-12-04 — daily check: JavaScript content-type fix; inbox-stranding and PTC skill reports triaged
 
 **Memory guard:** `free -m` **available** was 8.0 GB and swap 1.7 GB, so heavy work was allowed and ran serially under
@@ -215,11 +254,12 @@ direction; durable fix remains the unmerged core branch.
 | 38 | Cmd+K sidebar search silently drops content-search failures (Discussion #14639) | triage | **answered**, no patch (memory-blocked) | comment: `#discussioncomment-20077395` · verified at `841f76d3c5`: placeholder `ui-workspace/src/client/locales.ts:47,:184`; dead error state `WorkspaceBrowser.tsx:1209` set vs only `:852` consuming `loading`; local-first ordering + truncation `tree.ts:625-636`; host contract intact `session-controller/src/list.ts:203-209` | Fix shape: restore an error notice in every locale dictionary, restore the accurate placeholder, rank content hits or surface the refine hint; needs rendered verification, blocked by the 2026-12-02 memory guard |
 | 39 | grep/glob discard all results when one traversed path is unreadable (Discussion #14763) | report + patch | **published**, awaiting reply | comment: `#discussioncomment-20100660` · branch `fix/fs-search-partial-results` @ `dfd3bc2751` · exit 2 keeps readable-path results and adds `Warning: some paths could not be read: …`; no usable result still fails (missing target / rejected pattern); package 186/186, src 100% coverage, `tsc -b` 0, oxlint 0 | `runRipgrep` carries the exit-2 diagnostic; `partialRunWarning()` decides warning vs classified failure per tool; warning is ripgrep's bounded stderr excerpt, not an exhaustive path list |
 | 40 | web_fetch rejects JavaScript source as an unsupported content type (Discussion #14764) | report + patch | **published**, awaiting reply | comment: `#discussioncomment-20128728` · branch `fix/web-fetch-js-content-type` @ `8db4ea5439` · `application/javascript`, `application/x-javascript`, `application/ecmascript` classified as text; package 109/109, `policy.ts` 100% coverage, `tsc -b` 0, oxlint 0 | Body is decoded and returned as text, never executed; binary types stay unsupported |
+| 41 | Atomic writes crash-loop on Windows hosts whose filter driver blocks rename (Discussion #14937) | analysis | **answered**, design decision needed | comment: `#discussioncomment-20155448` · `util/atomic-write/src/index.ts:20` retries only EACCES/EBUSY/EPERM (`:27-42`); the reported ENOENT is a hard failure; credentials and workspace share the helper | A default direct-write fallback trades a deterministic startup failure for possible corruption of the startup-blocking files; maintainer choice: explicit opt-in fallback vs a blocked-rename diagnostic |
 | 32 | `team_task_list` rejects an empty-string `owner` combined with `unowned` (Discussion #14280) | report + patch | **published**, awaiting reply | comment: `#discussioncomment-19880649` · branch `fix/team-task-list-empty-owner` @ `e05381cc0a` · regression fails pre-fix with the reported `owner and unowned filters cannot be combined`; owning file 46/46, `tsc -b` 0, oxlint 0, changed file 100% coverage | Trim before the mutual-exclusion guard and treat empty/whitespace as no filter (also for name resolution); a real owner name + `unowned` still rejects INVALID_ARGS |
 
 ## Baseline facts
 
-- Upstream accepted/merged: **0** (re-verified 2026-12-04; no merged PR has ever existed).
+- Upstream accepted/merged: **0** (re-verified 2026-12-05; no merged PR has ever existed).
 - Upstream business: external PRs closed (`CONTRIBUTING.md:9`); Issues disabled; Discussions only.
 - Community expert engagement: PerryLink (not DeepSeek-affiliated) confirmed the settings bug on `fcc0ad46` and proposed a refinement we implemented.
 - Patches are on the fork `aturzone/deepseek-harness`; upstream `origin` remains canonical.
