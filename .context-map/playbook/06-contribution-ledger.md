@@ -18,6 +18,52 @@ rc.3-based and pending rebase; newest shipped fix `fix/hmr-module-graph-child-fi
 `/home/atur/Workspace/deepseek-harness` (see `migration/DEBIAN-WORKSPACE-2026-11-23.md`). All 19 branches were
 rebased onto `origin/master` = `dsh-v0.2.3-alpha.2` (`4b399c39a6`); tips are in the 2026-11-23 entry below.
 
+### 2026-12-06 — 0.2.3-alpha.4 released mid-check: master synced, first wave tranche rebased
+
+**Upstream moved:** `dsh-v0.2.3-alpha.4` = `da0d984253`, +737 commits over alpha.3 (released after the previous check).
+Local `master` was fast-forwarded, and the fork's `master` was fast-forwarded to `da0d984253` through the GitHub API
+`PATCH /git/refs/heads/master` (`force:false`) — no pre-push hook involved for a pure upstream fast-forward. The
+installed runtime remains `0.2.2-rc.5`; alpha.4 is alpha-only.
+
+**Supersession audit on alpha.4:** every guard marker is still absent (`SessionTurnScopeError`,
+`wellFormedToolResult`, `CompletionGate`, `turnRunning`, `managedRunnerSeams`, `isWindowsAppExecutionAlias`,
+`withSearchWarning`, `partialRunWarning`), so **no branch was retired** and each fix is still needed.
+
+**Wave preparation:** all **34 published branches** were behind alpha.4. `git merge-tree --write-tree` predicts **20
+clean** rebases and **14 with conflicts** (bidi 8, `fix/dsh-bug-triage` 12, breadth-b 5, breadth-a 3, locale 2,
+rtl-slice4 2, tool-result-well-formed 2, plus one each for compaction-span, fs-search, hmr-transaction, pi-ai,
+plugin-manager, rtl-rendered, truncation). A full wave is a dedicated multi-hour job under the memory guard, so this
+check completed a verified **first tranche of the four clean, highest-value branches** — each rebased onto
+`da0d984253`, reinstalled (`pnpm install --frozen-lockfile` + `build:native-system`), gated with focused vitest +
+`tsc -b` + oxlint, and pushed with `--force-with-lease` using the observed OID and the normal pre-push typecheck
+(168–171 s each):
+
+| branch | alpha.4 tip | focused evidence |
+|---|---|---|
+| `fix/profile-manifest-utf8-bom` | `7fb75b7665` | app-boot profile 38/38, `tsc -b` 0, oxlint 0 |
+| `fix/team-task-list-empty-owner` | `a0cf9028e4` | tool-agent-team 47/47, `tsc -b` 0, oxlint 0 |
+| `fix/context-pressure-zero-usage-sample` | `df818c0fd2` | token-meter 138/138, `tsc -b` 0, oxlint 0 |
+| `fix/web-fetch-js-content-type` | `79c29ac584` | web-fetch-http 109/109, `tsc -b` 0, oxlint 0 |
+
+**Remaining:** **30 published branches** stay behind alpha.4 — 23 of ours with the clean/conflict split above, plus
+the 7 RTL/evidence branches owned by the concurrent session and its local `fold/*` WIP (untouched). The next wave
+session should finish the clean 16 first, then the 14 conflict branches with semantic re-application, and regenerate
+the tip table.
+
+**Public channel:** the notifications request failed transiently (HTTP EOF) on the first attempt; the tracked sweep
+shows no new comments since 2026-12-05T06:10Z and no maintainer replies. Ten unrelated unread notifications remain
+for Atur.
+
+**Status:** no new contribution rows; wave progress recorded. merged upstream = 0.
+
+**Checks run:** four focused owning suites (38/38, 47/47, 138/138, 109/109), four focused `tsc -b` gates (0), oxlint 0
+on the changed files, four pre-push typechecks (5/5 each).
+
+**Open decision:** Persian pack and bidi stopgap are public/announced; the core `fa` dictionary + RTL direction
+decision remains open.
+
+**Next:** finish the alpha.4 wave (30 branches) in a dedicated session; no new report work was started today.
+
 ### 2026-12-05 — daily check: no code shipped; atomic-write rename failure triaged
 
 **Memory guard:** `free -m` **available** was 7.4 GB and swap 3.1 GB, so heavy work was allowed, but the day produced
@@ -259,7 +305,7 @@ direction; durable fix remains the unmerged core branch.
 
 ## Baseline facts
 
-- Upstream accepted/merged: **0** (re-verified 2026-12-05; no merged PR has ever existed).
+- Upstream accepted/merged: **0** (re-verified 2026-12-06; no merged PR has ever existed).
 - Upstream business: external PRs closed (`CONTRIBUTING.md:9`); Issues disabled; Discussions only.
 - Community expert engagement: PerryLink (not DeepSeek-affiliated) confirmed the settings bug on `fcc0ad46` and proposed a refinement we implemented.
 - Patches are on the fork `aturzone/deepseek-harness`; upstream `origin` remains canonical.
