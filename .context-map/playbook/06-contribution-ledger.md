@@ -18,6 +18,57 @@ rc.3-based and pending rebase; newest shipped fix `fix/hmr-module-graph-child-fi
 `/home/atur/Workspace/deepseek-harness` (see `migration/DEBIAN-WORKSPACE-2026-11-23.md`). All 19 branches were
 rebased onto `origin/master` = `dsh-v0.2.3-alpha.2` (`4b399c39a6`); tips are in the 2026-11-23 entry below.
 
+### 2026-12-07 — alpha.4 wave continued: eight more branches current (12 total)
+
+**Memory guard:** `free -m` **available** was 5.6 GB and swap 4.2 GB, so heavy work was allowed and ran serially under
+`flock .tools/heavy.lock` with the 3 GB heap cap.
+
+**Sync:** `upstream/master` = `origin/master` = `master` = `da0d984253` (0 ahead / 0 behind); runtime remains
+`0.2.2-rc.5`.
+
+**Wave tranche 2 (eight branches).** Each was rebased onto `da0d984253` in the installed scratch worktree, gated with
+its focused owning vitest + `tsc -b` + oxlint, and force-pushed with the observed OID and the normal pre-push
+typecheck:
+
+| branch | alpha.4 tip | focused evidence |
+|---|---|---|
+| `fix/subprocess-managed-internals` | `55389c95ea` | subprocess-local 388 passed / 17 skipped, `tsc -b` 0, oxlint 0 |
+| `fix/session-duplicate-call-id` | `6cb0055de9` | session-format-v3-to-v4 409/409, `tsc -b` 0, oxlint 0 (test adapted, below) |
+| `fix/agent-preset-unknown-message` | `0402521875` | agent-preset-registry 54/54, `tsc -b` 0, oxlint 0 |
+| `fix/static-index-no-store` | `e3d51e0689` | frontend-static 8/8, `tsc -b` 0, oxlint 0 |
+| `fix/profile-silent-reset-guard` | `f13c342d73` | app-boot profile 40/40, `tsc -b` 0, oxlint 0 |
+| `fix/file-reference-scope-guard` | `cac31468a6` | file-reference-local 21/21, `tsc -b` 0, oxlint 0 |
+| `fix/hmr-module-graph-child-filename` | `b93b61f5de` | boot/hmr 243/243, `tsc -b` 0, oxlint 0 |
+| `fix/windows-alias-executable` | `2ecd365d72` | subprocess-local 392 passed / 17 skipped, `tsc -b` 0, oxlint 0 on changed files |
+
+**Semantic adaptation:** alpha.4 split the Session store — `Session.fromRestore` no longer exists and tests build
+sessions through `createUnpublishedSession`/`MemorySessionDataService` from `@deepseek-ai/dsh-agent-loop-testkit`. The
+`fix/session-duplicate-call-id` regression was migrated to that API (async tests over a mounted memory provider); the
+product change in `relationships.ts` applied unchanged and the full package suite passes.
+
+**Remaining: 22 published branches behind alpha.4** — 7 clean of ours (`docs/recovery-handwritten-rows`,
+`fix/boot-launcher-runtime-version`, `fix/chat-tail-space-reclaim`, `fix/compact-failure-cause`,
+`fix/compaction-summary-retry`, `fix/effect-async-rejection`, `fix/schedule-completion-gate`), 8 conflicting of ours
+(`fix/compaction-span-atomic-commit` 1, `fix/dsh-bug-triage` 12, `fix/fs-search-partial-results` 1,
+`fix/hmr-transaction-context` 1, `fix/pi-ai-sse-keepalive-idle` 1, `fix/plugin-manager-update-line` 1,
+`fix/tool-result-well-formed` 2, `fix/truncation-surrogate-pairs` 1), and the 7 RTL/evidence branches owned by the
+concurrent session (`evidence/rtl-render-2026-11-30` clean; `feat/bidi-content` 8, `feat/locale-writing-direction` 2,
+`feat/rtl-breadth-a` 3, `feat/rtl-breadth-b` 5, `fix/rtl-rendered-defects` 1, `fix/rtl-transforms-slice4` 2).
+
+**Public channel:** no new comments since 2026-12-05T06:10Z and still zero maintainer replies; the 10 unread
+notifications are unrelated `[BE]` issues in another repository and were left for Atur.
+
+**Status:** no new report work today (wave day). merged upstream = 0.
+
+**Checks run:** eight focused owning suites (counts above), eight focused `tsc -b` gates (0), oxlint on every changed
+file, eight pre-push typechecks.
+
+**Open decision:** Persian pack and bidi stopgap are public/announced; the core `fa` dictionary + RTL direction
+decision remains open.
+
+**Next:** finish the remaining 22 — the 7 clean branches first, then the 8 conflict branches with semantic
+re-application, then coordinate with the concurrent session on its RTL branches.
+
 ### 2026-12-06 — 0.2.3-alpha.4 released mid-check: master synced, first wave tranche rebased
 
 **Upstream moved:** `dsh-v0.2.3-alpha.4` = `da0d984253`, +737 commits over alpha.3 (released after the previous check).
@@ -305,7 +356,7 @@ direction; durable fix remains the unmerged core branch.
 
 ## Baseline facts
 
-- Upstream accepted/merged: **0** (re-verified 2026-12-06; no merged PR has ever existed).
+- Upstream accepted/merged: **0** (re-verified 2026-12-07; no merged PR has ever existed).
 - Upstream business: external PRs closed (`CONTRIBUTING.md:9`); Issues disabled; Discussions only.
 - Community expert engagement: PerryLink (not DeepSeek-affiliated) confirmed the settings bug on `fcc0ad46` and proposed a refinement we implemented.
 - Patches are on the fork `aturzone/deepseek-harness`; upstream `origin` remains canonical.
