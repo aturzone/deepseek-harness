@@ -18,6 +18,44 @@ rc.3-based and pending rebase; newest shipped fix `fix/hmr-module-graph-child-fi
 `/home/atur/Workspace/deepseek-harness` (see `migration/DEBIAN-WORKSPACE-2026-11-23.md`). All 19 branches were
 rebased onto `origin/master` = `dsh-v0.2.3-alpha.2` (`4b399c39a6`); tips are in the 2026-11-23 entry below.
 
+### 2026-12-08/09 — consolidated check: no upstream movement; one more branch verified, push blocked by swap guard
+
+**Schedule:** the 2026-12-08 delivery produced no run (it arrived batched with 2026-12-09); nothing changed on our side
+that day — the ledger tip stayed `c31d9aa631` and no branch moved.
+
+**Sync (12-09):** `upstream/master` = `origin/master` = `master` = `da0d984253` (`dsh-v0.2.3-alpha.4`), 0 ahead /
+0 behind; runtime remains `0.2.2-rc.5`.
+
+**Wave:** `fix/boot-launcher-runtime-version` was rebased onto `da0d984253` and verified — app-boot 5,797/5,797,
+`tsc -b packages/boot/app-boot` 0, oxlint 0 on the changed files — at local tip `2720b27c94`. The
+`--force-with-lease` push failed with `send-pack: unexpected disconnect while reading sideband packet` (host TLS /
+network flakiness); the retry was then stopped by the mandatory guard: **used swap 8.9 GB > 8 GB → MEMORY-BLOCKED**.
+The branch therefore stays verified but unpushed (remote still `602c1f088a`), and no other branch moved today.
+
+**Queue:** **13 of 34 published branches are rebased and verified on alpha.4** (12 published plus the pending
+`fix/boot-launcher-runtime-version`); **21 remain behind** — 6 clean of ours (`fix/chat-tail-space-reclaim`,
+`fix/compact-failure-cause`, `fix/compaction-summary-retry`, `fix/effect-async-rejection`,
+`fix/schedule-completion-gate`, `docs/recovery-handwritten-rows`), 8 conflicting of ours, and the 7 RTL/evidence
+branches owned by the concurrent session (its local `feat/locale-writing-direction` divergence is its own WIP).
+
+**Public channel:** the tracked sweep shows no new comments since 2026-12-05T06:10Z and still zero maintainer
+replies. The notifications API returned HTTP EOF twice (same network flakiness); the unread count drifted to 12, all
+unrelated `[BE]` issues in another repository, left for Atur.
+
+**Status:** no new report work; the wave is the only remaining contribution workstream. merged upstream = 0.
+
+**Checks run:** one heavy branch gate (5,797 app-boot tests, `tsc -b`, oxlint) before the guard tripped; light queue
+audit from local remote-tracking refs; no further heavy commands.
+
+**Blocked by:** **MEMORY-BLOCKED** (used swap 8.9 GB against the 8 GB limit) and transient TLS/network failures
+(`send-pack` disconnect, notifications EOF).
+
+**Open decision:** Persian pack and bidi stopgap are public/announced; the core `fa` dictionary + RTL direction
+decision remains open.
+
+**Next:** when swap clears, push `fix/boot-launcher-runtime-version` with its observed OID `2720b27c94` (already
+verified), then finish the 6 clean and 8 conflict branches; leave the RTL/evidence branches to their owner.
+
 ### 2026-12-07 — alpha.4 wave continued: eight more branches current (12 total)
 
 **Memory guard:** `free -m` **available** was 5.6 GB and swap 4.2 GB, so heavy work was allowed and ran serially under
@@ -356,7 +394,7 @@ direction; durable fix remains the unmerged core branch.
 
 ## Baseline facts
 
-- Upstream accepted/merged: **0** (re-verified 2026-12-07; no merged PR has ever existed).
+- Upstream accepted/merged: **0** (re-verified 2026-12-09; no merged PR has ever existed).
 - Upstream business: external PRs closed (`CONTRIBUTING.md:9`); Issues disabled; Discussions only.
 - Community expert engagement: PerryLink (not DeepSeek-affiliated) confirmed the settings bug on `fcc0ad46` and proposed a refinement we implemented.
 - Patches are on the fork `aturzone/deepseek-harness`; upstream `origin` remains canonical.
