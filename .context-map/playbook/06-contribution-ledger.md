@@ -18,6 +18,61 @@ rc.3-based and pending rebase; newest shipped fix `fix/hmr-module-graph-child-fi
 `/home/atur/Workspace/deepseek-harness` (see `migration/DEBIAN-WORKSPACE-2026-11-23.md`). All 19 branches were
 rebased onto `origin/master` = `dsh-v0.2.3-alpha.2` (`4b399c39a6`); tips are in the 2026-11-23 entry below.
 
+### 2026-12-10 — alpha.4 wave: six more branches published, fs-search verified but push blocked by TLS
+
+**Memory guard:** `free -m` **available** was 10.7 GB and swap 0 MB, so heavy work ran at full speed under
+`flock .tools/heavy.lock` with the 3 GB heap cap.
+
+**Sync:** `upstream/master` = `origin/master` = `master` = `da0d984253` (alpha.4), 0 ahead / 0 behind; runtime remains
+`0.2.2-rc.5`.
+
+**Environment fix (host-level):** the host's `TMPDIR=/home/atur/.cache/dsh-tmp` lies outside the sandbox, so `tsx`
+failed to create its IPC/cache dirs (`mkdir .../ssr` and `tsx-1000` ENOENT) — this broke the pre-push typecheck and
+test collection for some suites. `.tools/env.sh` now exports `TMPDIR="$ROOT/.tools/tmp"` (created if missing); with
+that, typecheck completes (5/5) and the affected suites run.
+
+**Wave — six branches published on alpha.4**, each rebased, gated with focused owning tests + `tsc -b` + oxlint, and
+force-pushed with the observed OID and the normal pre-push typecheck:
+
+| branch | alpha.4 tip | focused evidence |
+|---|---|---|
+| `fix/compact-failure-cause` | `9ac08a2454` | command-compact 16/16, `tsc -b` 0, oxlint 0 |
+| `fix/compaction-summary-retry` | `e375217a84` | compaction-basic 187/187, `tsc -b` 0, oxlint 0 (test adapted) |
+| `fix/chat-tail-space-reclaim` | `34d28a49f3` | ui-chat 92/92, `tsc -b` 0, oxlint 0 |
+| `fix/effect-async-rejection` | `338709dc37` | tool-cordis 12/12, vendor+tool `tsc -b` 0, oxlint 0 |
+| `fix/schedule-completion-gate` | `7de2ff0661` | ui-schedule + ui-session-status 857/857, both `tsc -b` 0, oxlint 0 |
+| `docs/recovery-handwritten-rows` | `68475bb3af` | `test:docs` 21 gates passed |
+
+**Conflict work:** `fix/fs-search-partial-results` was rebased with a real semantic resolution — alpha.4 refactored
+`runRipgrep` through `interpretRipgrep`, so exit-2 support moved into that function and the partial-run helpers were
+kept; focused gate 255/255, `tsc -b` 0, oxlint 0, local tip `443a220450`. **The push is blocked:** three attempts
+failed with `send-pack: unexpected disconnect` / GnuTLS handshake termination, and the remote still shows
+`dfd3bc2751`. The branch is verified locally and must be pushed with its observed OID `443a220450` once TLS clears.
+
+**Test adaptation:** alpha.4's `conversation(ctx, turns)` signature change left the `bounded summary retry` fixtures
+calling the old form; they now build sessions through a memory-backed Context (`MemorySessionDataService`), and the
+package passes 187/187.
+
+**Queue:** **19 of 34 published branches current on alpha.4**, plus `fix/fs-search-partial-results` verified but
+unpublished; **14 remain behind** — 7 conflicting of ours (`fix/compaction-span-atomic-commit`,
+`fix/dsh-bug-triage`, `fix/hmr-transaction-context`, `fix/pi-ai-sse-keepalive-idle`,
+`fix/plugin-manager-update-line`, `fix/tool-result-well-formed`, `fix/truncation-surrogate-pairs`) and the 7 RTL/evidence
+branches owned by the concurrent session.
+
+**Public channel:** no new comments since 2026-12-05T06:10Z; zero maintainer replies. Unread is 12: ten unrelated
+`[BE]` issues plus two `aturzone/dsh-chibi` CI-startup failures, all left for Atur.
+
+**Status:** merged upstream = 0; no new report work today (wave day).
+
+**Checks run:** six focused suites + one conflict-resolution suite, seven `tsc -b` gates, oxlint on every changed
+file, seven pre-push typechecks, `test:docs` 21 gates.
+
+**Open decision:** Persian pack and bidi stopgap are public/announced; the core `fa` dictionary + RTL direction
+decision remains open.
+
+**Next:** retry the `fix/fs-search-partial-results` push (`443a220450`) when TLS recovers, then the 7 remaining
+conflict branches; leave the RTL/evidence branches to their owner.
+
 ### 2026-12-08/09 — consolidated check: no upstream movement; one more branch verified, push blocked by swap guard
 
 **Schedule:** the 2026-12-08 delivery produced no run (it arrived batched with 2026-12-09); nothing changed on our side
@@ -394,7 +449,7 @@ direction; durable fix remains the unmerged core branch.
 
 ## Baseline facts
 
-- Upstream accepted/merged: **0** (re-verified 2026-12-09; no merged PR has ever existed).
+- Upstream accepted/merged: **0** (re-verified 2026-12-10; no merged PR has ever existed).
 - Upstream business: external PRs closed (`CONTRIBUTING.md:9`); Issues disabled; Discussions only.
 - Community expert engagement: PerryLink (not DeepSeek-affiliated) confirmed the settings bug on `fcc0ad46` and proposed a refinement we implemented.
 - Patches are on the fork `aturzone/deepseek-harness`; upstream `origin` remains canonical.
