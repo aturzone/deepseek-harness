@@ -18,6 +18,52 @@ rc.3-based and pending rebase; newest shipped fix `fix/hmr-module-graph-child-fi
 `/home/atur/Workspace/deepseek-harness` (see `migration/DEBIAN-WORKSPACE-2026-11-23.md`). All 19 branches were
 rebased onto `origin/master` = `dsh-v0.2.3-alpha.2` (`4b399c39a6`); tips are in the 2026-11-23 entry below.
 
+### 2026-12-12 — 0.3.0-alpha.1 released: master synced, alpha.5 wave started (8 of 34 current)
+
+**Memory guard:** `free -m` **available** was 11.1 GB and swap 1.0 GB; heavy work ran serially under
+`flock .tools/heavy.lock` with the 3 GB heap cap.
+
+**Upstream moved:** `dsh-v0.3.0-alpha.1` = `741a7ae1a5`, +744 commits over alpha.4. The main clone and the fork's
+`master` were fast-forwarded to it (API `PATCH /git/refs/heads/master`, `force:false`). `SESSION_FORMAT_VERSION`
+remains 4 and there is no `docs/upgrade-guide/v0.3.0-alpha.1/` directory yet; the runtime stays `0.2.2-rc.5`.
+
+**Alpha.5 wave — first tranche (eight branches)**, each rebased onto `741a7ae1a5`, gated with its focused owning
+tests + `tsc -b` + oxlint, and force-pushed with the exact observed OID and the normal pre-push typecheck:
+
+| branch | alpha.5 tip | focused evidence |
+|---|---|---|
+| `fix/web-fetch-js-content-type` | `ecb8233eda` | web-fetch-http 109/109, `tsc -b` 0, oxlint 0 |
+| `fix/pi-ai-sse-keepalive-idle` | `234810f79f` | pi-ai 614/614, `tsc -b` 0, oxlint 0 |
+| `fix/subprocess-managed-internals` | `fb4222ba57` | subprocess-local 388 passed / 17 skipped, `tsc -b` 0, oxlint 0 |
+| `fix/team-task-list-empty-owner` | `3107d0e72b` | tool-agent-team 47/47, `tsc -b` 0, oxlint 0 |
+| `fix/session-duplicate-call-id` | `e1d08fdb38` | session-format-v3-to-v4 410/410, `tsc -b` 0, oxlint 0 |
+| `fix/tool-result-well-formed` | `2b1071a4c9` | session/agent-loop/pruner 57/57, four `tsc -b` 0, oxlint 0 |
+| `fix/hmr-transaction-context` | `6ced7e6bdf` | boot/hmr 246/247, `tsc -b` 0, oxlint 0 |
+| `docs/recovery-handwritten-rows` | `61b556e2b9` | `test:docs` 22 gates passed |
+
+The one hmr failure (`package-manifest.spec.ts` scope termination) also fails on clean alpha.5 and on alpha.4 — a
+pre-existing upstream/environment failure, not this branch.
+
+**Queue:** **8 of 34 published branches are current on alpha.5**; **26 remain behind** — the rest of our fixes plus
+`fix/dsh-bug-triage` and the 7 RTL/evidence branches owned by the concurrent session. The 26 will be rebased in the
+same clean-first order (21 were predicted conflict-free against alpha.5 by `git merge-tree`; conflicts: boot-launcher
+1, context-pressure 1, fs-search 3, plugin-manager 1, profile-silent 3, truncation 1, plus the RTL set).
+
+**Public channel:** no new comments on the tracked threads; zero maintainer replies. Unread is 13: ten unrelated
+`[BE]` issues, two `aturzone/dsh-chibi` CI-startup failures, and a new DSH report authored 2026-12-11 about `/compact`
+on a large Session (untriaged — first candidate for the next report slot).
+
+**Status:** merged upstream = 0; no new report work today (wave day).
+
+**Checks run:** eight focused suites, eight `tsc -b` gates, oxlint on every changed file, eight pre-push typechecks,
+`test:docs` 22 gates.
+
+**Open decision:** Persian pack and bidi stopgap are public/announced; the core `fa` dictionary + RTL direction
+decision remains open.
+
+**Next:** continue the alpha.5 wave with the 21 conflict-free branches, then the six single/small-conflict fixes, then
+`fix/dsh-bug-triage`; triage the new `/compact` report; leave the RTL/evidence branches to their owner.
+
 ### 2026-12-11 — alpha.4 wave: seven conflict branches adapted and published (26 of 34 current)
 
 **Memory guard:** `free -m` **available** was 10.3 GB and swap 0.6 GB; heavy work ran serially under
@@ -495,7 +541,7 @@ direction; durable fix remains the unmerged core branch.
 
 ## Baseline facts
 
-- Upstream accepted/merged: **0** (re-verified 2026-12-11; no merged PR has ever existed).
+- Upstream accepted/merged: **0** (re-verified 2026-12-12; no merged PR has ever existed).
 - Upstream business: external PRs closed (`CONTRIBUTING.md:9`); Issues disabled; Discussions only.
 - Community expert engagement: PerryLink (not DeepSeek-affiliated) confirmed the settings bug on `fcc0ad46` and proposed a refinement we implemented.
 - Patches are on the fork `aturzone/deepseek-harness`; upstream `origin` remains canonical.
