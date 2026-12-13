@@ -18,6 +18,52 @@ rc.3-based and pending rebase; newest shipped fix `fix/hmr-module-graph-child-fi
 `/home/atur/Workspace/deepseek-harness` (see `migration/DEBIAN-WORKSPACE-2026-11-23.md`). All 19 branches were
 rebased onto `origin/master` = `dsh-v0.2.3-alpha.2` (`4b399c39a6`); tips are in the 2026-11-23 entry below.
 
+### 2026-12-13 — 0.3.0-rc.1 released and installed: compaction branches adapted, #14414 updated
+
+**Memory guard:** `free -m` **available** was 12.2 GB and swap 1.0 GB; heavy work ran serially under
+`flock .tools/heavy.lock` with the 3 GB heap cap.
+
+**Upstream and runtime:** `dsh-v0.3.0-rc.1` = `bb6cdc3826`, +21 commits over alpha.1. The main clone and the fork's
+`master` were fast-forwarded to it (API `PATCH`, `force:false`). The installed host runtime is now **`0.3.0-rc.1`**
+(`dsh --version`; Atur upgraded it — no host restart or upgrade was performed by this session). There is still no
+`docs/upgrade-guide/v0.3.0-rc.1/`; the release includes the breaking removal of
+`@deepseek-ai/dsh-client-ui-rewind`.
+
+**Wave retargeted to rc.1 — five branches published**, each rebased, gated with focused tests + `tsc -b` + oxlint,
+and force-pushed with the exact observed OID:
+
+| branch | rc.1 tip | focused evidence |
+|---|---|---|
+| `fix/compact-failure-cause` | `994a337cc3` | command-compact 16/16, `tsc -b` 0, oxlint 0 |
+| `fix/compaction-summary-retry` | `4c21f9b75c` | compaction-basic 187/187, `tsc -b` 0, oxlint 0 (rc.1 test adaptation) |
+| `fix/web-fetch-js-content-type` | `a802b4619d` | web-fetch-http 109/109, `tsc -b` 0, oxlint 0 |
+| `fix/pi-ai-sse-keepalive-idle` | `abf976cb80` | pi-ai 614/614, `tsc -b` 0, oxlint 0 |
+| `fix/agent-preset-unknown-message` | `7d43cb8e44` | agent-preset-registry 62/62, `tsc -b` 0, oxlint 0 |
+
+**rc.1 adaptation:** the summarizer now reads `session.toolHistory()`, and the compaction engine registers its
+answered-route projection on `ctx.sessionProjections`, so the bounded-retry fixtures mount `MemorySessionDataService`,
+register `toolHistoryStateDefinition` on the memory data, and construct `SessionProjectionRegistry` on that Context.
+`fix/compaction-summary-retry` passes 187/187 after that wiring.
+
+**Public channel:** updated our own `/compact` diagnostic thread **#14414** with the rc.1 branch tips and evidence
+(`#discussioncomment-20357986`), stating plainly that nothing is merged and external PRs remain closed. No maintainer
+replies anywhere; unread is 13 (ten unrelated `[BE]` issues, two `aturzone/dsh-chibi` CI failures, and the #14414
+author notification).
+
+**Queue:** **5 of 34 published branches are current on rc.1**; 29 remain behind (8 on alpha.5, 21 on alpha.4 or older),
+including `fix/dsh-bug-triage` and the 7 RTL/evidence branches owned by the concurrent session.
+
+**Status:** merged upstream = 0; no new report work (the fresh `/compact` notification turned out to be our own
+#14414 thread, now updated).
+
+**Checks run:** five focused suites, five `tsc -b` gates, oxlint on every changed file, five pre-push typechecks.
+
+**Open decision:** Persian pack and bidi stopgap are public/announced; the core `fa` dictionary + RTL direction
+decision remains open.
+
+**Next:** continue the rc.1 wave — the remaining conflict-free branches first, then the conflict set; keep the
+compaction pair at the front since #14414 references them.
+
 ### 2026-12-12 — 0.3.0-alpha.1 released: master synced, alpha.5 wave started (8 of 34 current)
 
 **Memory guard:** `free -m` **available** was 11.1 GB and swap 1.0 GB; heavy work ran serially under
@@ -541,7 +587,7 @@ direction; durable fix remains the unmerged core branch.
 
 ## Baseline facts
 
-- Upstream accepted/merged: **0** (re-verified 2026-12-12; no merged PR has ever existed).
+- Upstream accepted/merged: **0** (re-verified 2026-12-13; no merged PR has ever existed).
 - Upstream business: external PRs closed (`CONTRIBUTING.md:9`); Issues disabled; Discussions only.
 - Community expert engagement: PerryLink (not DeepSeek-affiliated) confirmed the settings bug on `fcc0ad46` and proposed a refinement we implemented.
 - Patches are on the fork `aturzone/deepseek-harness`; upstream `origin` remains canonical.
