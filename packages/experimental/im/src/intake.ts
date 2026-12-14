@@ -674,7 +674,10 @@ export function draftOf(bot: Bot, message: InboundMessage, source: ImSourceConfi
  * @returns the parsed command, or undefined when the message does not start with a `/name` token.
  */
 export function parseCommand(content: InboundMessage['content'], selfId: string): ImCommand | undefined {
-  const children = content.children
+  // Adapters deliver a normalized tree: a bare inline run is wrapped in one <p>, and quote/title envelopes are
+  // hoisted before it. Flatten the wrapper and drop the envelopes so the command is read from the run the user wrote.
+  const children = content.children.flatMap(child =>
+    child.type === 'p' ? child.children : child.type === 'quote' || child.type === 'title' ? [] : [child])
   const index = children.findIndex(child => !isLeadingDecoration(child, selfId))
   const head = children[index]
   if (head === undefined || head.type !== 'text') return undefined

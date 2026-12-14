@@ -1017,5 +1017,16 @@ describe('admission and drafts', () => {
     // A command's arguments keep further mentions and text after the first run.
     expect(command(h('message', h.text('/ai'), at('user-9'), h.text('rest'))))
       .toEqual({ name: 'ai', rawInput: '@user-9rest' })
+    // Platform adapters normalize a bare inline run into one <p>; the command lives inside it.
+    expect(command(h('message', h('p', h.text('/status'))))).toEqual({ name: 'status', rawInput: '' })
+    expect(command(h('message', h('p', at('bot-user'), h.text(' /stop now'))))).toEqual({ name: 'stop', rawInput: ' now' })
+    expect(command(h('message', h('p', h.text('/compact  keep decisions')))))
+      .toEqual({ name: 'compact', rawInput: '  keep decisions' })
+    // normalize() hoists quote/title envelopes before the command run; they never hold the command.
+    expect(command(h('message', h('quote', { id: 'q1' }, h.text('/status')), h('p', h.text('/clear')))))
+      .toEqual({ name: 'clear', rawInput: '' })
+    expect(command(h('message', h('title', { subtitle: 's' }), h('p', h.text('/help')))))
+      .toEqual({ name: 'help', rawInput: '' })
+    expect(command(h('message', h('p', h.text('/new/project'))))).toBeUndefined()
   })
 })
