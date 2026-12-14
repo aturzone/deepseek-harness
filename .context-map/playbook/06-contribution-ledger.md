@@ -18,6 +18,50 @@ rc.3-based and pending rebase; newest shipped fix `fix/hmr-module-graph-child-fi
 `/home/atur/Workspace/deepseek-harness` (see `migration/DEBIAN-WORKSPACE-2026-11-23.md`). All 19 branches were
 rebased onto `origin/master` = `dsh-v0.2.3-alpha.2` (`4b399c39a6`); tips are in the 2026-11-23 entry below.
 
+### 2026-12-14 — real-job mode: IM slash-command fix for #15581; needs list and patch queue updated
+
+**Mode.** The schedule changed to real-job mode: reread `CONTRIBUTING.md` and `.github/issue-management/README.md`.
+External PRs remain unaccepted, Issues are disabled, and Discussions are the documented channel; no speculative branches.
+
+**Sync:** `upstream/master` = `origin/master` = `master` = `bb6cdc3826` (`v0.3.0-rc.1`), 0 ahead / 0 behind; runtime
+`0.3.0-rc.1`; PR access unchanged (`permissions.push: false`; `CONTRIBUTING.md` last changed 2026-08-12).
+
+**One real item — #15581 (IM slash commands dead on Lark/QQ in rc.1).** Reproduced from source: adapters deliver a
+tree normalized by `satori-element`, whose `normalizeFlow()` (`vendor/im/element/src/normalize.ts:306`) wraps a bare
+inline run in one `<p>` and hoists `quote`/`title` envelopes, while `parseCommand()`
+(`packages/experimental/im/src/intake.ts:676-685`) assumed flat children — so the head child was `p`, never `text`.
+Fixed on **`fix/im-normalized-command-parsing` @ `0889a892ff`** (flatten one `<p>`, drop quote/title envelopes; full
+`im` suite 397/397, `intake.ts` 100% S/B/F/L, `tsc -b` 0, oxlint 0). Commented with root cause, exact lines, compare
+link and an explicit "not merged": `#discussioncomment-20381651`.
+
+**Needs list (dated 2026-12-14; newest reproducible reports first):**
+
+| Report | Ask | Reproducible | Status |
+|---|---|---|---|
+| #15581 IM slash commands | commands never trigger on Lark/QQ | yes, from source | **fixed on branch**, commented |
+| #15580 client module loading | batch scripts share a global lexical scope; rev from ctime | claimed, unverified | triage candidate |
+| #15582 session disappears from sidebar | reopen shows nothing | claimed, unverified | triage candidate |
+| #14871 `timeoutMs` vs `streamIdleTimeoutMs` | raising the provider timeout should raise the idle default | claimed, unverified | triage candidate |
+| #14868 compaction waits out lingering SSE | abort the stream on context overflow | claimed, unverified | triage candidate |
+| #14859 MiniMax-M3 thinking disabled | omit `thinking` by default | claimed, unverified | triage candidate |
+| #15525 Ollama tool parameters | send a JSON Schema object | community thread, unverified | watch |
+| #15488 RTL desktop | per-block direction, logical CSS | yes | answered 12-13 with `feat/locale-writing-direction` |
+| #15491 patch queue | how to submit code patches | n/a | **updated** with six rc.1 branches |
+
+**Patch queue (#15491):** updated to six ready branches, adding `fix/im-normalized-command-parsing` and its evidence;
+maintainer question about submission format is still open.
+
+**Status:** merged upstream = 0. The remaining ~28 branches are still being retargeted to rc.1.
+
+**Open decision:** Persian pack and bidi stopgap are public/announced; the core `fa` dictionary + RTL direction
+decision remains open.
+
+**Checks run:** `im` package 397/397 with `intake.ts` 100% coverage, `tsc -b packages/experimental/im` 0, oxlint 0 on
+both changed files, pre-push typecheck on the new branch.
+
+**Next:** triage #14871 / #14868 / #14859 in that order (each has concrete wire-level evidence from the same reporter),
+then continue the rc.1 retarget.
+
 ### 2026-12-13 — 0.3.0-rc.1 released and installed: compaction branches adapted, #14414 updated
 
 **Memory guard:** `free -m` **available** was 12.2 GB and swap 1.0 GB; heavy work ran serially under
@@ -587,7 +631,7 @@ direction; durable fix remains the unmerged core branch.
 
 ## Baseline facts
 
-- Upstream accepted/merged: **0** (re-verified 2026-12-13; no merged PR has ever existed).
+- Upstream accepted/merged: **0** (re-verified 2026-12-14; no merged PR has ever existed).
 - Upstream business: external PRs closed (`CONTRIBUTING.md:9`); Issues disabled; Discussions only.
 - Community expert engagement: PerryLink (not DeepSeek-affiliated) confirmed the settings bug on `fcc0ad46` and proposed a refinement we implemented.
 - Patches are on the fork `aturzone/deepseek-harness`; upstream `origin` remains canonical.
