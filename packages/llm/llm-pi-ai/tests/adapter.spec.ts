@@ -14,7 +14,7 @@ import * as LlmPiAi from '@deepseek-ai/dsh-llm-pi-ai'
 import { PiAiAdapter } from '@deepseek-ai/dsh-llm-pi-ai'
 import { MAX_TIMER_DELAY_MS } from '@deepseek-ai/dsh-timeout'
 import { getBuiltinModels } from '@earendil-works/pi-ai/providers/all'
-import { DEFAULT_IMAGE_OFFLOAD_COUNT_QUANTUM, DEFAULT_MAX_REQUEST_IMAGE_BYTES, DEFAULT_MAX_REQUEST_IMAGES, resolveProfiles } from '../src/config.ts'
+import { DEFAULT_IMAGE_OFFLOAD_COUNT_QUANTUM, DEFAULT_MAX_REQUEST_IMAGE_BYTES, DEFAULT_MAX_REQUEST_IMAGES, DEFAULT_STREAM_IDLE_TIMEOUT_MS, resolveProfiles } from '../src/config.ts'
 import { memoryAuth } from './auth-double.ts'
 import { assemble } from './assemble.ts'
 import { anthropicTextEvents, closeMockServers, mockServer, textEvents } from './mock-server.ts'
@@ -1243,6 +1243,14 @@ describe('provider profile lifecycle', () => {
     expect(() => resolveProfiles({ openai: { maxRequestImages: 4, imageOffloadCountQuantum: 5 } }))
       .toThrow(/imageOffloadCountQuantum must be .* no greater than maxRequestImages/)
     expect(() => resolveProfiles({ openai: { imageOffloadCountQuantum: 0 } })).toThrow(/imageOffloadCountQuantum must/)
+    // An unset idle ceiling follows a larger overall provider timeout instead of silently capping it at five minutes;
+    // an explicit ceiling always wins.
+    expect(DEFAULT_STREAM_IDLE_TIMEOUT_MS).toBe(300_000)
+    expect(resolveProfiles({ openai: { timeoutMs: 600_000 } }).get('openai')?.streamIdleTimeoutMs).toBe(600_000)
+    expect(resolveProfiles({ openai: { timeoutMs: 60_000 } }).get('openai')?.streamIdleTimeoutMs)
+      .toBe(DEFAULT_STREAM_IDLE_TIMEOUT_MS)
+    expect(resolveProfiles({ openai: { timeoutMs: 600_000, streamIdleTimeoutMs: 120_000 } }).get('openai')?.streamIdleTimeoutMs)
+      .toBe(120_000)
   })
 
   it.each([

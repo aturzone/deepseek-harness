@@ -182,7 +182,7 @@ export interface PiAiProviderProfile {
   timeoutMs?: number
   /** WebSocket connection timeout in milliseconds. */
   websocketConnectTimeoutMs?: number
-  /** Maximum provider idle time while one stream read is outstanding. */
+  /** Maximum provider idle time while one stream read is outstanding; unset resolves to the larger of five minutes and `timeoutMs`. */
   streamIdleTimeoutMs?: number
   /**
    * Maximum base64-encoded image payload per request. When a request's
@@ -521,7 +521,10 @@ export function resolveProfiles(
       throw new Error(`llm-pi-ai: provider "${provider}" has an empty displayName`)
     }
     assertValidHeaders(provider, source.headers)
-    const streamIdleTimeoutMs = source.streamIdleTimeoutMs ?? DEFAULT_STREAM_IDLE_TIMEOUT_MS
+    // An unset idle ceiling follows a larger overall provider timeout instead of capping it at five minutes; an
+    // explicit streamIdleTimeoutMs always wins.
+    const streamIdleTimeoutMs = source.streamIdleTimeoutMs
+      ?? Math.max(DEFAULT_STREAM_IDLE_TIMEOUT_MS, Math.min(source.timeoutMs ?? 0, MAX_TIMER_DELAY_MS))
     if (!Number.isFinite(streamIdleTimeoutMs)
       || streamIdleTimeoutMs <= 0
       || streamIdleTimeoutMs > MAX_TIMER_DELAY_MS) {
