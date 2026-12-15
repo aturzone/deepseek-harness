@@ -18,6 +18,48 @@ rc.3-based and pending rebase; newest shipped fix `fix/hmr-module-graph-child-fi
 `/home/atur/Workspace/deepseek-harness` (see `migration/DEBIAN-WORKSPACE-2026-11-23.md`). All 19 branches were
 rebased onto `origin/master` = `dsh-v0.2.3-alpha.2` (`4b399c39a6`); tips are in the 2026-11-23 entry below.
 
+### 2026-12-15 — real-job run: #14871 idle-watchdog default fixed; rc.2 synced
+
+**Rules and access.** Re-read `CONTRIBUTING.md` and `.github/issue-management/README.md`; external PRs remain
+unaccepted and upstream `permissions.push` is still `false`.
+
+**Sync:** upstream released `dsh-v0.3.0-rc.2` = `5cbf6b8d61` (includes the pi-ai 1.10.0 upgrade). Main clone and fork
+`master` fast-forwarded to it; the host runtime stays `0.3.0-rc.1` (no host upgrade performed here).
+
+**Needs scan (2026-12-15).** No maintainer replies on the tracked or recent threads. New reports since 12-14 include
+#15704 (rc.2 preview notes still say 0.2), #15706 (DockKit sidebar tab invisibility), #15700/#15701 (terminal/session
+switch freezes), #15703 (timeline retries over-window snapshots hourly), #15697 (assistant text gains next-turn
+transcript), #15693 (Desktop host OOM after timed-out `session_search`), #15690/#15694/#15695 (Windows/macOS
+installer and CUA helper failures), #15688 (Web UI question submit), #14397 (MSIX file handlers). None fixed today;
+#14871 stayed the highest-value verified, bounded item.
+
+**One real item — #14871 (raising `provider.timeoutMs` does not raise the idle default).** Confirmed from source on
+rc.2: `resolveProfiles()` (`packages/llm/llm-pi-ai/src/config.ts:524`) resolved `streamIdleTimeoutMs` independently
+from `timeoutMs`, while the adapter forwards `profile.timeoutMs` and arms the watchdog at
+`profile.streamIdleTimeoutMs` (`adapter.ts:487-488`). Fixed on **`fix/stream-idle-default-from-timeout` @
+`b88c8ebc42`**: an unset `streamIdleTimeoutMs` resolves to `max(300000, min(timeoutMs, MAX_TIMER_DELAY_MS))`; an
+explicit value still wins. Regressions pin 600000→600000, 60000→300000 and explicit-override; full `llm-pi-ai` suite
+620/620, `config.ts` 100% coverage, `tsc -b` 0, oxlint 0, config catalog regenerated and pairing consistent. Commented
+`#discussioncomment-20412884` with root cause, lines, compare link and "not merged".
+
+**Environment note (for future runs):** the host now exports `HTTP_PROXY`/`HTTPS_PROXY` and
+`NODE_USE_ENV_PROXY=1`, which makes loopback mock-server suites fail with `TRANSPORT`/`DISCOVERY_FAILED`. Run those
+suites with `HTTP_PROXY= HTTPS_PROXY= ALL_PROXY= NODE_USE_ENV_PROXY=` prepended to the command; `gh` and network calls
+keep the proxy.
+
+**Patch queue (#15491):** updated — the six branches gated on rc.1 are being retargeted to rc.2, and the new
+`fix/stream-idle-default-from-timeout` targets rc.2 directly.
+
+**Status:** merged upstream = 0.
+
+**Open decision:** Persian pack and bidi stopgap are public/announced; the core `fa` dictionary + RTL direction
+decision remains open.
+
+**Checks run:** `llm-pi-ai` 620/620 with `config.ts` 100% coverage (proxies unset), `tsc -b packages/llm/llm-pi-ai` 0,
+oxlint 0 on the changed files, `verify-config-catalog`, pairing check, pre-push typecheck on the new branch.
+
+**Next:** triage #14868 and #14859 (same reporter, wire-level evidence), then retarget the rc.1 queue branches to rc.2.
+
 ### 2026-12-14 — real-job mode: IM slash-command fix for #15581; needs list and patch queue updated
 
 **Mode.** The schedule changed to real-job mode: reread `CONTRIBUTING.md` and `.github/issue-management/README.md`.
@@ -631,7 +673,7 @@ direction; durable fix remains the unmerged core branch.
 
 ## Baseline facts
 
-- Upstream accepted/merged: **0** (re-verified 2026-12-14; no merged PR has ever existed).
+- Upstream accepted/merged: **0** (re-verified 2026-12-15; no merged PR has ever existed).
 - Upstream business: external PRs closed (`CONTRIBUTING.md:9`); Issues disabled; Discussions only.
 - Community expert engagement: PerryLink (not DeepSeek-affiliated) confirmed the settings bug on `fcc0ad46` and proposed a refinement we implemented.
 - Patches are on the fork `aturzone/deepseek-harness`; upstream `origin` remains canonical.
