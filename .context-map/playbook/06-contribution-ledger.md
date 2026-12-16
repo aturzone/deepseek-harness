@@ -18,6 +18,45 @@ rc.3-based and pending rebase; newest shipped fix `fix/hmr-module-graph-child-fi
 `/home/atur/Workspace/deepseek-harness` (see `migration/DEBIAN-WORKSPACE-2026-11-23.md`). All 19 branches were
 rebased onto `origin/master` = `dsh-v0.2.3-alpha.2` (`4b399c39a6`); tips are in the 2026-11-23 entry below.
 
+### 2026-12-16 — real-job run: #15807 `$` path replacement fixed; needs list updated
+
+**Rules and access.** Re-read `CONTRIBUTING.md` and `.github/issue-management/README.md`; external PRs remain
+unaccepted and upstream `permissions.push` is still `false`. Upstream unchanged at `v0.3.0-rc.2` (`5cbf6b8d61`), 0
+drift; runtime stays `0.3.0-rc.1`.
+
+**Needs scan (2026-12-16).** No maintainer replies anywhere. New reports since 12-15: #15806 (CPU spike with detailed
+step display), #15807 (`$` in workspace paths corrupted by replace), #15805 (compaction tiny-range selection/retention
+mismatch), #15800/#15803/#15802/#15801 (Windows runtime/update/git probe/CUA), #15793 (price followed by shell
+command), #15792 (preview copy truncates at 5,000 lines), #15794-#15797 (tool-policy observations from Tardfyou),
+#15790 (Windows terminal in confined modes). #14868 and #14859 remain open with no maintainer reply.
+
+**One real item — #15807 (`$$`, `$&`, `` $` ``, `$'` patterns in replacement strings).** Confirmed from source on
+rc.2: `String.replace`/`replaceAll` interpret replacement patterns, and five call sites inserted paths literally:
+`packages/host/open-in-app/src/resolver.ts:675` (`launchArgs` → Ghostty/GNOME Terminal/Git Bash
+`--working-directory`/`--cd`), and `packages/boot/app-boot/src/profile-resolution/resolver.ts` :816, :825, :844, :848
+(importer-path rewrites in resolution error messages and stacks). Fixed on **`fix/replace-pattern-dollar-paths` @
+`f5c7f33a77`**: a small `literalReplacement()` helper doubles every `$` before insertion (equivalent to replacer
+functions but keeps function coverage — the URL-form `routedParent` replacement never fires on Node 24, so arrow
+replacers would add uncovered functions). Regressions cover `$$`, `$&`, `$'`, `` $` `` through `launchResolved`, and
+app-boot errors for a missing exports subpath and a missing package from a `$&` profile directory. Evidence:
+open-in-app 66/66 with `resolver.ts` 100% coverage; app-boot 5,806/5,806 with the changed lines covered (the one
+pre-existing uncovered `hasOwnPackageScope` branch is untouched); both `tsc -b` 0; oxlint 0. Commented
+`#discussioncomment-20443682` with root cause, call sites, compare link and "not merged".
+
+**Patch queue (#15491):** updated to eight branches — six rc.1-gated ones still pending retarget, plus the two rc.2
+branches (`fix/stream-idle-default-from-timeout`, `fix/replace-pattern-dollar-paths`).
+
+**Status:** merged upstream = 0.
+
+**Open decision:** Persian pack and bidi stopgap are public/announced; the core `fa` dictionary + RTL direction
+decision remains open.
+
+**Checks run:** open-in-app 66/66 + `resolver.ts` 100%; app-boot 5,806/5,806 with scoped coverage (only pre-existing
+line 314 gap); `tsc -b` both packages 0; oxlint 0; pre-push typecheck on the new branch.
+
+**Next:** triage #14868 (compaction waits out lingering SSE) and #15805 (compaction tiny-range selection vs usage
+baseline); retarget the six rc.1 queue branches to rc.2.
+
 ### 2026-12-15 — real-job run: #14871 idle-watchdog default fixed; rc.2 synced
 
 **Rules and access.** Re-read `CONTRIBUTING.md` and `.github/issue-management/README.md`; external PRs remain
@@ -673,7 +712,7 @@ direction; durable fix remains the unmerged core branch.
 
 ## Baseline facts
 
-- Upstream accepted/merged: **0** (re-verified 2026-12-15; no merged PR has ever existed).
+- Upstream accepted/merged: **0** (re-verified 2026-12-16; no merged PR has ever existed).
 - Upstream business: external PRs closed (`CONTRIBUTING.md:9`); Issues disabled; Discussions only.
 - Community expert engagement: PerryLink (not DeepSeek-affiliated) confirmed the settings bug on `fcc0ad46` and proposed a refinement we implemented.
 - Patches are on the fork `aturzone/deepseek-harness`; upstream `origin` remains canonical.
