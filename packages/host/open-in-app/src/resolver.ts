@@ -666,13 +666,18 @@ export async function resolveOpenInAppApps(
   return map
 }
 
+/** Escape `$` replacement patterns so a string can be used as a literal replacement argument. */
+function literalReplacement(value: string): string {
+  return value.replaceAll('$', '$$$$')
+}
+
 /**
  * Substitute the directory token into one launch argv, appending the
  * directory when no arg carries one.
  */
 function launchArgs(args: readonly string[], path: string): readonly string[] {
   return args.some(arg => arg.includes(PATH_TOKEN))
-    ? args.map(arg => arg.replaceAll(PATH_TOKEN, path))
+    ? args.map(arg => arg.replaceAll(PATH_TOKEN, literalReplacement(path)))
     : [...args, path]
 }
 

@@ -550,6 +550,22 @@ describe('launchResolved', () => {
     ])
   })
 
+  it('keeps dollar replacement patterns literal in {path} arguments', async () => {
+    const calls: unknown[][] = []
+    for (const dir of ['/home/alice/$$/project', '/home/alice/$&/project', "/home/alice/$'/project", '/home/alice/$`/project']) {
+      await expect(launchResolved(
+        { launch: { kind: 'argv', command: 'ghostty', args: ['--working-directory={path}'] } }, dir, TIMEOUT_MS,
+        bare({ launch: launcher(calls) }),
+      )).resolves.toBe('launched')
+    }
+    expect(calls.map(call => call[1])).toEqual([
+      '--working-directory=/home/alice/$$/project',
+      '--working-directory=/home/alice/$&/project',
+      "--working-directory=/home/alice/$'/project",
+      '--working-directory=/home/alice/$`/project',
+    ])
+  })
+
   it('passes adapter-specific environment and Windows visibility policy', async () => {
     const calls: unknown[][] = []
     await expect(launchResolved({

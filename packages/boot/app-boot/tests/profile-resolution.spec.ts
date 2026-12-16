@@ -135,7 +135,7 @@ function thrownError(callback: () => unknown): Error & {
   throw new Error('expected callback to throw')
 }
 
-function fixture(name = '@deepseek-ai/dsh-core'): {
+function fixture(name = '@deepseek-ai/dsh-core', prefix = 'dsh-profile-resolution-'): {
   root: string
   installAnchor: string
   installed: string
@@ -144,7 +144,7 @@ function fixture(name = '@deepseek-ai/dsh-core'): {
   // root plays $DSH_HOME; the running dsh lives in a global install outside the profiles tree.
   // Node reports resolved module paths through the native realpath: /private/var for a macOS tmpdir under /var,
   // and the long directory name for a Windows tmpdir spelled with an 8.3 short name.
-  const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'dsh-profile-resolution-')))
+  const root = realpathSync.native(mkdtempSync(join(tmpdir(), prefix)))
   roots.push(root)
   const installDir = join(root, 'global', 'node_modules', '@deepseek-ai', 'dsh')
   const installed = join(installDir, 'node_modules', name)
@@ -828,6 +828,38 @@ describe('runtime resolution', { concurrent: false }, () => {
     pkg(local, 'missing-local', 7)
     expect(require.resolve('missing-local')).toBe(join(local, 'index.cjs'))
     expect(resolveFrom('missing-local', parent)).toBe(pathToFileURL(join(local, 'index.js')).href)
+  })
+
+  it('keeps dollar replacement patterns literal when reporting package-import resolution errors', async () => {
+    const f = fixture('@deepseek-ai/dsh-core', 'dsh-$&-profile-resolution-')
+    file(join(f.profile.dir, 'package.json'), JSON.stringify({
+      name: 'dsh-profile-web',
+      private: true,
+      imports: { '#missing': '@deepseek-ai/dsh-core/missing' },
+    }))
+    const registration = installRuntimeInterception(await resolutionOf(f))
+    registrations.push(registration)
+    const parent = pathToFileURL(join(f.profile.dir, 'entry.mjs')).href
+    await expect(importFrom('#missing', parent)).rejects.toMatchObject({
+      code: 'ERR_PACKAGE_PATH_NOT_EXPORTED',
+      message: expect.stringContaining(fileURLToPath(parent)) as unknown as string,
+    })
+  })
+
+  it('keeps dollar replacement patterns literal when rewriting missing-package importer URLs', async () => {
+    const f = fixture('@deepseek-ai/dsh-core', 'dsh-$&-profile-resolution-')
+    file(join(f.profile.dir, 'package.json'), JSON.stringify({
+      name: 'dsh-profile-web',
+      private: true,
+      imports: { '#missing-package': 'no-such-package' },
+    }))
+    const registration = installRuntimeInterception(await resolutionOf(f))
+    registrations.push(registration)
+    const parent = pathToFileURL(join(f.profile.dir, 'entry.mjs')).href
+    await expect(importFrom('#missing-package', parent)).rejects.toMatchObject({
+      code: 'ERR_MODULE_NOT_FOUND',
+      message: expect.stringContaining(fileURLToPath(parent)) as unknown as string,
+    })
   })
 
   it('delegates undeclared local packages and non-package specifiers to Node', async () => {

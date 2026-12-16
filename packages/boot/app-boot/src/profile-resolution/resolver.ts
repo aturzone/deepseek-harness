@@ -801,6 +801,11 @@ function internalModules(): InternalModules {
   }
 }
 
+/** Escape `$` replacement patterns so a string can be used as a literal replacement argument. */
+function literalReplacement(value: string): string {
+  return value.replaceAll('$', '$$$$')
+}
+
 /**
  * Replace a resolver error's message and the same text in its stack.
  * Node's module-hooks thread serializes errors and returns the stack accessor as a read-only configurable
@@ -813,7 +818,7 @@ function replaceErrorMessage(error: Error, message: string): void {
   error.message = message
   /* v8 ignore next -- Node's resolver errors always carry a stack */
   if (stack === undefined) return
-  const replaced = stack.replace(originalMessage, message)
+  const replaced = stack.replace(originalMessage, literalReplacement(message))
   if (!Reflect.set(error, 'stack', replaced)) Object.defineProperty(error, 'stack', { value: replaced })
 }
 
@@ -822,7 +827,10 @@ function throwWithImporter(error: unknown, routedParent: string, parent: string)
   if (error instanceof Error && (code === 'ERR_MODULE_NOT_FOUND' || code === 'ERR_PACKAGE_PATH_NOT_EXPORTED')) {
     const routedPath = fileURLToPath(routedParent)
     const parentPath = fileURLToPath(parent)
-    replaceErrorMessage(error, error.message.replaceAll(routedParent, parent).replaceAll(routedPath, parentPath))
+    const message = error.message
+      .replaceAll(routedParent, literalReplacement(parent))
+      .replaceAll(routedPath, literalReplacement(parentPath))
+    replaceErrorMessage(error, message)
   }
   throw error
 }
@@ -841,11 +849,11 @@ function throwWithoutCjsAnchor(error: unknown, anchor: string): never {
     const replacement = remaining.length === 0
       ? ''
       : `\nRequire stack:\n${remaining.map(path => `- ${path}`).join('\n')}`
-    error.message = originalMessage.replace(originalBlock, replacement)
+    error.message = originalMessage.replace(originalBlock, literalReplacement(replacement))
     resolved.requireStack = remaining
     const stack = error.stack
     /* v8 ignore next -- Node's resolver errors always carry a stack */
-    if (stack !== undefined) error.stack = stack.replace(originalMessage, error.message)
+    if (stack !== undefined) error.stack = stack.replace(originalMessage, literalReplacement(error.message))
   }
   throw error
 }
