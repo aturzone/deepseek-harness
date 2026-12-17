@@ -100,8 +100,10 @@ async function reconcile(before: ProfileManifest, dir: string, anchor: string, o
   const previous = after.dsh?.profile?.bundles ?? []
   const unsupported: string[] = []
   const bundles = previous.filter((name) => {
-    if (!beforeDeps.has(name) && !dependencies.includes(name)) return true
-    return dependencies.includes(name) && bundleManifest(name, dir, anchor) !== undefined
+    // Keep a still-declared selection: while pnpm replaces node_modules its installed manifest can be unreadable or
+    // temporarily lack bundle metadata, and dropping the row would silently disable the plugin. A dependency that is
+    // gone drops its row; an installation-owned name that was never a dependency stays as it was.
+    return !beforeDeps.has(name) || dependencies.includes(name)
   })
   for (const name of dependencies) {
     if (beforeDeps.has(name)) continue

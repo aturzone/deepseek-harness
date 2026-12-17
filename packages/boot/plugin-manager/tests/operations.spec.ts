@@ -951,6 +951,33 @@ it('retains built-in layers, removes deleted dependencies and warns about plain 
   expect(messages.join('')).toContain('plain dependency')
 })
 
+it('keeps a still-declared selected bundle when its installed manifest is unreadable during an update', async () => {
+  const { context, dir, pnpm } = fixture()
+  install(dir, 'keep')
+  const manifest = readProfileManifest('test', dir)
+  manifest.dsh = { profile: { bundles: ['keep'] } }
+  writeFileSync(join(dir, 'package.json'), JSON.stringify(manifest))
+  // An update window can leave the declared dependency's node_modules entry momentarily absent.
+  pnpm.mutate = () => { rmSync(join(dir, 'node_modules', 'keep'), { recursive: true, force: true }) }
+  expect(await runProfilePnpm(context, ['update'], { execution: 'service', outputBytes: 100 }))
+    .toMatchObject({ exitCode: 0 })
+  expect(readProfileManifest('test', dir).dsh?.profile?.bundles).toEqual(['keep'])
+})
+
+it('keeps a still-declared selected bundle when its installed manifest lacks bundle metadata mid-update', async () => {
+  const { context, dir, pnpm } = fixture()
+  install(dir, 'keep')
+  const manifest = readProfileManifest('test', dir)
+  manifest.dsh = { profile: { bundles: ['keep'] } }
+  writeFileSync(join(dir, 'package.json'), JSON.stringify(manifest))
+  pnpm.mutate = (target) => {
+    writeFileSync(join(target, 'node_modules', 'keep', 'package.json'), JSON.stringify({ name: 'keep', version: '1.0.0' }))
+  }
+  expect(await runProfilePnpm(context, ['update'], { execution: 'service', outputBytes: 100 }))
+    .toMatchObject({ exitCode: 0 })
+  expect(readProfileManifest('test', dir).dsh?.profile?.bundles).toEqual(['keep'])
+})
+
 it('preserves a package-manager selected new bundle without adding it twice', async () => {
   const { context, dir, pnpm } = fixture()
   writeFileSync(join(dir, 'package.json'), '{}')
