@@ -18,6 +18,50 @@ rc.3-based and pending rebase; newest shipped fix `fix/hmr-module-graph-child-fi
 `/home/atur/Workspace/deepseek-harness` (see `migration/DEBIAN-WORKSPACE-2026-11-23.md`). All 19 branches were
 rebased onto `origin/master` = `dsh-v0.2.3-alpha.2` (`4b399c39a6`); tips are in the 2026-11-23 entry below.
 
+### 2026-12-17 — real-job run: #15900 bundle-selection drop fixed; rc.3 synced
+
+**Rules and access.** Re-read `CONTRIBUTING.md` and `.github/issue-management/README.md`; external PRs remain
+unaccepted and upstream `permissions.push` is still `false`.
+
+**Sync:** upstream released `dsh-v0.3.0-rc.3` = `d87fa15ef2` (+247 over rc.2); main clone and fork `master`
+fast-forwarded to it. Host runtime stays `0.3.0-rc.1`.
+
+**Needs scan (2026-12-17).** No maintainer replies anywhere. New reports include #15900 (plugin updates silently drop
+`dsh.profile.bundles` rows), #15899 (Windows auto-update NSIS failure), #15897/#15892 (deepseek-flash repeated calls),
+#15896 (Windows CLI startup time), #15886 (CPU in coding), #15857 (subagent runaway loop — no per-turn budget), #15901
+(plugin `engines.dsh` catalog entries), #15902 (browser-use toolLoading), #15486 (forge-gitlab MR lists on GitLab 17.4),
+#15524 (Windows slash-prefixed drive paths), #15756/#15817/#15732 (Windows desktop API / CUA screenshots), #15792
+(preview copy truncation), #15805/#15806. Open quietorbyte suggestions with no maintainer reply: #14868 (early abort on
+overflow usage), #14859, #15156, #15163, #15160.
+
+**One real item — #15900 (plugin update silently drops declared bundle rows).** Confirmed from source on rc.3:
+`reconcile()` in `packages/boot/plugin-manager/src/operations.ts` kept a previously selected `dsh.profile.bundles` row
+only while `dependencies.includes(name) && bundleManifest(name, dir, anchor) !== undefined`. During pnpm updates the
+dependency stays declared while the installed package can be momentarily unreadable or lack its bundle metadata, so
+the row was dropped. Fixed on **`fix/plugin-reconcile-keeps-declared-bundles` @ `82a08eb7be`**: the filter keeps a
+still-declared selection (installation-owned rows that were never dependencies stay unchanged); only a dependency
+removed from `dependencies` drops its row. Regressions cover a still-declared selection whose `node_modules` entry is
+momentarily absent and one whose installed manifest temporarily lacks `dsh.bundle`. Evidence: plugin-manager
+**501/501**, `operations.ts` **100%** coverage, `tsc -b` 0, oxlint 0. Commented `#discussioncomment-20476328` with root
+cause, compare link, trade-off (a permanently non-bundle declared row now surfaces as a skipped-bundle warning at boot
+rather than being removed silently) and "not merged".
+
+**Patch queue (#15491):** updated to nine branches — six rc.1-gated, two rc.2 (`fix/stream-idle-default-from-timeout`,
+`fix/replace-pattern-dollar-paths`), and the new rc.3 branch (`fix/plugin-reconcile-keeps-declared-bundles`); the older
+ones are queued for retargeting.
+
+**Status:** merged upstream = 0.
+
+**Open decision:** Persian pack and bidi stopgap are public/announced; the core `fa` dictionary + RTL direction
+decision remains open.
+
+**Checks run:** plugin-manager 501/501 with `operations.ts` 100% coverage (proxy vars unset for loopback suites),
+`tsc -b packages/boot/plugin-manager` 0, oxlint 0, pre-push typecheck on the new branch.
+
+**Next:** #14868 is design-level (pi-ai 1.10.0 still emits `done` only after the HTTP stream ends; early abort needs a
+fetch-level usage interception and synthesized finish) — post the verified analysis; then #15805; then retarget the
+rc.1/rc.2 queue branches to rc.3.
+
 ### 2026-12-16 — real-job run: #15807 `$` path replacement fixed; needs list updated
 
 **Rules and access.** Re-read `CONTRIBUTING.md` and `.github/issue-management/README.md`; external PRs remain
@@ -712,7 +756,7 @@ direction; durable fix remains the unmerged core branch.
 
 ## Baseline facts
 
-- Upstream accepted/merged: **0** (re-verified 2026-12-16; no merged PR has ever existed).
+- Upstream accepted/merged: **0** (re-verified 2026-12-17; no merged PR has ever existed).
 - Upstream business: external PRs closed (`CONTRIBUTING.md:9`); Issues disabled; Discussions only.
 - Community expert engagement: PerryLink (not DeepSeek-affiliated) confirmed the settings bug on `fcc0ad46` and proposed a refinement we implemented.
 - Patches are on the fork `aturzone/deepseek-harness`; upstream `origin` remains canonical.
