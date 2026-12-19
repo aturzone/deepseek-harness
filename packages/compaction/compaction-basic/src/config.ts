@@ -33,6 +33,7 @@ const POLICY_CONFIG_KEYS = [
   'maxTokens',
   'compactionRetries',
   'maxOverflowRetries',
+  'modelSwitchRetries',
 ] as const
 
 /** Complete public top-level configuration key set. */
@@ -104,6 +105,7 @@ export function resolveConfig(config: BasicCompactionConfig = {}): ResolvedConfi
     maxTokens,
     compactionRetries: config.compactionRetries ?? 1,
     maxOverflowRetries: config.maxOverflowRetries ?? 1,
+    modelSwitchRetries: config.modelSwitchRetries ?? 1,
     modelPolicies,
     auto: config.auto ?? true,
   })
@@ -135,6 +137,7 @@ export function resolveTargetPolicy(
     maxTokens: override?.maxTokens ?? config.maxTokens,
     compactionRetries: override?.compactionRetries ?? config.compactionRetries,
     maxOverflowRetries: override?.maxOverflowRetries ?? config.maxOverflowRetries,
+    modelSwitchRetries: override?.modelSwitchRetries ?? config.modelSwitchRetries,
   })
 }
 
@@ -213,6 +216,7 @@ export function resolveCompactSpec(
     maxTokens: policy.maxTokens,
     compactionRetries: policy.compactionRetries,
     maxOverflowRetries: policy.maxOverflowRetries,
+    modelSwitchRetries: policy.modelSwitchRetries,
   })
 }
 
@@ -285,6 +289,7 @@ function validatePolicy(
   const maxTokens = config.maxTokens
   const compactionRetries = config.compactionRetries
   const maxOverflowRetries = config.maxOverflowRetries
+  const modelSwitchRetries = config.modelSwitchRetries
   if (thresholdRatio !== undefined) assertRatio(`${name}.thresholdRatio`, thresholdRatio)
   if (headroomTokens !== undefined) assertNonNegativeInteger(`${name}.headroomTokens`, headroomTokens)
   if (retainRatio !== undefined) assertRatio(`${name}.retainRatio`, retainRatio)
@@ -298,6 +303,9 @@ function validatePolicy(
   }
   if (maxOverflowRetries !== undefined) {
     assertNonNegativeInteger(`${name}.maxOverflowRetries`, maxOverflowRetries)
+  }
+  if (modelSwitchRetries !== undefined) {
+    assertNonNegativeInteger(`${name}.modelSwitchRetries`, modelSwitchRetries)
   }
 
   validateSummarizationPair(config, name)

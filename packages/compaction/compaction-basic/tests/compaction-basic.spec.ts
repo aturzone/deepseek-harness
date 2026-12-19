@@ -339,6 +339,7 @@ describe('compact configuration and defaults', () => {
       maxTokens: 65_536,
       compactionRetries: 1,
       maxOverflowRetries: 1,
+      modelSwitchRetries: 1,
       modelPolicies: [],
       auto: true,
     })
@@ -434,6 +435,7 @@ describe('compact configuration and defaults', () => {
         maxTokens: 512,
         compactionRetries: 2,
         maxOverflowRetries: 3,
+        modelSwitchRetries: 4,
       }],
     }), { provider: 'ratio-provider', model: 'ratio-model' })
     expect(resolveCompactSpec(ratioOverride, 2_000, 0)).toMatchObject({
@@ -444,6 +446,7 @@ describe('compact configuration and defaults', () => {
       maxTokens: 512,
       compactionRetries: 2,
       maxOverflowRetries: 3,
+      modelSwitchRetries: 4,
     })
   })
 
@@ -532,6 +535,8 @@ describe('compact configuration and defaults', () => {
       [{ modelPolicies: [{ provider: MODEL, model: MODEL, headroomTokens: -1 }] }, /headroomTokens.*non-negative integer/],
       [{ compactionRetries: -1 }, /compactionRetries/],
       [{ maxOverflowRetries: -1 }, /maxOverflowRetries/],
+      [{ modelSwitchRetries: -1 }, /modelSwitchRetries/],
+      [{ modelSwitchRetries: 0.5 }, /modelSwitchRetries.*non-negative integer/],
       [{ auto: 'yes' }, /auto must be a boolean/],
       [{ summarizationProvider: 1 }, /summarizationProvider must be a string/],
       [{ summarizationModel: 1 }, /summarizationModel must be a string/],
@@ -1928,6 +1933,38 @@ describe('model-switch pressure', () => {
     })
     await request(ctx, session, { provider: 'small', model: 'small' })
     expect(adapter.lastOptions).toBeUndefined()
+  })
+
+  it('caps paid model-switch compaction retries and fails fast until the route changes', async () => {
+    const { ctx, adapter } = harness({ modelSwitchRetries: 1 }, {
+      kind: 'error', failure: { code: 'AUTH', message: 'summary credentials expired' },
+    })
+    const calls = vi.spyOn(adapter, 'stream')
+    const session = await conversation(fixtureCtx, 4, 'fixture '.repeat(80))
+    const selected = { provider: 'small', model: 'small' }
+
+    // The first attempt and its one configured retry reach the summarizer and fail.
+    await expect(request(ctx, session, selected)).rejects.toMatchObject({ code: 'MODEL_SWITCH_COMPACTION_FAILED' })
+    await expect(request(ctx, session, selected)).rejects.toMatchObject({ code: 'MODEL_SWITCH_COMPACTION_FAILED' })
+    expect(calls).toHaveBeenCalledTimes(2)
+    expect(session.snapshotEvents().filter(event => event.type === 'compaction/start')).toHaveLength(2)
+
+    // Later turns fail fast without another summarization call or compaction transaction.
+    await expect(request(ctx, session, selected)).rejects.toMatchObject({ code: 'MODEL_SWITCH_COMPACTION_FAILED' })
+    await expect(request(ctx, session, selected)).rejects.toMatchObject({ code: 'MODEL_SWITCH_COMPACTION_FAILED' })
+    expect(calls).toHaveBeenCalledTimes(2)
+    expect(session.snapshotEvents().filter(event => event.type === 'compaction/start')).toHaveLength(2)
+
+    // A different destination is a new switch signature with its own fresh budget.
+    const other = { provider: 'small', model: 'other' }
+    await expect(request(ctx, session, other)).rejects.toMatchObject({ code: 'MODEL_SWITCH_COMPACTION_FAILED' })
+    expect(calls).toHaveBeenCalledTimes(3)
+
+    // Selecting the committed route clears the latch; a later switch starts over.
+    await expect(request(ctx, session, { provider: MODEL, model: MODEL }))
+      .resolves.toEqual({ provider: MODEL, model: MODEL })
+    await expect(request(ctx, session, selected)).rejects.toMatchObject({ code: 'MODEL_SWITCH_COMPACTION_FAILED' })
+    expect(calls).toHaveBeenCalledTimes(4)
   })
 
   it.each([false, true])('requires a valid small-window policy even for short history (override: %s)', async (override) => {

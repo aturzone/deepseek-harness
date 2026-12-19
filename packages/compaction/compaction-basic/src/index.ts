@@ -77,6 +77,14 @@ function routedTarget(session: Session): SummaryRoute | undefined {
   return completeRoute(session.requestHeader()?.config)
 }
 
+/** The last failed model-switch compaction: which switch failed, after how many paid turns, and why. */
+interface ModelSwitchFailure {
+  readonly signature: string
+  readonly failures: number
+  readonly message: string
+  readonly cause: unknown
+}
+
 /**
  * Output tokens the routed request reserves, which the provider charges to the
  * same window as the prompt. The effective envelope's own cap wins; otherwise
@@ -111,6 +119,7 @@ const summarizationModelSchema = z.string()
 const maxTokensSchema = z.number().step(1).min(1)
 const compactionRetriesSchema = z.number().step(1).min(0)
 const maxOverflowRetriesSchema = z.number().step(1).min(0)
+const modelSwitchRetriesSchema = z.number().step(1).min(0)
 
 const modelPolicy: z<ModelCompactPolicyConfig> = z.object({
   provider: z.string().required(),
@@ -124,6 +133,7 @@ const modelPolicy: z<ModelCompactPolicyConfig> = z.object({
   maxTokens: maxTokensSchema,
   compactionRetries: compactionRetriesSchema,
   maxOverflowRetries: maxOverflowRetriesSchema,
+  modelSwitchRetries: modelSwitchRetriesSchema,
 })
 
 /**
@@ -147,6 +157,7 @@ export class BasicCompactionEngine extends CompactionEngine {
     maxTokens: maxTokensSchema,
     compactionRetries: compactionRetriesSchema,
     maxOverflowRetries: maxOverflowRetriesSchema,
+    modelSwitchRetries: modelSwitchRetriesSchema,
     modelPolicies: z.array(modelPolicy),
     auto: z.boolean(),
   })
@@ -157,6 +168,7 @@ export class BasicCompactionEngine extends CompactionEngine {
   private readonly warnedPressureConfigTargets = new Set<string>()
   private readonly overflowRetries = new WeakMap<Agent, number>()
   private readonly overflowAgents = new WeakMap<Session, Agent>()
+  private readonly modelSwitchFailures = new WeakMap<Session, ModelSwitchFailure>()
   /** Registered at construction; `summarize()` awaits it, so no read precedes readiness. */
   private readonly answeredRoute: Promise<ProjectionHandle<AnsweredRoute>>
 
@@ -195,15 +207,35 @@ export class BasicCompactionEngine extends CompactionEngine {
       if (signal.aborted) return next()
       const switched = switchedHeader(agent.session.requestHeader(), modelSelection)
       if (switched !== undefined) {
+        const signature = JSON.stringify(switched)
+        const failure = this.modelSwitchFailures.get(agent.session)
+        if (failure?.signature === signature) {
+          const policy = resolveTargetPolicy(this.config, switched.config)
+          if (failure.failures > policy.modelSwitchRetries) {
+            // A fixed switch keeps the same context and target, so another paid compaction cannot succeed until the
+            // context shrinks or another selection changes the signature. Fail fast instead of repeating the cost.
+            throw new LlmError(
+              `Cannot switch to ${modelSelection.provider}/${modelSelection.model}: context compaction already failed `
+              + `${failure.failures} times (${failure.message}) and automatic retries are exhausted `
+              + `(modelSwitchRetries=${policy.modelSwitchRetries}). The previous request model is preserved; `
+              + 'compact manually or select a model with a larger context window.',
+              'MODEL_SWITCH_COMPACTION_FAILED',
+              { cause: failure.cause },
+            )
+          }
+        }
         // The step's route is fixed here, and the claimed input is still
         // recoverable: a failure returns it to the queue instead of losing it
         // behind `step/start`. The previous route summarizes the history.
         try {
           const result = await this.compactPressure(agent, switched, signal, true)
+          this.modelSwitchFailures.delete(agent.session)
           if (result !== null) logResult(result, 'model switch')
         } catch (error: unknown) {
           signal.throwIfAborted()
           const message = error instanceof Error ? error.message : String(error)
+          const failures = failure?.signature === signature ? failure.failures + 1 : 1
+          this.modelSwitchFailures.set(agent.session, { signature, failures, message, cause: error })
           throw new LlmError(
             `Cannot switch to ${modelSelection.provider}/${modelSelection.model}: context compaction failed: ${message}. `
             + 'The previous request model is preserved; retry or select a model with a larger context window.',
@@ -213,6 +245,7 @@ export class BasicCompactionEngine extends CompactionEngine {
         }
         return next()
       }
+      this.modelSwitchFailures.delete(agent.session)
       try {
         const result = await this.compactIfNeeded(agent, 'pressure', signal)
         if (result !== null) logResult(result, 'step pressure')
@@ -232,6 +265,7 @@ export class BasicCompactionEngine extends CompactionEngine {
     // A successful response starts a fresh overflow-recovery sequence even
     // when tool calls continue the same turn into another request.
     ctx.on('session/event', (session, event) => {
+      if (event.type === 'compaction/end' && event.data.error === undefined) this.modelSwitchFailures.delete(session)
       if (event.type !== 'assistant/message') return
       const agent = this.overflowAgents.get(session)
       if (agent !== undefined) this.overflowRetries.delete(agent)

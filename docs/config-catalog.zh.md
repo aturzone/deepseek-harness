@@ -1059,6 +1059,8 @@ export interface CompactionPolicyConfig {
   compactionRetries?: number
   /** Maximum retries after canonical context overflow; `0` disables recovery. Defaults to `1`. */
   maxOverflowRetries?: number
+  /** Extra turns that may retry a failed model-switch compaction before later turns fail fast without summarizing. Defaults to `1`. */
+  modelSwitchRetries?: number
 }
 
 /** Exact provider/model override merged over the default compaction policy. */
