@@ -18,6 +18,63 @@ rc.3-based and pending rebase; newest shipped fix `fix/hmr-module-graph-child-fi
 `/home/atur/Workspace/deepseek-harness` (see `migration/DEBIAN-WORKSPACE-2026-11-23.md`). All 19 branches were
 rebased onto `origin/master` = `dsh-v0.2.3-alpha.2` (`4b399c39a6`); tips are in the 2026-11-23 entry below.
 
+### 2026-12-18/19 — consolidated run: rc.4 synced; #16069 compaction cost loop fixed; #15581 mostly superseded upstream
+
+**Schedule:** the 2026-12-18 delivery produced no run; nothing changed on our side that day. This run covers both days.
+Rules re-read; external PRs remain closed and upstream `permissions.push` is still `false`.
+
+**Sync:** upstream released `dsh-v0.3.0-rc.4` = `9e7a095561` (+73 over rc.3); main clone and fork `master`
+fast-forwarded. Runtime stays `0.3.0-rc.1`.
+
+**Needs scan (12-18/19).** No maintainer replies. New reports include #16069 (MODEL_SWITCH_COMPACTION_FAILED
+loop: 3,721 attempts / ~1.55B tokens over 9 hours), #16080/#15617 (updater failures), #16075/#15524 (Windows `/D:/`
+links), #16071/#15732/#15817 (CUA WINDOW_CHANGED), #16070 (Desktop forwardWebRequest strips content-length),
+#16079/#16077 (CUA docs/click), #16054 (timeline report model idea), #16073 (to-do dock idea), #15207
+(workspace-changes partial git packs), #15395 (HMR polling stalls), #13902 (compaction overflow deadlock, our lane),
+#16068 (archive toggle idea), and #15581 reconfirmed on npm rc.4 by shaofengshen. quietorbyte design items #14868,
+#14859, #15156, #15163, #15160 remain open with no maintainer reply.
+
+**One real item — #16069 (unbounded repeated model-switch compaction).** Confirmed from rc.4 source: the
+`agent/pre-step` handler (`packages/compaction/compaction-basic/src/index.ts` ~191-216) forced
+`compactPressure(agent, switched, signal, true)` whenever `switchedHeader()` reported a pending route change; on
+failure it threw `MODEL_SWITCH_COMPACTION_FAILED`, returning the claimed input to the queue and preserving the
+previous model — leaving the same selection and same context, so every later turn paid for the same summarization
+again. Fixed on **`fix/model-switch-compaction-circuit-breaker` @ `3edae6a59d`**: a per-session failure latch keyed by
+`JSON.stringify(switched)`; the first failure plus up to `modelSwitchRetries` extra turns may attempt compaction,
+after which later turns fail fast with the same code and a message naming the exhaustion, without a summarizer call
+or compaction transaction. The latch clears on a successful `compaction/end` (e.g. manual `/compact`), when the
+committed route is selected again, or when a different switch signature is attempted. `modelSwitchRetries` is a
+validated policy field (top-level and per-`modelPolicies`, non-negative integer, default 1); README en/zh, pairing,
+and the config catalog were regenerated. Deliberately no auto-fallback: the explicit failure stays, now free and
+actionable. Evidence: compaction-basic **182/182**, `index.ts` and `config.ts` at **100%** coverage, `tsc -b` 0,
+oxlint 0, catalog + pairing checks clean. Commented `#discussioncomment-20536913`, not merged.
+
+**#15581 follow-up (fixed on upstream master, absent from the npm rc.4 tag).** Reconfirmation on Desktop
+0.3.0-rc.4 explained from git: upstream **#9185** (`dc07d55322`, 2026-12-14) rewrote `parseCommand()` to walk `<p>`
+blocks; it is in the rc.4 master sync (`9e7a095561`) but **not** in the release tag `dsh-v0.3.0-rc.4`
+(`22a53e17f6`; `inParagraph` count 0 in the tag tree vs 4 on master), so the npm rc.4 build still ships the old
+parser. Our fork branch `fix/im-normalized-command-parsing` is **retired as superseded** (rebase aborted, nothing
+pushed). Residual gap verified from master source and noted in the comment: `parseCommand()` returns `undefined`
+when a hoisted `quote` envelope precedes the paragraph (`intake.ts:682`), and #9185's tests do not cover `quote`.
+Commented `#discussioncomment-20536936`. Other queue branches were checked against rc.4 master markers — none
+superseded.
+
+**Patch queue (#15491):** updated — the IM row removed as superseded, the model-switch branch added; nine branches
+listed (six rc.1-gated pending retarget, two rc.2, one rc.3, one rc.4).
+
+**Status:** merged upstream = 0.
+
+**Open decision:** Persian pack and bidi stopgap are public/announced; the core `fa` dictionary + RTL direction
+decision remains open.
+
+**Checks run:** compaction-basic 182/182 with scoped `index.ts`/`config.ts` 100% coverage (proxies unset for loopback
+suites), `tsc -b packages/compaction/compaction-basic` 0, oxlint 0 on the four changed files, `verify-config-catalog`,
+README pairing check, pre-push typecheck on the new branch, git ancestry + tag-tree checks for #9185, marker greps on
+rc.4 master for the other queue branches.
+
+**Next:** #13902 (compaction overflow recovery deadlock, design-level summarization-input sizing), #15805, #14868;
+retarget the six rc.1 queue branches to rc.4; watch for the next upstream release (which should carry #9185).
+
 ### 2026-12-17 — real-job run: #15900 bundle-selection drop fixed; rc.3 synced
 
 **Rules and access.** Re-read `CONTRIBUTING.md` and `.github/issue-management/README.md`; external PRs remain
@@ -756,7 +813,7 @@ direction; durable fix remains the unmerged core branch.
 
 ## Baseline facts
 
-- Upstream accepted/merged: **0** (re-verified 2026-12-17; no merged PR has ever existed).
+- Upstream accepted/merged: **0** (re-verified 2026-12-19; no merged PR has ever existed).
 - Upstream business: external PRs closed (`CONTRIBUTING.md:9`); Issues disabled; Discussions only.
 - Community expert engagement: PerryLink (not DeepSeek-affiliated) confirmed the settings bug on `fcc0ad46` and proposed a refinement we implemented.
 - Patches are on the fork `aturzone/deepseek-harness`; upstream `origin` remains canonical.
