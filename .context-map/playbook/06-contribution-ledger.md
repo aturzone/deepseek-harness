@@ -18,6 +18,51 @@ rc.3-based and pending rebase; newest shipped fix `fix/hmr-module-graph-child-fi
 `/home/atur/Workspace/deepseek-harness` (see `migration/DEBIAN-WORKSPACE-2026-11-23.md`). All 19 branches were
 rebased onto `origin/master` = `dsh-v0.2.3-alpha.2` (`4b399c39a6`); tips are in the 2026-11-23 entry below.
 
+### 2026-12-20 14:00 — first scheduled drain: #16151/#16092 answered; #15581 legacy rewrite; #16124 replay-usage fixed
+
+**Rules.** Re-read `CONTRIBUTING.md`, `.github/issue-management/README.md`, `STYLE.md`, `DRAIN.md` and the
+2026-12-20 needs list. External PRs remain unaccepted, upstream unchanged at `v0.3.0-rc.4` (`9e7a095561`),
+repository `permissions.push=false`.
+
+**Q&A drain (2).** Both answered in English, source-verified on `9e7a095561`, with what was read vs tested:
+- #16151 (`#discussioncomment-20564785`): UNKNOWN_TOOL on advertised `bash` does not require removal; `ToolStep.declares`
+  compares definition identity (`packages/core/tools/src/step.ts:44-46`), `ctx.tools.execute()` filters by it
+  (`packages/core/tools/src/index.ts:559-562`), and `tool-bash` replaces its definition with a fresh `bashTool(...)`
+  when `ctx.jobs` arrives/reloads (`packages/shell/tool-bash/src/index.ts:649-667`). Tool-registry notices only diff
+  names (`packages/core/agent-loop/src/agent.ts:674-687`), so same-name swaps are silent. Existing regression
+  `tool-updates.spec.ts:247-275` covers remove/replace. Traces decision left to maintainers.
+- #16092 (`#discussioncomment-20564786`): `McpTemplateBinding` collects credential refs
+  (`packages/mcp/mcp-client/src/credentials.ts:36-44`); `connection.ts:361-365` listens to
+  `credentials/reference-updated` and `:323-351` rebuilds only when resolved config differs; the local provider
+  watches external edits (`packages/credentials/credentials-local/src/index.ts:565-577`). Paseo 0.21.6's arbitrary
+  token file is not watched. `inject: [credentials]` requirement noted at `mcp-manager/README.md:28` and
+  `mcp-client/README.md:123`; docs/hook decisions left to maintainers.
+
+**Legacy style fix.** Rewrote our English rc.4-update comment on Chinese thread #15581 (`DC_kwDOT3T1g84BOV5o`, URL
+`#discussioncomment-20536936` unchanged) into Chinese answer-first style, preserving the git/commit/tag/#9185 facts,
+fork-branch retirement, residual `quote` gap and mark-as-answer invite. Remaining backlog: `DC_kwDOT3T1g84BNv_T` on
+#15581 (older, superseded), #12275×2, #14406, #14937, #14472×2.
+
+**One real item — #16124 (llm-pi-ai replays zero usage, `max_tokens` clamps to 32768 floor).** Confirmed from rc.4
+source: `replay.ts` omitted usage and `replayedAssistant()` passed `emptyPiUsage()`, so pi-ai's
+`getLastAssistantUsageInfo()` found no anchor and estimated whole history from chars/3.5. Fixed on
+**`fix/pi-ai-replay-usage` @ `aeb76c7669`** (off `origin/master` `9e7a095561`): `PiAiReplayResponse` gains optional
+`usage` counts retained when nonzero, validated on read, and restored on replay; legacy states without usage and
+foreign history keep the zero fallback. README en/zh + pairing record updated. Regressions cover the round-trip
+context estimate, request-level `max_tokens` retention, and malformed usage degradation. Evidence: `llm-pi-ai`
+**627/627**, `replay.ts` **100%** coverage, pre-push typecheck **5/5**, oxlint 0, `verify-export-jsdoc`,
+`test:docs` 22/22. `doc-sync` ran 42/43 — `verify-doc-graphs` OOM at the 3072 MB heap cap (environmental).
+Commented `#discussioncomment-20565141`, not merged.
+
+**Patch queue (#15491):** updated to eleven rows (five rc.1 pending retarget, two rc.2, one rc.3, three rc.4:
+#16127, #16069, #16124); newest paragraph now leads with #16124.
+
+**Access:** `gh pr create` probe still fails with `CreatePullRequest` permission denial; repo `permissions.push=false`
+and policy unchanged. No PR submitted. **Status:** merged upstream = 0.
+
+**Open needs:** #16129 (PowerShell `$HOME` / fail-closed error semantics) and #16058 (rc.2 upgrade junction data
+deletion) still triage-first; retarget the five rc.1 queue branches to rc.4.
+
 ### 2026-12-20 — real-job run: #16127 DeepSeek tool_use/text ordering fixed; severe new reports triaged
 
 **Rules and access.** Re-read `CONTRIBUTING.md` and `.github/issue-management/README.md`; external PRs remain
