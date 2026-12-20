@@ -18,6 +18,51 @@ rc.3-based and pending rebase; newest shipped fix `fix/hmr-module-graph-child-fi
 `/home/atur/Workspace/deepseek-harness` (see `migration/DEBIAN-WORKSPACE-2026-11-23.md`). All 19 branches were
 rebased onto `origin/master` = `dsh-v0.2.3-alpha.2` (`4b399c39a6`); tips are in the 2026-11-23 entry below.
 
+### 2026-12-20 — real-job run: #16127 DeepSeek tool_use/text ordering fixed; severe new reports triaged
+
+**Rules and access.** Re-read `CONTRIBUTING.md` and `.github/issue-management/README.md`; external PRs remain
+unaccepted and upstream `permissions.push` is still `false`. Upstream unchanged at `v0.3.0-rc.4` (`9e7a095561`),
+0 drift; host runtime stays `0.3.0-rc.1`.
+
+**Needs scan (2026-12-20).** No maintainer replies anywhere. New reports:
+- #16127 (assistant `text` after `tool_use` in cross-provider history → DeepSeek `/anthropic` returns 400 and the
+  session is stuck) — **fixed today**.
+- #16129 (critical: PowerShell `$home = …` assignment to the read-only `$HOME` errors non-terminating, execution
+  continues, `Remove-Item -Recurse` deletes the real user profile; 5th recurrence claimed) — triage candidate, likely
+  design-level (pwsh error semantics / fail-closed tool scripts).
+- #16058 (upgrade 0.3.0-rc.2 auto-deleted connector-created data; severe) — triage candidate.
+- #16124 (llm-pi-ai replays assistants with `emptyPiUsage()`, pi-ai `clampMaxTokensToContext` overestimates the
+  prompt ~2.7x and clamps `max_tokens` to the 32768 floor; reporter gives a 4x-context workaround; stored messages
+  carry no per-message usage, so no bounded fix yet) — analysis candidate.
+- #16126 (transient TRANSPORT ends a turn), #16133 (cua-mcp maintenance sessions pollute Desktop host), #16139
+  (file browser ignores dot dirs — idea), #16138/#16136/#16134/#16130 (ideas), #15973 (token usage doubled after
+  1217 update), #16125/#16128 (Q&A slow).
+
+**One real item — #16127 (DeepSeek Messages rejects text after tool_use).** Confirmed from source on rc.4:
+`assistant()` in `packages/llm/llm-deepseek/src/serialize.ts:26-38` maps durable blocks in recorded order, and the
+final pass only merged adjacent same-role rows, hoisted tool results, and checked pairing — no block reorder. Fixed
+on **`fix/deepseek-assistant-block-order` @ `a89fd759aa`**: in the final pass each assistant message keeps its
+non-`tool_use` blocks in recorded order and moves its `tool_use` blocks after them (after merging; replay signatures
+already attached; durable content untouched). Regressions: cross-provider `[reasoning, tool_use(a), text,
+tool_use(b), text]` → `[thinking, text, text, tool_use(a), tool_use(b)]` with message unchanged; merged adjacent
+assistants `[tool_use, text]` → `[text, tool_use]`. Evidence: `llm-deepseek` **760/760**, `serialize.ts` at **100%**
+coverage, `tsc -b` 0, oxlint 0. Commented `#discussioncomment-20561028`, not merged.
+
+**Patch queue (#15491):** updated to ten rows (five rc.1-gated pending retarget, two rc.2, one rc.3, two rc.4 — the
+new #16127 branch and #16069); counts corrected after the IM retirement note.
+
+**Status:** merged upstream = 0.
+
+**Open decision:** Persian pack and bidi stopgap are public/announced; the core `fa` dictionary + RTL direction
+decision remains open.
+
+**Checks run:** `llm-deepseek` 760/760 with scoped `serialize.ts` 100% coverage (proxy vars unset for loopback
+suites), `tsc -b packages/llm/llm-deepseek` 0, oxlint 0 on both changed files, pre-push typecheck on the new branch.
+
+**Next:** triage the severe #16129 (PowerShell error semantics — can the pwsh tool set fail-closed handling safely?)
+and #16058 (connector data deletion during rc.2 upgrade); analyze #16124; retarget the five rc.1 queue branches to
+rc.4.
+
 ### 2026-12-18/19 — consolidated run: rc.4 synced; #16069 compaction cost loop fixed; #15581 mostly superseded upstream
 
 **Schedule:** the 2026-12-18 delivery produced no run; nothing changed on our side that day. This run covers both days.
@@ -813,7 +858,7 @@ direction; durable fix remains the unmerged core branch.
 
 ## Baseline facts
 
-- Upstream accepted/merged: **0** (re-verified 2026-12-19; no merged PR has ever existed).
+- Upstream accepted/merged: **0** (re-verified 2026-12-20; no merged PR has ever existed).
 - Upstream business: external PRs closed (`CONTRIBUTING.md:9`); Issues disabled; Discussions only.
 - Community expert engagement: PerryLink (not DeepSeek-affiliated) confirmed the settings bug on `fcc0ad46` and proposed a refinement we implemented.
 - Patches are on the fork `aturzone/deepseek-harness`; upstream `origin` remains canonical.
