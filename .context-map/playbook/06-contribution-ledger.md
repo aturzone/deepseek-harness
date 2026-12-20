@@ -18,6 +18,49 @@ rc.3-based and pending rebase; newest shipped fix `fix/hmr-module-graph-child-fi
 `/home/atur/Workspace/deepseek-harness` (see `migration/DEBIAN-WORKSPACE-2026-11-23.md`). All 19 branches were
 rebased onto `origin/master` = `dsh-v0.2.3-alpha.2` (`4b399c39a6`); tips are in the 2026-11-23 entry below.
 
+### 2026-12-20 22:00 — scheduled drain: #16079/#16169 answered; #14406 legacy rewrite; #16178 stop-shortcut key fixed
+
+**Rules.** Re-read `CONTRIBUTING.md`, `.github/issue-management/README.md`, `STYLE.md`, `DRAIN.md` and the
+2026-12-20 needs list. External PRs remain closed; upstream unchanged at `v0.3.0-rc.4` (`9e7a095561`),
+`viewerPermission=READ`, `permissions.push=false`; the `gh pr create` probe still fails with `CreatePullRequest`.
+
+**Q&A drain (2).** Both source-verified on `9e7a095561` with read-only scope stated and mark-as-answer invite:
+- #16079 (`#discussioncomment-20573631`, English): traced `COMMON_GUIDANCE` ("All methods are async" and
+  "Signatures show resolved return values after await") plus the `app.getWindow -> Window` catalog row to the
+  actual `Promise<CuaWindow>` return (`packages/computer-use/cua/src/guidance.ts:26`, `:32`, `:45`;
+  `packages/computer-use/cua/src/api.ts:258`; `packages/computer-use/cua/src/types.ts:379`; example
+  `packages/computer-use/cua-macos/README.md:138`). Gave the await-every-step workaround, left catalog wording to
+  maintainers, and did not rerun the reporter's drawing session.
+- #16169 (`#discussioncomment-20573632`, Chinese): verified installer path validation and staging have no ACL check or
+  repair (`apps/desktop/installer/path.nsh:4-116`, `:121-169`;
+  `apps/desktop/scripts/installer-directories.nsh:100-130`), the custom-directory picker exists
+  (`apps/desktop/installer/pages.nsh:244-250`), and the Electron `install_dir_access.cc:52` fatal precedes DSH log
+  initialization; retained the reporter's `icacls "*S-1-15-2-1:(OI)(CI)(RX)"` workaround, left installer/FAQ fixes to
+  maintainers, and stated no Windows reproduction.
+
+**Legacy style fix.** Rewrote #14406 comment `DC_kwDOT3T1g84BMFBX` (`#discussioncomment-19943511`, same URL) to
+Chinese, preserving the same carrier, U+FFFD replacement before durable storage, model/log equality, branch evidence,
+the `toWellFormed()`/code-point workaround, and unsupported poisoned-log repair; refreshed the three writer citations
+to current master (`packages/core/tools/src/batch.ts:251`, `packages/core/agent-loop/src/agent.ts:364`,
+`packages/compaction/compaction-tool-result-pruner/src/index.ts:165`) and branch tip `2b1071a4c9`. Remaining backlog:
+#12275×2, #14472×2.
+
+**One real item — #16178 (`wtype` virtual keys with `code: 'Escape'` abort turns).** Fixed input carried only the
+physical `code`, and the stop consumer matched `code === 'Escape'` without the logical `key`, so Tab/F12 reported with
+`code: 'Escape'` armed and cancelled a turn. Fixed on **`fix/stop-shortcut-logical-key` @ `85bbdd31dd`** (off
+`9e7a095561`): `ShortcutFixedInput` declares required logical `key` (`packages/client/shortcuts/src/client/types.ts:59-66`),
+the DOM adapter forwards `event.key` (`packages/client/shortcuts/src/client/dom.ts:90`), and the stop consumer requires
+`input.key === 'Escape'` (`packages/client/ui-conversation/src/client/stop-shortcut.ts:34-36`); README en/zh pairs and
+translation records updated. Regressions in `packages/client/shortcuts/tests/dom.client.spec.ts:216-223` and
+`packages/client/ui-conversation/tests/stop-shortcut.client.spec.ts:112-121` fail pre-fix and pass post-fix; evidence:
+focused Vitest **62/62** (4 files), pre-push typecheck **5/5**, oxlint 0 on changed TS files, `test:docs` **22/22**.
+Commented `#discussioncomment-20573951`, not merged; verified with synthetic `KeyboardEvent`s matching the reporter's
+table, not Firefox/Wayland/wtype locally. #16129 and #16058 remain open needs; not patched because safety/approval and
+installer-cleanup changes need maintainer design.
+
+**Patch queue (#15491):** updated to thirteen rows (five based on rc.4: #16069, #16127, #16124, #16171, #16178; five
+rc.1, two rc.2, and one rc.3 pending retarget); newest paragraph now leads with #16178 and keeps prior entries.
+
 ### 2026-12-20 18:00 — scheduled drain: #16098/#15785 answered; #14937 legacy rewrite; #16171 teardown flush fixed
 
 **Rules.** Re-read `CONTRIBUTING.md`, `.github/issue-management/README.md`, `STYLE.md`, `DRAIN.md` and the
