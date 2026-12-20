@@ -6,6 +6,7 @@ import type { ContentBlock, StreamChunk } from '@deepseek-ai/dsh-llm'
 import type { AssistantMessage, AssistantMessageEvent, Usage } from '@earendil-works/pi-ai'
 import { transformMessages } from '@earendil-works/pi-ai/api/transform-messages'
 import { getBuiltinModels } from '@earendil-works/pi-ai/providers/all'
+import { estimateContextTokens } from '@earendil-works/pi-ai/utils/estimate'
 import { toPiContext } from '../src/context.ts'
 import { toPiReplayState } from '../src/replay.ts'
 import { mapStopReason, mapUsage, toStreamChunks } from '../src/stream.ts'
@@ -403,6 +404,32 @@ describe('toPiContext', () => {
     })
   })
 
+  it('replays stored response usage so pi-ai anchors context estimates on the real prompt', () => {
+    const text = 'x'.repeat(100_000)
+    const state = toPiReplayState(assistant({
+      content: [{ type: 'text', text }],
+      usage: usage(30_000, 2_000, 4_000),
+    }))
+    expect(state.response).toMatchObject({
+      usage: { input: 30_000, output: 2_000, cacheRead: 4_000, cacheWrite: 0, totalTokens: 36_000 },
+    })
+    const context = toPiContext({
+      provider: 'deepseek',
+      model: 'deepseek-v4-flash',
+      messages: [createMessage({
+        role: 'assistant',
+        content: [{ type: 'text', text }],
+        source: { kind: 'model', provider: 'deepseek', model: 'deepseek-v4-flash', replayState: state },
+      })],
+    })
+    expect(estimateContextTokens(context.messages)).toMatchObject({
+      tokens: 36_000,
+      usageTokens: 36_000,
+      trailingTokens: 0,
+      lastUsageIndex: 0,
+    })
+  })
+
   it.each(['high', ''])('preserves provider thinking level %j through durable projection and replay', (providerThinkingLevel) => {
     const state = toPiReplayState(assistant({
       api: 'anthropic-messages',
@@ -680,6 +707,23 @@ describe('toPiContext', () => {
     ['non-string namespace', { ...validReplay, blocks: [{ type: 'tool-call', namespace: 1 }] }, 'namespace must be a string'],
     ['non-string signature', { ...validReplay, blocks: [{ type: 'text', textSignature: 1 }] }, 'textSignature must be a string'],
     ['non-boolean redaction', { ...validReplay, blocks: [{ type: 'reasoning', redacted: 'yes' }] }, 'redacted must be boolean'],
+    ['non-object usage', { ...validReplay, response: { ...validResponse, usage: 1 } }, 'usage must be an object'],
+    ['array usage', { ...validReplay, response: { ...validResponse, usage: [] } }, 'usage must be an object'],
+    ['missing usage count', {
+      ...validReplay,
+      response: { ...validResponse, usage: { input: 1, output: 2, cacheRead: 3, cacheWrite: 4 } },
+    }, 'usage.totalTokens must be a non-negative number'],
+    ['negative usage count', {
+      ...validReplay,
+      response: { ...validResponse, usage: { input: -1, output: 2, cacheRead: 3, cacheWrite: 4, totalTokens: 8 } },
+    }, 'usage.input must be a non-negative number'],
+    ['non-finite usage count', {
+      ...validReplay,
+      response: {
+        ...validResponse,
+        usage: { input: Number.POSITIVE_INFINITY, output: 2, cacheRead: 3, cacheWrite: 4, totalTokens: Infinity },
+      },
+    }, 'usage.input must be a non-negative number'],
   ])('degrades malformed replay state: %s', (_name, replayState, message) => {
     expectDegraded(replayState, message)
   })
@@ -758,6 +802,7 @@ describe('toStreamChunks', () => {
             provider: 'deepseek',
             model: 'deepseek-v4-flash',
             stopReason: 'stop',
+            usage: { input: 3, output: 2, cacheRead: 0, cacheWrite: 0, totalTokens: 5 },
           },
           blocks: [{ type: 'text' }],
         },
