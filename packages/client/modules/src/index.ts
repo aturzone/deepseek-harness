@@ -14,8 +14,7 @@ import { dirname, isAbsolute, join } from 'node:path'
 import { Readable } from 'node:stream'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { isDeepStrictEqual } from 'node:util'
-import { Service } from '@deepseek-ai/cordis'
-import type { Context } from '@deepseek-ai/cordis'
+import { Context, FiberState, Service } from '@deepseek-ai/cordis'
 import type { Entry } from '@deepseek-ai/cordis-plugin-loader'
 import type { IndexInjection } from '@deepseek-ai/dsh-host-webserver'
 import type { Principal } from '@deepseek-ai/dsh-typert-protocol'
@@ -633,6 +632,14 @@ window.__ModuleLoader__={
   return rows
 }
 
+/** Whether this service or its root has begun unloading. */
+function inTeardown(ctx: Context): boolean {
+  const own = ctx.fiber
+  const root = ctx[Context.root].fiber
+  return own.uid === null || own.state === FiberState.UNLOADING || own.state === FiberState.DISPOSED
+    || root.uid === null || root.state === FiberState.UNLOADING || root.state === FiberState.DISPOSED
+}
+
 /**
  * The web plugin table service: incremental `dsh.client` scan + wire composition
  * + bundle and package-asset route + index injection rows. Construction runs
@@ -676,6 +683,7 @@ export class ClientModuleRegistry extends Service {
     // same dirty set (Set idempotence makes the overlap harmless). An entry-less
     // fiber is a child plugin or a manual mount — never a loader row; O(1) drop.
     ctx.on('internal/plugin', (fiber) => {
+      if (inTeardown(ctx)) return
       const entryName = fiber.entry?.options.name
       if (entryName === undefined) return
       this.dirty.add(entryName)
@@ -683,6 +691,10 @@ export class ClientModuleRegistry extends Service {
       this.flushQueued = true
       queueMicrotask(() => {
         this.flushQueued = false
+        if (inTeardown(ctx)) {
+          this.dirty.clear()
+          return
+        }
         this.flush((err) => { ctx.logger.warn(err) })
       })
     })

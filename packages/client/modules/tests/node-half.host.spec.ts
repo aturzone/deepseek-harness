@@ -363,6 +363,48 @@ describe('client bundle activation', () => {
     expect(emptyScans).toHaveBeenCalledTimes(1)
   })
 
+  it('ignores Loader entry changes once root teardown has started', async () => {
+    const name = '@fixture/teardown-listener'
+    writeBuiltPackage(name, {})
+    const names = [name]
+    const scans = vi.fn()
+    const { context, service, route } = constructWithRoute(names, { onEntries: scans })
+    await route
+    expect(service.graph().entries.map(entry => entry.id)).toEqual(names)
+    scans.mockClear()
+
+    names.pop()
+    const disposal = context.fiber.dispose()
+    expect(context.fiber.state).toBe(FiberState.UNLOADING)
+    emitLoaderEntryChange(context, name)
+    await disposal
+    await Promise.resolve()
+
+    expect(scans).not.toHaveBeenCalled()
+    expect(service.graph().entries.map(entry => entry.id)).toEqual([name])
+  })
+
+  it('drops a queued composition flush when teardown begins before its microtask runs', async () => {
+    const name = '@fixture/teardown-microtask'
+    writeBuiltPackage(name, {})
+    const names = [name]
+    const scans = vi.fn()
+    const { context, service, route } = constructWithRoute(names, { onEntries: scans })
+    await route
+    expect(service.graph().entries.map(entry => entry.id)).toEqual(names)
+    scans.mockClear()
+
+    names.pop()
+    emitLoaderEntryChange(context, name)
+    const disposal = context.fiber.dispose()
+    expect(context.fiber.state).toBe(FiberState.UNLOADING)
+    await disposal
+    await Promise.resolve()
+
+    expect(scans).not.toHaveBeenCalled()
+    expect(service.graph().entries.map(entry => entry.id)).toEqual([name])
+  })
+
   it('keeps a shared source until its last same-name Loader entry unloads', async () => {
     const name = '@fixture/shared-source-owners'
     writeBuiltPackage(name, {})
