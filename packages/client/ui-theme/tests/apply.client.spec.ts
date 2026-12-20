@@ -111,7 +111,7 @@ function fontKeyboard(ctx: Context, runtime: Shortcuts['runtime'] = 'desktop', p
     press: (gesture: Partial<ShortcutGesture> = {}, context: Partial<ShortcutContext> = {}) => {
       const consume = vi.fn()
       for (const listener of listeners) listener({
-        type: 'keydown', consume,
+        type: 'keydown', key: 'Equal', consume,
         gesture: { code: 'Equal', meta: platform === 'macos', control: platform !== 'macos', alt: false,
           shift: false, repeat: false, composing: false, defaultPrevented: false, ...gesture },
         context: { region: 'page', modal: null, target: null, ...context },

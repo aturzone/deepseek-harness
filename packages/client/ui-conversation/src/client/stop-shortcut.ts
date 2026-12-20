@@ -31,9 +31,9 @@ export function installStopShortcut(
   const off = shortcuts.observeFixedInput((input) => {
     if (input.type === 'reset') { reset(); return }
     const { gesture, context } = input
-    if (gesture.code !== 'Escape' || gesture.repeat || gesture.composing || gesture.defaultPrevented
-      || gesture.control || gesture.alt || gesture.shift || gesture.meta || context.modal !== null
-      || context.region === 'terminal' || context.target === null) { reset(); return }
+    if (gesture.code !== 'Escape' || input.key !== 'Escape' || gesture.repeat || gesture.composing
+      || gesture.defaultPrevented || gesture.control || gesture.alt || gesture.shift || gesture.meta
+      || context.modal !== null || context.region === 'terminal' || context.target === null) { reset(); return }
     const target = context.target
     const occurrence = target.closest<HTMLElement>('[data-conversation-session]')
     const region = target.closest('[data-conversation-region]')

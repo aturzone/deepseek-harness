@@ -59,9 +59,9 @@ async function bench() {
   root.append(input)
   input.focus()
   const press = (overrides: Partial<ShortcutGesture> = {}, target: Element = input,
-    context: Partial<ShortcutContext> = {}) => {
+    context: Partial<ShortcutContext> = {}, key = 'Escape') => {
     const consume = vi.fn()
-    listener?.({ type: 'keydown', gesture: { code: 'Escape', control: false, alt: false, shift: false,
+    listener?.({ type: 'keydown', key, gesture: { code: 'Escape', control: false, alt: false, shift: false,
       meta: false, repeat: false, composing: false, defaultPrevented: false, ...overrides },
     context: { region: 'editable', modal: null, target, ...context }, consume })
     return consume
@@ -107,6 +107,17 @@ describe('fixed stop routing', () => {
       expect(b.cancel).not.toHaveBeenCalled()
       b.reset()
     }
+  })
+
+  it('ignores non-Escape logical keys that report the Escape physical code', async () => {
+    const b = await bench()
+    for (const key of ['Tab', 'F12']) {
+      expect(b.press({}, b.input, {}, key)).not.toHaveBeenCalled()
+    }
+    expect(b.cancel).not.toHaveBeenCalled()
+    b.press()
+    b.press()
+    expect(b.cancel).toHaveBeenCalledOnce()
   })
 
   it('never combines a press with the next turn even while running remains true', async () => {

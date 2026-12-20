@@ -58,6 +58,8 @@ export interface ShortcutGesture {
 /** Local fixed input delivered after controls, or a sequence-invalidating interaction. */
 export type ShortcutFixedInput = {
   readonly type: 'keydown'
+  /** Logical key reported by the DOM keyboard event. */
+  readonly key: string
   readonly gesture: ShortcutGesture
   readonly context: ShortcutContext
   consume(): void

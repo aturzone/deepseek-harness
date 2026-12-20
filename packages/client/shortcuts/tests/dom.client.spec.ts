@@ -213,6 +213,15 @@ it('updates shortcut ownership when a mounted popup opens and closes', () => {
   expect(fixed.mock.lastCall?.[0]).toMatchObject({ type: 'keydown', context: { modal: null } })
 })
 
+it('forwards the logical key alongside the physical code to fixed handlers', () => {
+  const registry = new ShortcutRegistry('web', 'windows')
+  const fixed = vi.fn<(input: ShortcutFixedInput) => void>()
+  dispose = installKeyboard(window, registry, fixed)
+
+  press(document.body, { key: 'Tab', code: 'Escape' })
+  expect(fixed.mock.lastCall?.[0]).toMatchObject({ type: 'keydown', key: 'Tab', gesture: { code: 'Escape' } })
+})
+
 it('routes body focus and window-delivered input through the same application command', () => {
   const { input, run } = mount()
   input.remove()
