@@ -824,6 +824,19 @@ as answer when useful; patch link only last, never claim merged. Avoid leading w
 the PR-blocked note, >2000-char essays, and English-only replies on Chinese threads. Saved full
 sheet at `.tools/answer-style/STYLE.md`; folded into the daily 09:30 prompt.
 
+### 2026-12-20 — drain automation + answer-style application
+
+Applied the accepted-answer criteria to existing work: audited 59 Discussions where aturzane commented and
+found seven Chinese threads with English replies. Fixed now by rewriting our comments in Chinese with
+verdict-first structure, `path:line` evidence, verified-vs-not scope, branch last and Q&A mark-as-answer invite:
+#16069 (Q&A, `discussioncomment-20536913`) and #15485 (`discussioncomment-20361548`). Remaining five
+backlogged in `.tools/answer-style/DRAIN.md` (#15581×2, #12275×2, #14406, #14937, #14472×2).
+
+Created drain automation `schedule-6fff1a73-e712-4f43-ae80-f20d2d7d2309` ("DSH contributor drain — Q&A +
+criteria", 4x daily 10/14/18/22 Tehran, fresh session, first run 2026-12-20 14:00): per run up to 2 source-verified
+Q&A answers in the asker's language per STYLE.md, rewrite one legacy comment, at most one bounded bug fix with
+tests, probe PR access, update DRAIN.md + ledger. Existing 09:30 REAL-JOB, 09:50 review and 10:15 report remain.
+
 ## Active contributions
 
 | # | Item | Type | Status | Proof / link | Next action |
