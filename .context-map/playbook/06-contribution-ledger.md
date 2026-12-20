@@ -18,6 +18,54 @@ rc.3-based and pending rebase; newest shipped fix `fix/hmr-module-graph-child-fi
 `/home/atur/Workspace/deepseek-harness` (see `migration/DEBIAN-WORKSPACE-2026-11-23.md`). All 19 branches were
 rebased onto `origin/master` = `dsh-v0.2.3-alpha.2` (`4b399c39a6`); tips are in the 2026-11-23 entry below.
 
+### 2026-12-20 18:00 — scheduled drain: #16098/#15785 answered; #14937 legacy rewrite; #16171 teardown flush fixed
+
+**Rules.** Re-read `CONTRIBUTING.md`, `.github/issue-management/README.md`, `STYLE.md`, `DRAIN.md` and the
+2026-12-20 needs list. External PRs remain closed; upstream unchanged at `v0.3.0-rc.4` (`9e7a095561`),
+`viewerPermission=READ`, `permissions.push=false`; the `gh pr create` probe still fails with `CreatePullRequest`.
+
+**Q&A drain (2).** Both in Chinese, source-verified on `9e7a095561` with read-only scope stated and mark-as-answer invite:
+- #16098 (`#discussioncomment-20569148`): checked `0.2.2-rc.5` and master `initProfile()` — `package.json`,
+  `cordis.patch.yml`, and `pnpm-workspace.yaml` are each created only when absent
+  (`packages/boot/app-boot/src/profile.ts:213-232`; rc.5 `:198-217`); the patch template is only comments + `[]`
+  (`:189-193`); `loadProfile()` initializes only a missing manifest for a named template (`:824-834`), and neither
+  version's `PROFILE_TEMPLATES` includes `desktop` (`packages/util/official-bundles/src/bundles.ts:10-31`), so the
+  reported 20→3 bundles and 15→1 provider rewrite needs another writer (asked for timestamps/logs; did not rerun gist).
+- #15785 (`#discussioncomment-20569149`): traced PTC `tools:sdk` full SDK section
+  (`packages/core/tool-registry-ptc/src/index.ts:187-192`, `:139-145`, `ts-types.ts:309-335`); tool-set text changes
+  become replacement notices in `assembleSystemAdmission()` (`packages/core/system-prompt/src/admission.ts:102-146`)
+  submitted as `surfaceOp: 'append'` (`index.ts:837-847`), so old bodies stay in uncompacted history; only
+  `needsRebuild` resets replace nodes (e.g. compaction summary, `projection.ts:41-42`). Workaround: fix the tool set
+  before a session or avoid PTC `run_code` preset; design choice left to maintainers. Cited existing admission test
+  (`admission.spec.ts:281-310`).
+
+**Legacy style fix.** Rewrote #14937 comment `DC_kwDOT3T1g84BM4w4` (`#discussioncomment-20155448`, same URL) to
+Chinese answer-first, preserving the retry/timeout bounds, the no-unilateral-fix statement and the two maintainer
+options; refreshed citations for current source and corrected the two helpers: `workspace.json` uses
+`dsh-storage-json` `writeAtomic()` with no retry (`packages/storage/storage-json/src/atomic.ts:18-35`), while
+credentials uses `dsh-atomic-write` retrying only `EACCES`/`EBUSY`/`EPERM`
+(`packages/util/atomic-write/src/index.ts:14`, `:26-39`; call site `credentials-local/src/index.ts:688`). Remaining
+backlog: #15581 older superseded comment, #12275×2, #14406, #14472×2.
+
+**One real item — #16171 (ClientModuleRegistry flushes during host teardown).** Confirmed from rc.4 source: the
+`internal/plugin` listener (`packages/client/modules/src/index.ts:678-688`) and its queued microtask did not check
+teardown, so unload notifications scheduled `flush()` waves that called `locatePkgJson()` synchronously during root
+unload. Fixed on **`fix/client-modules-teardown` @ `74447a873d`** (off `9e7a095561`): `inTeardown(ctx)` checks own and
+root fibers for `uid === null`/`UNLOADING`/`DISPOSED`; the listener returns early and a queued microtask clears pending
+names instead of flushing. README en/zh + pairing record updated. Regressions in `node-half.host.spec.ts` fail pre-fix
+and pass post-fix; evidence: `client-modules` **344/344**, pre-push typecheck **5/5**, oxlint 0, `test:docs` **22/22**.
+Commented `#discussioncomment-20569317`, not merged; did not reproduce Windows Electron timings.
+
+**Patch queue (#15491):** updated to twelve rows (four based on rc.4: #16069, #16127, #16124, #16171; five rc.1, two
+rc.2, and one rc.3 pending retarget); newest paragraph now leads with #16171.
+
+**Access:** `gh pr create` probe still fails with `CreatePullRequest` permission denial; `viewerPermission=READ`,
+repository `permissions.push=false`, and CONTRIBUTING's external-PR policy is unchanged. No PR submitted.
+**Status:** merged upstream = 0.
+
+**Open needs:** #16129 (PowerShell `$HOME` / fail-closed error semantics) and #16058 (rc.2 upgrade junction data
+deletion) remain triage-first; retarget the five rc.1 queue branches to rc.4.
+
 ### 2026-12-20 14:00 — first scheduled drain: #16151/#16092 answered; #15581 legacy rewrite; #16124 replay-usage fixed
 
 **Rules.** Re-read `CONTRIBUTING.md`, `.github/issue-management/README.md`, `STYLE.md`, `DRAIN.md` and the
