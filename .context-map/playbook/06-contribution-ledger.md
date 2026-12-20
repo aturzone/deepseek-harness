@@ -812,6 +812,18 @@ with a local OpenAI-compatible mock provider on a scratch `DSH_HOME`. Install:
 (`#discussioncomment-20047005`). Limits: DOM stopgap tied to rc.5 chat `data-*` selectors; user bubble gets one
 direction; durable fix remains the unmerged core branch.
 
+## Discussion answer style (from 50 answered Q&As, 2026-12-20)
+
+Analyzed `is:answered` Discussions (266 total; sample 50): PerryLink wrote 26/50 accepted answers;
+41/50 matched the question's language (37 questions were Chinese); 39/50 cite `path:line`/commit;
+median length 1136 chars (p25 744, p75 1609); 13/50 invite the asker to mark the answer. Accepted
+style: verdict/workaround first in one sentence; same language as the asker; 2–5 precise code
+citations; state what was verified by reading vs by test and what was not checked; give the
+workaround/next step; leave design/process calls to maintainers; close with an invitation to mark
+as answer when useful; patch link only last, never claim merged. Avoid leading with "I fixed" or
+the PR-blocked note, >2000-char essays, and English-only replies on Chinese threads. Saved full
+sheet at `.tools/answer-style/STYLE.md`; folded into the daily 09:30 prompt.
+
 ## Active contributions
 
 | # | Item | Type | Status | Proof / link | Next action |
