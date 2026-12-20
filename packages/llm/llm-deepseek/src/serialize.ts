@@ -46,6 +46,8 @@ function assistant(message: Message, model: string, onReplayDegrade?: (reason: s
  * Developer messages, already projected for this route by `LlmRuntime`, become
  * system-role updates after the preceding user turn, with tool changes as
  * `tool_addition` and `tool_removal` references to the declared tool.
+ * Assistant tool_use blocks follow that message's thinking and text blocks so
+ * history replayed from another provider satisfies the Messages ordering rule.
  * @param options - provider-neutral request.
  * @param connection - validated defaults and thinking policy.
  * @param history - image-projected history with complete system snapshots; durable messages remain unchanged.
@@ -132,6 +134,12 @@ export function serialize(
   for (const message of messages) {
     if (message.role === 'assistant') {
       const calls = message.content.filter(block => block.type === 'tool_use')
+      if (calls.length > 0) {
+        // Messages requires tool_use blocks after the assistant's thinking and text. A turn replayed from another
+        // provider, or two merged assistant rows, can interleave them; keep each group's recorded order.
+        const leading = message.content.filter(block => block.type !== 'tool_use')
+        message.content = [...leading, ...calls]
+      }
       pending = new Set(calls.map(block => block.id))
       if (pending.size !== calls.length) throw new LlmError('DeepSeek Messages duplicate tool call id', 'INVALID_REQUEST')
     } else if (message.role === 'user') {

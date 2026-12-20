@@ -46,6 +46,43 @@ describe('Messages request conversion', () => {
     expect(body([assistant([{ type: 'text', text: ' ' }])]).messages[0]?.content).toEqual([{ type: 'text', text: ' ' }])
   })
 
+  it('orders text and reasoning before tool calls in a cross-provider assistant turn', () => {
+    const content: ContentBlock[] = [
+      { type: 'reasoning', text: 'think' },
+      call('a'), { type: 'text', text: 'between' }, call('b'), { type: 'text', text: 'after' },
+    ]
+    const message = createAssistantMessage({ content, source: { provider: 'other-provider', model: 'other-model' } })
+    const request = body([user(), message, result('a'), result('b')])
+    expect(request.messages[1]).toEqual({
+      role: 'assistant',
+      content: [
+        { type: 'thinking', thinking: 'think' },
+        { type: 'text', text: 'between' },
+        { type: 'text', text: 'after' },
+        { type: 'tool_use', id: 'a', name: 'read', input: { path: 'a' } },
+        { type: 'tool_use', id: 'b', name: 'read', input: { path: 'a' } },
+      ],
+    })
+    // Normalization is request-local: the durable message keeps its recorded order.
+    expect(message.content).toEqual(content)
+  })
+
+  it('orders text before tool calls when adjacent assistant rows merge', () => {
+    const request = body([
+      user(),
+      assistant([call('a')]),
+      assistant([{ type: 'text', text: 'later text' }]),
+      result('a'),
+    ])
+    expect(request.messages[1]).toEqual({
+      role: 'assistant',
+      content: [
+        { type: 'text', text: 'later text' },
+        { type: 'tool_use', id: 'a', name: 'read', input: { path: 'a' } },
+      ],
+    })
+  })
+
   it('does not flush a system update at an omitted empty assistant message', () => {
     const request = nativeBody([
       user(), createSystemMessage('updated'), assistant([{ type: 'text', text: '' }]),
