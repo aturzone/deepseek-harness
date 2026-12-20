@@ -35,6 +35,22 @@ export interface PiAiReplayResponse {
   stopReason: AssistantMessage['stopReason']
   /** Digest of the request context this response was generated from; see `prefix-binding.ts`. */
   prefixDigest?: string
+  /** Token accounting retained so pi-ai's context estimate anchors on the response instead of re-estimating history. */
+  usage?: PiAiReplayUsage
+}
+
+/** Token accounting needed for pi-ai's context-window estimate. */
+export interface PiAiReplayUsage {
+  /** Uncached input tokens. */
+  input: number
+  /** Output tokens, including reasoning tokens folded in by pi-ai. */
+  output: number
+  /** Cached input tokens read for the response. */
+  cacheRead: number
+  /** Cached input tokens written for the response. */
+  cacheWrite: number
+  /** Total context tokens for the response. */
+  totalTokens: number
 }
 
 /** The validated halves of one pi-ai replay envelope. */
@@ -69,6 +85,34 @@ function emptyPiUsage(): PiUsage {
   }
 }
 
+/** Retain response token counts when the provider reported any. */
+function replayUsage(usage: PiUsage): PiAiReplayUsage | undefined {
+  const retained: PiAiReplayUsage = {
+    input: usage.input,
+    output: usage.output,
+    cacheRead: usage.cacheRead,
+    cacheWrite: usage.cacheWrite,
+    totalTokens: usage.totalTokens,
+  }
+  return retained.totalTokens > 0
+    || retained.input + retained.output + retained.cacheRead + retained.cacheWrite > 0
+    ? retained
+    : undefined
+}
+
+/** Restore replayed response usage; absent metadata keeps the historical zero usage. */
+function restorePiUsage(usage: PiAiReplayUsage | undefined): PiUsage {
+  if (usage === undefined) return emptyPiUsage()
+  return {
+    input: usage.input,
+    output: usage.output,
+    cacheRead: usage.cacheRead,
+    cacheWrite: usage.cacheWrite,
+    totalTokens: usage.totalTokens,
+    cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
+  }
+}
+
 /**
  * Project a successful pi-ai response into the minimal durable replay state.
  * The per-block half is index-aligned with the streamed blocks (pi-ai content
@@ -80,6 +124,7 @@ function emptyPiUsage(): PiUsage {
  * @returns the versioned lossless-JSON replay projection.
  */
 export function toPiReplayState(message: AssistantMessage, requestedModel = message.model, prefixDigest?: string): ReplayEnvelope {
+  const usage = replayUsage(message.usage)
   const response: PiAiReplayResponse = {
     kind: 'pi-ai',
     version: 2,
@@ -91,6 +136,7 @@ export function toPiReplayState(message: AssistantMessage, requestedModel = mess
     ...message.providerThinkingLevel === undefined ? {} : { providerThinkingLevel: message.providerThinkingLevel },
     stopReason: message.stopReason,
     ...prefixDigest === undefined ? {} : { prefixDigest },
+    ...usage === undefined ? {} : { usage },
   }
   return {
     response,
@@ -138,6 +184,16 @@ function readReplayState(value: unknown): PiAiReplayState {
   if (response['responseId'] !== undefined && typeof response['responseId'] !== 'string') return invalidReplay('responseId must be a string')
   if (response['providerThinkingLevel'] !== undefined && typeof response['providerThinkingLevel'] !== 'string') return invalidReplay('providerThinkingLevel must be a string')
   if (response['prefixDigest'] !== undefined && typeof response['prefixDigest'] !== 'string') return invalidReplay('prefixDigest must be a string')
+  if (response['usage'] !== undefined) {
+    const usage = response['usage']
+    if (typeof usage !== 'object' || usage === null || Array.isArray(usage)) return invalidReplay('usage must be an object')
+    for (const key of ['input', 'output', 'cacheRead', 'cacheWrite', 'totalTokens'] as const) {
+      const count = (usage as Record<string, unknown>)[key]
+      if (typeof count !== 'number' || !Number.isFinite(count) || count < 0) {
+        return invalidReplay(`usage.${key} must be a non-negative number`)
+      }
+    }
+  }
   const blocks = envelope['blocks']
   if (!Array.isArray(blocks)) return invalidReplay('blocks must be an array')
   for (const [index, value] of blocks.entries()) {
@@ -237,7 +293,7 @@ function replayedAssistant(
     ...state.response.responseModel === undefined ? {} : { responseModel: state.response.responseModel },
     ...state.response.responseId === undefined ? {} : { responseId: state.response.responseId },
     ...state.response.providerThinkingLevel === undefined ? {} : { providerThinkingLevel: state.response.providerThinkingLevel },
-    usage: emptyPiUsage(),
+    usage: restorePiUsage(state.response.usage),
     stopReason: state.response.stopReason,
     timestamp: 0,
   }

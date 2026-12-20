@@ -9,12 +9,13 @@ import type {
   SaveImageAttachment,
   StoredImageAttachment,
 } from '@deepseek-ai/dsh-attachment'
-import LlmRuntime, { createToolResultMessage, createUserMessage, CONTEXT_WINDOW_EXCEEDED_CODE, LlmError, offloadedImageText, type ReasoningEffortId, requestImageHandleText, textOnlyImageText, userAgent } from '@deepseek-ai/dsh-llm'
+import LlmRuntime, { createMessage, createToolResultMessage, createUserMessage, CONTEXT_WINDOW_EXCEEDED_CODE, LlmError, offloadedImageText, type ReasoningEffortId, requestImageHandleText, textOnlyImageText, userAgent } from '@deepseek-ai/dsh-llm'
 import * as LlmPiAi from '@deepseek-ai/dsh-llm-pi-ai'
 import { PiAiAdapter } from '@deepseek-ai/dsh-llm-pi-ai'
 import { MAX_TIMER_DELAY_MS } from '@deepseek-ai/dsh-timeout'
 import { getBuiltinModels } from '@earendil-works/pi-ai/providers/all'
 import { DEFAULT_IMAGE_OFFLOAD_COUNT_QUANTUM, DEFAULT_MAX_REQUEST_IMAGE_BYTES, DEFAULT_MAX_REQUEST_IMAGES, resolveProfiles } from '../src/config.ts'
+import { toPiReplayState } from '../src/replay.ts'
 import { memoryAuth } from './auth-double.ts'
 import { assemble } from './assemble.ts'
 import { anthropicTextEvents, closeMockServers, mockServer, textEvents } from './mock-server.ts'
@@ -191,6 +192,51 @@ describe('PiAiAdapter provider routing', () => {
     })
     expect(server.requests[0]).not.toHaveProperty('dsh_session_log')
     expect(server.requests[0]).not.toHaveProperty('dsh_plugin_packages')
+  })
+
+  it('keeps configured max_tokens when replayed assistant usage anchors the context estimate', async () => {
+    const server = await mockServer([{ events: textEvents }])
+    const ctx = new Context()
+    await ctx.plugin(LlmRuntime)
+    ctx.llm.registerAdapter(['usage-gateway'], adapterOf({
+      'usage-gateway': {
+        api: 'openai-completions',
+        baseURL: server.url,
+        compat: { maxTokensField: 'max_tokens' },
+        models: [{ id: 'usage-model', contextWindow: 40_000, maxTokens: 20_000 }],
+      },
+    }))
+    const text = 'x'.repeat(100_000)
+    const replayState = toPiReplayState({
+      role: 'assistant',
+      content: [{ type: 'text', text }],
+      api: 'openai-completions',
+      provider: 'usage-gateway',
+      model: 'usage-model',
+      usage: {
+        input: 1_000,
+        output: 100,
+        cacheRead: 0,
+        cacheWrite: 0,
+        totalTokens: 1_100,
+        cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
+      },
+      stopReason: 'stop',
+      timestamp: 0,
+    })
+    await assemble(ctx, {
+      provider: 'usage-gateway',
+      model: 'usage-model',
+      messages: [
+        createMessage({
+          role: 'assistant',
+          content: [{ type: 'text', text }],
+          source: { kind: 'model', provider: 'usage-gateway', model: 'usage-model', replayState },
+        }),
+        createUserMessage({ content: [{ type: 'text', text: 'hi' }], source: { kind: 'user' } }),
+      ],
+    })
+    expect(server.requests[0]).toMatchObject({ max_tokens: 20_000 })
   })
 
   it('routes OpenCode Go requests by Session id through its required session header', async () => {
