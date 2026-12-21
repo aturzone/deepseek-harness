@@ -18,6 +18,54 @@ rc.3-based and pending rebase; newest shipped fix `fix/hmr-module-graph-child-fi
 `/home/atur/Workspace/deepseek-harness` (see `migration/DEBIAN-WORKSPACE-2026-11-23.md`). All 19 branches were
 rebased onto `origin/master` = `dsh-v0.2.3-alpha.2` (`4b399c39a6`); tips are in the 2026-11-23 entry below.
 
+### 2026-12-21 10:00 — scheduled drain: #16196 answered; #12275 legacy rewrite; #16197 ACP version fixed
+
+**Rules.** Re-read `CONTRIBUTING.md`, `.github/issue-management/README.md`, `STYLE.md`, `DRAIN.md` and the
+2026-12-21 needs list. External PRs remain closed; upstream/fork `origin/master` at `v0.3.0-rc.4` (`9e7a095561`);
+CONTRIBUTING blob equals local `9f30e23a6d`; repository `permissions.push=false` and `CreatePullRequest` denied.
+
+**Q&A drain (1).** Source-verified on `9e7a095561` with read-only scope stated and mark-as-answer invite:
+- #16196 (`#discussioncomment-20588276`, Chinese): the toast's original error is `EPERM: operation not permitted,
+  mkdir 'G:\'`; new-session path `createSession()` → `createMinted()` → `createAgent()` calls
+  `mkdir(cwd, { recursive: true })` (`packages/api/session-controller/src/agent.ts:231-235`, `:435-437`, `:439-444`)
+  and wraps any failure as `failed to ensure project directory "G:\"`; `packages/api/session-controller/src/commands.ts:593`
+  maps it to `gateway/internal`. Workaround: use a subdirectory under `G:`; design call on skipping mkdir when the
+  directory exists left to maintainers; no Windows rerun. #16189 was already answered at 09:34; #16188 has a
+  community source-backed answer; #16205 is a bug report needing maintainers/Windows logs; #16113/#16120/#16147 are
+  not source-answerable.
+
+**Legacy style fix.** Rewrote #12275 comment `DC_kwDOT3T1g84BKEgC` (`#discussioncomment-19417090`, same URL) to
+Chinese answer-first, preserving the test-only `spawn-runner.spec.ts` isolation defect, the ambient
+`NoDefaultCurrentDirectoryInExePath` failure, the six explicit empty `currentEnv` calls and two unchanged policy tests;
+updated the second-commit hash to the current branch tip `2ecd365d72` (content matches the old `8fc89ac081` commit).
+Older root-cause comment `DC_kwDOT3T1g84BKEbD` remains English; #14472×2 remains backlog.
+
+**One real item — #16197 (ACP initialize reports hardcoded `agentInfo.version: '0.0.1'`).** Confirmed from rc.4
+source: `packages/acp/acp/src/index.ts:185` returns a literal `'0.0.1'` regardless of the installed
+`@deepseek-ai/dsh-acp` version. Fixed on **`fix/acp-agent-version` @ `ac372f34b6`** (off `origin/master` `9e7a095561`):
+`createRequire(import.meta.url)('../package.json')` supplies `AGENT_VERSION` (matching the manifest-identity pattern in
+`packages/llm/llm/src/attribution.ts:12-15`), and `bridge.spec.ts:54` now asserts the package manifest version instead
+of the literal. Evidence: ACP package tests **155/155** (with proxy env vars unset for the loopback HTTP MCP case;
+without unsetting, that single test fails on this host before the change too), `tsc -b packages/acp/acp` exit 0,
+pre-push typecheck **5/5**, oxlint 0. Commented `#discussioncomment-20588527`, not merged; verified source/tests, not
+an external IDE client.
+
+**Patch queue (#15491):** updated to fourteen rows (six based on rc.4: #16069, #16127, #16124, #16171, #16178,
+#16197; five rc.1, two rc.2, one rc.3 pending retarget); newest paragraph now leads with #16197.
+
+**Status:** merged upstream = 0.
+
+**Open needs:** #16129 (PowerShell `$HOME` / fail-closed error semantics) and #16058 (rc.2 upgrade junction data
+deletion) remain triage-first; #16204/#15880 (generated `typert.host.js` of `dsh-web` and `dsh-file-reference` imports
+`zod` without declaring the dependency in package.json) is a bounded next candidate; #16187 matches #16124's fixed
+zero-usage replay cause; retarget the five rc.1 queue branches to rc.4.
+
+**Checks run:** focused ACP Vitest 155/155 (proxy env vars unset for the loopback HTTP case), `tsc -b packages/acp/acp`
+0, oxlint 0 on changed files, pre-push typecheck 5/5 on push of `fix/acp-agent-version`; no Windows rerun for #16196.
+
+**Next:** answer source-answerable Q&A, continue legacy rewrites (#14472×2; #12275 older root-cause comment), and
+consider the bounded #16204/#15880 dependency fix.
+
 ### 2026-12-21 — real-job run: answered open Q&A #16189 from source (compaction settings)
 
 **Rules and access.** Re-read `CONTRIBUTING.md`, `.github/issue-management/README.md`, and the new
