@@ -18,6 +18,51 @@ rc.3-based and pending rebase; newest shipped fix `fix/hmr-module-graph-child-fi
 `/home/atur/Workspace/deepseek-harness` (see `migration/DEBIAN-WORKSPACE-2026-11-23.md`). All 19 branches were
 rebased onto `origin/master` = `dsh-v0.2.3-alpha.2` (`4b399c39a6`); tips are in the 2026-11-23 entry below.
 
+### 2026-12-21 — real-job run: answered open Q&A #16189 from source (compaction settings)
+
+**Rules and access.** Re-read `CONTRIBUTING.md`, `.github/issue-management/README.md`, and the new
+`.tools/answer-style/STYLE.md` (50 accepted `is:answered` samples; answer-first, same language as the asker, 2–5 exact
+citations, 600–1600 chars, invite Q&A askers to mark the answer). External PRs remain unaccepted; upstream
+`permissions.push` is still `false`. Upstream unchanged at `v0.3.0-rc.4` (`9e7a095561`), 0 drift; runtime
+`0.3.0-rc.1`.
+
+**Needs scan (2026-12-21).** No maintainer replies anywhere. Open Q&A since 12-20: #16188 (Linux CLI — answered by a
+community member), #16196 (creating a workspace at a drive root — community answer, no source citations),
+#16189 (compaction settings — no answer, **answered today**), #16205 (Desktop 0.3.0-rc.4 Windows host stops
+responding after a remote prompt; bug report in Q&A), plus #16113/#16120/#16147. New [General]/[Ideas] reports:
+#16187 (`llm-pi-ai` caps replies at 1 token near the context window), #16202 (`pwsh`/`bash` job registry stays
+`running` after a timeout handoff), #16200 (tool call hangs the turn), #16204 (`typert-loader` missing `zod` under
+pnpm global install), #16197 (ACP `agentInfo.version` hardcoded `0.0.1`), #16193/#16195/#16198/#16199/#16201,
+#16203 (neutral summarization prompt idea), #16186 (recall/delete message idea). Severe older items #16129, #16058,
+#16129 and #16058 remain open needs with no maintainer reply; the concurrent 12-20 scheduled drain fixed #16124
+(replay usage), #16171 and #16178 on branches.
+
+**One real item — answered #16189 (「上下文压缩」) in Chinese from source**, per the style sheet: verdict first
+(compaction ships in the base bundle, has `/compact`, is configured through the profile `cordis.patch.yml` rather than a
+dedicated settings page), then four citations: `packages/bundle/base/cordis.patch.yml:377-383` (compaction-basic and
+command-compact in the base bundle), `packages/compaction/compaction-basic/src/config.ts:108` (`auto` defaults true),
+`packages/compaction/command-compact/src/index.ts:104-105` (`/compact` command), and
+`packages/compaction/compaction-basic/src/index.ts:140-152` (all configurable fields) with the config example
+(`README.md:49-60`) and defaults table (`:66-78`). Stated plainly that only rc.4 source/README were checked and that
+the "plugins make it slower" complaint could not be judged without the plugin list and profiling data; ended with the
+brief mark-as-answer invite. Commented `#discussioncomment-20587333`. No branch: this was a Q&A answer, not a bug fix.
+
+**Patch queue (#15491):** updated by the concurrent scheduled drain to thirteen rows (five based on rc.4: #16069,
+#16127, #16124, #16171, #16178; five rc.1, two rc.2, one rc.3 pending retarget); this run added no branch and changed
+no queue content.
+
+**Status:** merged upstream = 0.
+
+**Open decision:** Persian pack and bidi stopgap are public/announced; the core `fa` dictionary + RTL direction
+decision remains open.
+
+**Checks run:** source/README line checks for the citations above (rc.4 tree); no test run needed for a Q&A answer.
+
+**Next:** keep answering open, source-answerable Q&A threads (e.g. #16196 can be corroborated with `path:line`
+citations; #16113 needs troubleshooting steps rather than source); triage the severe #16129 (PowerShell fail-closed
+error semantics) and #16058 (connector data deletion on rc.2 upgrade),; retarget the five rc.1
+queue branches to rc.4.
+
 ### 2026-12-20 22:00 — scheduled drain: #16079/#16169 answered; #14406 legacy rewrite; #16178 stop-shortcut key fixed
 
 **Rules.** Re-read `CONTRIBUTING.md`, `.github/issue-management/README.md`, `STYLE.md`, `DRAIN.md` and the
@@ -153,49 +198,6 @@ and policy unchanged. No PR submitted. **Status:** merged upstream = 0.
 
 **Open needs:** #16129 (PowerShell `$HOME` / fail-closed error semantics) and #16058 (rc.2 upgrade junction data
 deletion) still triage-first; retarget the five rc.1 queue branches to rc.4.
-
-### 2026-12-21 — real-job run: answered open Q&A #16189 from source (compaction settings)
-
-**Rules and access.** Re-read `CONTRIBUTING.md`, `.github/issue-management/README.md`, and the new
-`.tools/answer-style/STYLE.md` (50 accepted `is:answered` samples; answer-first, same language as the asker, 2–5 exact
-citations, 600–1600 chars, invite Q&A askers to mark the answer). External PRs remain unaccepted; upstream
-`permissions.push` is still `false`. Upstream unchanged at `v0.3.0-rc.4` (`9e7a095561`), 0 drift; runtime
-`0.3.0-rc.1`.
-
-**Needs scan (2026-12-21).** No maintainer replies anywhere. Open Q&A since 12-20: #16188 (Linux CLI — answered by a
-community member), #16196 (creating a workspace at a drive root — community answer, no source citations),
-#16189 (compaction settings — no answer, **answered today**), #16205 (Desktop 0.3.0-rc.4 Windows host stops
-responding after a remote prompt; bug report in Q&A), plus #16113/#16120/#16147. New [General]/[Ideas] reports:
-#16187 (`llm-pi-ai` caps replies at 1 token near the context window), #16202 (`pwsh`/`bash` job registry stays
-`running` after a timeout handoff), #16200 (tool call hangs the turn), #16204 (`typert-loader` missing `zod` under
-pnpm global install), #16197 (ACP `agentInfo.version` hardcoded `0.0.1`), #16193/#16195/#16198/#16199/#16201,
-#16203 (neutral summarization prompt idea), #16186 (recall/delete message idea). Severe older items #16129, #16058,
-#16124 stay triage candidates with no maintainer reply.
-
-**One real item — answered #16189 (「上下文压缩」) in Chinese from source**, per the style sheet: verdict first
-(compaction ships in the base bundle, has `/compact`, is configured through the profile `cordis.patch.yml` rather than a
-dedicated settings page), then four citations: `packages/bundle/base/cordis.patch.yml:377-383` (compaction-basic and
-command-compact in the base bundle), `packages/compaction/compaction-basic/src/config.ts:108` (`auto` defaults true),
-`packages/compaction/command-compact/src/index.ts:104-105` (`/compact` command), and
-`packages/compaction/compaction-basic/src/index.ts:140-152` (all configurable fields) with the config example
-(`README.md:49-60`) and defaults table (`:66-78`). Stated plainly that only rc.4 source/README were checked and that
-the "plugins make it slower" complaint could not be judged without the plugin list and profiling data; ended with the
-brief mark-as-answer invite. Commented `#discussioncomment-20587333`. No branch: this was a Q&A answer, not a bug fix.
-
-**Patch queue (#15491):** unchanged today — ten rows (five rc.1-gated pending retarget, two rc.2, one rc.3, two
-rc.4); no new branch and no access change.
-
-**Status:** merged upstream = 0.
-
-**Open decision:** Persian pack and bidi stopgap are public/announced; the core `fa` dictionary + RTL direction
-decision remains open.
-
-**Checks run:** source/README line checks for the citations above (rc.4 tree); no test run needed for a Q&A answer.
-
-**Next:** keep answering open, source-answerable Q&A threads (e.g. #16196 can be corroborated with `path:line`
-citations; #16113 needs troubleshooting steps rather than source); triage the severe #16129 (PowerShell fail-closed
-error semantics) and #16058 (connector data deletion on rc.2 upgrade), and analyze #16124; retarget the five rc.1
-queue branches to rc.4.
 
 ### 2026-12-20 — real-job run: #16127 DeepSeek tool_use/text ordering fixed; severe new reports triaged
 
