@@ -13,6 +13,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import { Buffer } from 'node:buffer'
 import { randomUUID } from 'node:crypto'
 import { realpath } from 'node:fs/promises'
+import { createRequire } from 'node:module'
 import { isAbsolute, resolve } from 'node:path'
 import { Readable, Writable } from 'node:stream'
 import Schema from '@deepseek-ai/schemastery'
@@ -55,6 +56,8 @@ import { AcpModelConfigError } from './model-control.ts'
 import { AcpSession } from './session.ts'
 
 const DEFAULT_SESSION_LIST_PAGE_SIZE = 100
+// Source the ACP handshake version from the published manifest so it cannot drift from the release.
+const { version: AGENT_VERSION } = createRequire(import.meta.url)('../package.json') as { version: string }
 
 export const name = 'acp'
 /** Core services required by the standard automation controls. */
@@ -182,7 +185,7 @@ export function apply(ctx: Context, config: AcpConfig): void {
       imagePromptEnabled = await supportsAcpImagePrompts(ctx, config.provider, config.model)
       return {
         protocolVersion: PROTOCOL_VERSION,
-        agentInfo: { name: 'deepseek-harness-acp', version: '0.0.1' },
+        agentInfo: { name: 'deepseek-harness-acp', version: AGENT_VERSION },
         agentCapabilities: {
           mcpCapabilities: { http: true },
           promptCapabilities: { image: imagePromptEnabled, audio: false, embeddedContext: false },
