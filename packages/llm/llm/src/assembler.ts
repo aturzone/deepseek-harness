@@ -32,8 +32,10 @@ interface PartialBlock {
  * or `interruptedBlocks()` when cancellation cut the stream short.
  *
  * Tolerant of delta-only protocols (no block-start/end); deltas arriving for
- * an index already closed by `block-end` are ignored (malformed stream) so a
- * misbehaving adapter cannot grow memory or corrupt a completed block.
+ * an index already closed by `block-end` are ignored (malformed stream), and
+ * a `block-end` whose payload type conflicts with content already streamed for
+ * that index is ignored so a misbehaving adapter cannot grow memory or corrupt
+ * a completed block.
  */
 export class BlockAssembler {
   private partials = new Map<number, PartialBlock>()
@@ -79,6 +81,10 @@ export class BlockAssembler {
         // First close wins; ignoring re-close stragglers keeps streamed output
         // and the final assembled block in agreement.
         if (partial.block) return
+        // A conflicting payload type must not replace content already streamed
+        // for this index; empty blocks still accept the authoritative payload.
+        if (partial.blockType !== chunk.block.type
+          && (partial.text.length > 0 || partial.toolCallArguments.length > 0)) return
         partial.block = chunk.block
         return
       }

@@ -224,6 +224,39 @@ describe('BlockAssembler duplicate-close contract', () => {
     for (const chunk of chunks) assembler.push(chunk)
     expect(assembler.blocks()).toEqual([{ type: 'reasoning', text: 'first' }])
   })
+
+  it('keeps streamed text when block-end carries a conflicting block type', () => {
+    const assembler = new BlockAssembler()
+    assembler.push({ type: 'block-start', index: 0, blockType: 'reasoning' })
+    assembler.push({ type: 'reasoning-delta', index: 0, text: 'thinking' })
+    assembler.push({ type: 'block-start', index: 1, blockType: 'text' })
+    assembler.push({ type: 'text-delta', index: 1, text: 'answer' })
+    assembler.push({ type: 'block-end', index: 0, block: { type: 'text', text: 'answer' } })
+    assembler.push({ type: 'block-end', index: 1, block: { type: 'text', text: 'answer' } })
+
+    expect(assembler.blocks()).toEqual([
+      { type: 'reasoning', text: 'thinking' },
+      { type: 'text', text: 'answer' },
+    ])
+  })
+
+  it('keeps streamed tool-call arguments when block-end carries a conflicting block type', () => {
+    const assembler = new BlockAssembler()
+    assembler.push({ type: 'tool-call-delta', index: 0, id: brandString<ToolCallId>('c1'), name: 'echo', argumentsDelta: '{}' })
+    assembler.push({ type: 'block-end', index: 0, block: { type: 'text', text: '{}' } })
+
+    expect(assembler.blocks()).toEqual([
+      { type: 'tool-call', id: brandString<ToolCallId>('c1'), name: 'echo', arguments: '{}' },
+    ])
+  })
+
+  it('accepts a conflicting block-end payload for an empty block without streamed content', () => {
+    const assembler = new BlockAssembler()
+    assembler.push({ type: 'block-start', index: 0, blockType: 'text' })
+    assembler.push({ type: 'block-end', index: 0, block: { type: 'reasoning', text: 'late' } })
+
+    expect(assembler.blocks()).toEqual([{ type: 'reasoning', text: 'late' }])
+  })
 })
 
 describe('BlockAssembler.interruptedBlocks', () => {
