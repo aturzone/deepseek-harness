@@ -18,6 +18,60 @@ rc.3-based and pending rebase; newest shipped fix `fix/hmr-module-graph-child-fi
 `/home/atur/Workspace/deepseek-harness` (see `migration/DEBIAN-WORKSPACE-2026-11-23.md`). All 19 branches were
 rebased onto `origin/master` = `dsh-v0.2.3-alpha.2` (`4b399c39a6`); tips are in the 2026-11-23 entry below.
 
+### 2026-12-22 18:00 — scheduled drain: #16273/#14896 answered; #14472 legacy rewrite; #16204/#15880 zod fix
+
+**Rules.** Re-read `CONTRIBUTING.md`, `.github/issue-management/README.md`, `STYLE.md`, `DRAIN.md` and the
+2026-12-21 needs list. External PRs remain closed; upstream unchanged at `v0.3.0-rc.4` (`9e7a095561`); CONTRIBUTING
+blob equals local `9f30e23a6d`; repository `permissions.push=false` and `CreatePullRequest` denied.
+
+**Q&A drain (2).** Both source-verified on `9e7a095561` with read-only scope stated and mark-as-answer invite:
+- #16273 (`#discussioncomment-20629132`, Chinese, side-chat always forks): `/side` calls `control.fork()`
+  (`packages/experimental/client-ui-sidechat/src/client/mount.ts:62-66`), each `create()` calls `sidechat.fork` and
+  opens a new child (`control.ts:110-125`, `:408-417`; `fork.ts:105-126` records `origin: 'side'` + `parentSession`);
+  used side chats appear in the source Session panel and reopen through `openResource(sidechatAddress(childId))`
+  (`section.tsx:65-92`, `mount.ts:168-184`); unused draft tabs archive on close (`control.ts:230-242`,
+  `archive.ts:71-91`, `README.md:40-42`). Workaround: reopen from the Session panel; default-resume is a product
+  behavior decision left to maintainers.
+- #14896 (`#discussioncomment-20629133`, Chinese, App-managed credential billing): source shows only API-key and
+  account-grant DeepSeek credentials (`packages/llm/llm-deepseek/README.md:93-95`,
+  `llm-deepseek-api-key/src/config.ts:18-26`, `deepseek-account/src/index.ts:37-39`, `:527-544`), with `ctx.deepseekAuth`
+  consumers limited to model routes, web search/fetch, speech-to-text and text-to-speech; session-scoped calls log
+  before dispatch (`session-title-llm/src/index.ts:265-280`). No repo code references the platform key name or key
+  management; platform usage/revocation outside source left to maintainers, with a local account sign-out caveat.
+
+**Legacy style fix.** Rewrote #14472 comment `DC_kwDOT3T1g84BMRNS` (`#discussioncomment-19993426`, same URL) to
+Chinese answer-first, preserving Defect B's batch-commit fix, the `SessionFormatError` failure mode, the refused
+replacement regression, two adapted classification tests, 182/182 + `tsc -b` + oxlint + coverage facts, Defect A's
+unresolved authority question, and the pruner sibling path. Refreshed the branch tip to `bc4e1ded7b` (summary batch
+`2a14fd38f4`, pruner batch `bc4e1ded7b`) and master anchors to `region.ts:497-515`, `session.ts:116,123-131`.
+Remaining backlog: #14472 `DC_kwDOT3T1g84BMXX4`.
+
+**One real item — #16204 / #15880 (#15023 duplicate): published Typert host modules import undeclared `zod`.**
+Confirmed from rc.4 source: the generated `lib/typert.host.js` of `@deepseek-ai/dsh-web` and
+`@deepseek-ai/dsh-file-reference` imports `zod` (`packages/typert/generator/src/emitter.ts:195`), while both
+manifests omitted it from `dependencies` (every other `./typert` exporter declared it). Added `"zod": "4.6.6"` to
+`packages/web/web/package.json` and `packages/context/file-reference/package.json`, updated `pnpm-lock.yaml`, and
+added a regression test in `scripts/verify-package-dependencies.spec.ts` requiring every package exporting `./typert`
+to declare `zod`; fixed on **`fix/typert-zod-dependencies` @ `b4e480a308`** (off `9e7a095561`). Evidence:
+spec 62/62, `verify-package-dependencies` 120 packages pass, `pnpm install --lockfile-only --offline` no diff,
+both package directories resolve `zod@4.6.6`, pre-push typecheck 5/5, oxlint 0. Commented
+`#discussioncomment-20629134` (#16204), `#discussioncomment-20629138` (#15880), `#discussioncomment-20629141`
+(#15023). Did not rerun a Windows/MSYS2 or Linux/Node 26 pnpm global install.
+
+**Patch queue (#15491):** updated to fifteen rows (seven based on rc.4: #16069, #16127, #16124, #16171, #16178,
+#16197, #16204); newest paragraph leads with #16204/#15880; five rc.1, two rc.2, one rc.3 pending retarget remain.
+
+**Status:** merged upstream = 0.
+
+**Open needs:** #16129 (PowerShell `$HOME` / fail-closed error semantics) and #16058 (rc.2 upgrade junction data
+deletion) remain triage-first; #16187 maps to the fixed #16124 replay-usage branch; retarget the rc.1 queue branches.
+
+**Checks run:** dependency spec 62/62, `verify-package-dependencies` 120 packages, `pnpm install --lockfile-only
+--offline`, `require.resolve('zod')` from both package dirs, pre-push typecheck 5/5, oxlint 0.
+
+**Next:** answer source-answerable Q&A, continue legacy rewrites (#14472 `DC_kwDOT3T1g84BMXX4`), and retarget the
+five rc.1 queue branches to rc.4.
+
 ### 2026-12-21 10:00 — scheduled drain: #16196 answered; #12275 legacy rewrite; #16197 ACP version fixed
 
 **Rules.** Re-read `CONTRIBUTING.md`, `.github/issue-management/README.md`, `STYLE.md`, `DRAIN.md` and the
