@@ -18,6 +18,57 @@ rc.3-based and pending rebase; newest shipped fix `fix/hmr-module-graph-child-fi
 `/home/atur/Workspace/deepseek-harness` (see `migration/DEBIAN-WORKSPACE-2026-11-23.md`). All 19 branches were
 rebased onto `origin/master` = `dsh-v0.2.3-alpha.2` (`4b399c39a6`); tips are in the 2026-11-23 entry below.
 
+### 2026-12-22 22:00 — scheduled drain: #14531/#10433 answered; #14472 rewrite complete; #16277 BlockAssembler fix
+
+**Rules.** Re-read `CONTRIBUTING.md`, `.github/issue-management/README.md`, `STYLE.md`, `DRAIN.md` and the
+2026-12-22 needs list. External PRs remain closed; upstream unchanged at `v0.3.0-rc.4` (`9e7a095561`); CONTRIBUTING
+blob equals local `9f30e23a6d`; `viewerPermission=READ` and repository `permissions.push=false`.
+
+**Q&A drain (2).** Both source-verified on `9e7a095561` with read-only scope stated and mark-as-answer invite:
+- #14531 (`#discussioncomment-20634852`, English, interactive CLI follow-up): multi-turn interactive work uses the
+  browser surface (`dsh web`/Desktop); `dsh-headless` explicitly has no interactive follow-up
+  (`packages/bundle/headless/README.md:12`, `:110`, `:183`); `PROFILE_TEMPLATES` ships `acp`, `web`, `headless`,
+  `sdk`, `sdk-preset`, `sdk-minimal`, `cua-mcp` and no `tui` (`packages/util/official-bundles/src/bundles.ts:10-32`);
+  the CLI README's `dsh --profile tui --resume` is a custom-profile example (`apps/cli/README.md:24`);
+  `--session-id` resumes across headless runs (`packages/bundle/headless/README.md:77`). A terminal TUI remains a
+  maintainer surface decision.
+- #10433 (`#discussioncomment-20634854`, English, Windows microphone denied): Desktop installs
+  `installMicrophonePermissions` (`apps/desktop/src/main.ts:889`); its check handler reports granted for primary
+  `dsh-app://app` audio checks (`apps/desktop/src/microphone-permissions.ts:17-22`) while the request handler requires
+  `details.mediaTypes` to be exactly `['audio']` (`:25-27`). Tests pin absent `mediaTypes` as denied
+  (`apps/desktop/tests/microphone-permissions.spec.ts:56-58`). Workaround: Web surface with the optional Voice Input
+  bundle (`packages/experimental/voice-input-bundle/README.md:28`), where Desktop's handler is not installed; UI copy
+  at `packages/experimental/client-ui-voice-input/src/client/locales.ts:103`. Fix decision left to maintainers.
+
+**Legacy style fix.** Rewrote #14472 comment `DC_kwDOT3T1g84BMXX4` (`#discussioncomment-20018680`, same URL) to
+Chinese answer-first, preserving the pruner batch-commit fix, price-row drift consequence, JSDoc wording, regression
+and 13/13 + coverage + `tsc -b` + oxlint + 182/182 facts, Defect A's reasoning and the reporter-log next read.
+Refreshed the branch tip to `bc4e1ded7b` (pruner commit `bc4e1ded7b`, summary/checkpoint batch `2a14fd38f4`). The
+#14472 backlog is complete.
+
+**One real item — #16277 BlockAssembler conflicting-type `block-end` duplicates output.** Confirmed from source:
+`block-end` calls `ensure(index, chunk.block.type)`, which ignores the passed type for existing slots
+(`packages/llm/llm/src/assembler.ts:79-89`, `:104-112`), then overwrites `partial.block`; `assemble()` prefers that
+payload (`:114-115`). Fixed on **`fix/block-assembler-type-mismatch` @ `18caf75f22`** (off `9e7a095561`): a
+`block-end` whose payload type differs from `partial.blockType` is ignored when text or tool-call arguments were
+already streamed; empty blocks still accept the payload. Added regression tests in
+`packages/llm/llm/tests/assembler.spec.ts:228-259` covering the reported repro, conflicting tool-call payload and
+empty-block payload; watched tests fail before the fix and pass after. Commented `#discussioncomment-20634856`
+(Chinese; states not merged). Did not rerun the real Windows/codearts stream.
+
+**Patch queue (#15491):** updated to sixteen rows (eight based on rc.4); newest paragraph leads with #16277; five
+rc.1, two rc.2, one rc.3 retargets remain.
+
+**Status:** merged upstream = 0.
+
+**Open needs:** #16129 (PowerShell `$HOME` / fail-closed error semantics) and #16058 (rc.2 upgrade junction data
+deletion) remain triage-first; #16187 maps to the fixed #16124 replay-usage branch; retarget the rc.1 queue branches.
+
+**Checks run:** llm package tests 11 files 291/291, `assembler.ts` coverage 100%, pre-push typecheck 5/5, oxlint 0
+(pre-commit 2 files), `git diff --check`.
+
+**Next:** answer source-answerable Q&A, take one bounded fix per run, and retarget the five rc.1 queue branches.
+
 ### 2026-12-22 18:00 — scheduled drain: #16273/#14896 answered; #14472 legacy rewrite; #16204/#15880 zod fix
 
 **Rules.** Re-read `CONTRIBUTING.md`, `.github/issue-management/README.md`, `STYLE.md`, `DRAIN.md` and the
