@@ -1,6 +1,6 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, globSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join, relative, sep } from 'node:path'
+import { dirname, join, relative, resolve, sep } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
   PACKAGE_DEPENDENCY_POLICY,
@@ -1389,4 +1389,17 @@ describe('root-provided type packages', () => {
     expect(packages.map(pkg => pkg.manifestPath)).toEqual(['packages/client/ui-probe/package.json'])
     expect(collectRootTypePackageViolations(rootManifest, packages)).toEqual([])
   })
+})
+
+it('declares zod for workspace packages publishing a generated Typert Host module', () => {
+  const root = resolve(import.meta.dirname, '..')
+  const missing = globSync('packages/*/*/package.json', { cwd: root })
+    .flatMap((path) => {
+      const manifest = JSON.parse(readFileSync(resolve(root, path), 'utf8')) as PackageDependencyManifest
+      const exports = manifest.exports
+      const declaresHostModule = typeof exports === 'object' && exports !== null && './typert' in exports
+      return declaresHostModule && manifest.dependencies?.zod === undefined ? [path] : []
+    })
+    .sort()
+  expect(missing).toEqual([])
 })
