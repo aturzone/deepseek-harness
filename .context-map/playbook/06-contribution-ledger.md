@@ -18,6 +18,57 @@ rc.3-based and pending rebase; newest shipped fix `fix/hmr-module-graph-child-fi
 `/home/atur/Workspace/deepseek-harness` (see `migration/DEBIAN-WORKSPACE-2026-11-23.md`). All 19 branches were
 rebased onto `origin/master` = `dsh-v0.2.3-alpha.2` (`4b399c39a6`); tips are in the 2026-11-23 entry below.
 
+### 2026-12-22/23 — consolidated real-job run: #8722 WebSocket close-code classification fixed
+
+**Schedule:** the 2026-12-22 delivery produced no run (batched with 2026-12-23); this entry covers both days. Rules and
+`STYLE.md` re-read; external PRs remain unaccepted and upstream `permissions.push` is still `false`. Upstream unchanged
+at `v0.3.0-rc.4` (`9e7a095561`), 0 drift; runtime `0.3.0-rc.1`.
+
+**Concurrent drain since 12-21:** the scheduled drain session ran at 12-21 10:00, 12-22 18:00 and 12-22 22:00 —
+answering #16196, #16273, #14896, #14531, #10433, rewriting #12275/#14472 legacy answers (backlog complete), and
+fixing #16197 (ACP agent version), #16204/#15880 (Typert zod deps), #16277 (BlockAssembler conflicting block-end) on
+branches; it also moved patch queue #15491 to sixteen rows. Those entries sit below this one.
+
+**Needs scan (2026-12-23).** No maintainer replies anywhere. Open Q&A: #8722 (Codex `WebSocket closed 1012`
+misclassified; **fixed today**), #16357 (official-plugin responsibility — opinion/process for maintainers), #16356
+(sidebar grouping/archive write permission — feature wish with a community reply), #16353/#16234/#16271, #14483
+(skills/MCP management — answered by the community), #15828 (reasoning-language feedback). New [General]/[Ideas]
+since 12-21: #16367 (cursor flicker), #16366 (retired world notification rewrites history / breaks prefix cache),
+#16364 (Fetch 404 for one domain), #16363 (macOS +1.4 GB native memory per `tool/call`), #16362 (MCP public tool-name
+collision via `__`), #16361 (stale draft `FILE_NOT_STAGED`), #16360 (PDF reflow lag), #16359 (`/permission` switch
+invalidates running PTC worker), #16358/#16337 (IM dispatcher sessions untitled/ungrouped), #16353/#16351
+(macOS new-session delay, sqlite cold backfill), #16349 (empty tool-call id persisted), #16348 (plugin update
+build-script approval), #16343 (compaction/prune event visibility), #16340 (stale tool-office row after rc.4
+upgrade), #16342 (independent audit), #16336 (partial-success web_search idea). #16187 maps to the fixed #16124
+branch; #16129 and #16058 remain the open severe triage items.
+
+**One real item — #8722 (Codex WebSocket close codes misclassified as `PI_AI_ERROR`).** Confirmed still present on
+rc.4/master from source: `transportCode()` in `packages/llm/llm-pi-ai/src/stream.ts:58-59` matched only
+`WebSocket closed unexpectedly`; `WebSocket closed 1012` neither contains `unexpectedly` nor matches `\bsocket\b`
+(no word boundary inside "WebSocket"), so `classifyPiAiError` (`:97`) returned `PI_AI_ERROR`, which is not in
+`DEFAULT_RETRYABLE_CODES` (`packages/llm/llm/src/retry-policy.ts:18-25`, which includes `TRANSPORT`) — hence no
+`llm/retry` event. Fixed on **`fix/websocket-close-transport-codes` @ `b3fcfefcdb`**: transient closures 1001
+(going away), 1006 (abnormal), 1011 (internal error), 1012 (service restart), 1013 (try again later), 1014 (bad
+gateway) classify as `TRANSPORT`; 1000/1002/1003/1008 and 4xxx application codes stay `PI_AI_ERROR` (no blanket
+`PI_AI_ERROR` retries). Regressions cover six positive and five negative codes; `llm-pi-ai` **631/631**, `stream.ts`
+at **100%** coverage, `tsc -b` 0, oxlint 0. Commented `#discussioncomment-20650325` in Chinese, answer-first with
+citations, branch and test result last, stating no live Codex reproduction (message text replayed from the report) and
+inviting the asker to mark it as the answer.
+
+**Patch queue (#15491):** updated to seventeen rows — nine based on rc.4 (newest `fix/websocket-close-transport-codes`
+for #8722), five rc.1, two rc.2, one rc.3 pending retarget; the newest paragraph now leads with #8722 and keeps #16277.
+
+**Status:** merged upstream = 0.
+
+**Open decision:** Persian pack and bidi stopgap are public/announced; the core `fa` dictionary + RTL direction
+decision remains open.
+
+**Checks run:** `llm-pi-ai` 631/631 with scoped `stream.ts` 100% coverage (proxies unset for loopback suites),
+`tsc -b packages/llm/llm-pi-ai` 0, oxlint 0 on both changed files, pre-push typecheck on the new branch.
+
+**Next:** triage the severe #16129 (PowerShell fail-closed error semantics) and #16058 (rc.2 connector data deletion),
+retarget the five rc.1 queue branches to rc.4, and keep Q&A-first coverage where a verified answer is possible.
+
 ### 2026-12-22 22:00 — scheduled drain: #14531/#10433 answered; #14472 rewrite complete; #16277 BlockAssembler fix
 
 **Rules.** Re-read `CONTRIBUTING.md`, `.github/issue-management/README.md`, `STYLE.md`, `DRAIN.md` and the
@@ -1217,7 +1268,7 @@ tests, probe PR access, update DRAIN.md + ledger. Existing 09:30 REAL-JOB, 09:50
 
 ## Baseline facts
 
-- Upstream accepted/merged: **0** (re-verified 2026-12-21; no merged PR has ever existed).
+- Upstream accepted/merged: **0** (re-verified 2026-12-23; no merged PR has ever existed).
 - Upstream business: external PRs closed (`CONTRIBUTING.md:9`); Issues disabled; Discussions only.
 - Community expert engagement: PerryLink (not DeepSeek-affiliated) confirmed the settings bug on `fcc0ad46` and proposed a refinement we implemented.
 - Patches are on the fork `aturzone/deepseek-harness`; upstream `origin` remains canonical.
