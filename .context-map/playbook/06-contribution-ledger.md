@@ -18,6 +18,48 @@ rc.3-based and pending rebase; newest shipped fix `fix/hmr-module-graph-child-fi
 `/home/atur/Workspace/deepseek-harness` (see `migration/DEBIAN-WORKSPACE-2026-11-23.md`). All 19 branches were
 rebased onto `origin/master` = `dsh-v0.2.3-alpha.2` (`4b399c39a6`); tips are in the 2026-11-23 entry below.
 
+### 2026-12-23 10:00 — scheduled drain: #16368/#16188 answered; #16320 fs-patch trailing blank-line fix
+
+**Rules.** Re-read `CONTRIBUTING.md`, `.github/issue-management/README.md`, `STYLE.md`, `DRAIN.md` and the
+2026-12-22 needs list. External PRs remain closed; upstream unchanged at `v0.3.0-rc.4` (`9e7a095561`); CONTRIBUTING
+blob equals local `9f30e23a6d`; `viewerPermission=READ` and repository `permissions.push=false`.
+
+**Q&A drain (2).** Both source-verified on `9e7a095561`, read-only verification stated, and mark-as-answer invited:
+- #16368 (`#discussioncomment-20651268`, English, macOS x64 DMG/helper): local unsigned builds stage no Computer Use
+  helper (`apps/desktop/packaging/README.md:210,215`); current master has the Intel `macos-intel-package.yml`
+  workflow that builds/notarizes/stages the helper for x64, but DMG artifacts are retained 14 days without publishing
+  a release (`:166`). Publishing x64 artifacts or documenting npm-helper staging is a maintainer release/docs decision;
+  no Intel build or staging test was run.
+- #16188 (`#discussioncomment-20651269`, Chinese, Linux CLI): official `@deepseek-ai/dsh` is a Node CLI usable on
+  Linux (Node range `apps/cli/package.json:192`, entry `apps/cli/package.json:15`); `headless` runs one task per
+  invocation and `--session-id` continues a session across runs (`packages/bundle/headless/README.md:12,77`), while
+  multi-turn interaction uses `web` (`:110`). Shipped `PROFILE_TEMPLATES` have no `tui` entry
+  (`packages/util/official-bundles/src/bundles.ts:10-31`); `apps/cli/README.md:24` is an example assuming a custom
+  profile. No Linux VM run; a built-in TUI remains a maintainer decision.
+
+**Legacy style fix:** backlog complete; no English comment remains on the tracked Chinese threads.
+
+**Bug fix — #16320 (fs-patch trailing blank line removed).** Reproduced from source: `applyHunks` popped one terminal
+empty split element (`packages/fs/fs-patch/src/apply.ts:66-67`) but only re-added the final LF when the last
+remaining line was non-empty, so any trailing blank line was consumed; pure insertion also inserted before that
+line. Fixed on **`fix/fs-patch-trailing-blank-line` @ `c14f2ce654`** (off `origin/master` `9e7a095561`): reconstruct
+nonempty lines as `${lines.join('\n')}\n` and empty output as `''` (`:114`), and append empty-old-line hunks at
+`original.length` (`:81`). Tests cover the reported `one\ntwo\n\n` -> `ONE\ntwo\n\n` case, multiple trailing blank
+lines, pure insertion after trailing blanks, explicit EOF blank addition, deletion to one blank line, and no-hunk
+reconstruction. Updated package README EN/ZH + pairing record to document the intentional divergence from Codex
+`NormalizeToLf` trailing-empty consumption. Verified: fs-patch 153/153, consumer patch suites (tool-fs/fs-local/
+fs-exec-host/file-operations) 162/162, `apply.ts` 100% coverage, typecheck 5/5, oxlint 0, `test:docs` 22/22.
+Commented `#discussioncomment-20651509` in English with the root cause, branch, and tests last.
+
+**Patch queue (#15491):** updated to eighteen rows — ten based on rc.4 (newest `fix/fs-patch-trailing-blank-line`
+for #16320), five rc.1, two rc.2, one rc.3 pending retarget; the newest paragraph now leads with #16320 and keeps
+#8722/#16277.
+
+**Status:** merged upstream = 0.
+
+**Next:** triage the severe #16129 and #16058, retarget the five rc.1 queue branches to rc.4, and keep Q&A-first
+coverage where a verified answer is possible.
+
 ### 2026-12-22/23 — consolidated real-job run: #8722 WebSocket close-code classification fixed
 
 **Schedule:** the 2026-12-22 delivery produced no run (batched with 2026-12-23); this entry covers both days. Rules and
