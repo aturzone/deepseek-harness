@@ -39,6 +39,13 @@ export function mapUsage(usage: PiUsage): TokenUsage {
 const LEADING_HTTP_STATUS = /^[45]\d\d\b/
 
 /**
+ * WebSocket closures that report a transient network or server drop: 1001 going away, 1006 abnormal closure,
+ * 1011 internal error, 1012 service restart, 1013 try again later, 1014 bad gateway. Normal and protocol-error
+ * closures (1000, 1002, 1003, 1008 and application codes) stay `PI_AI_ERROR`.
+ */
+const TRANSIENT_WEBSOCKET_CLOSE = /\bWebSocket closed (?:unexpectedly|1001|1006|1011|1012|1013|1014)\b/i
+
+/**
  * Read a failure that never produced an HTTP status from its wording.
  * pi-ai flattens the caught error to text (`withCauseDetail(error)` appends the
  * `cause` message and code), so a dropped connection or an expired deadline
@@ -56,7 +63,8 @@ function transportCode(message: string): Extract<BuiltinLlmFailureCode, 'TIMEOUT
   // truncation, not a model-level error.
   if (/stream ended (?:before|without)\b/i.test(message)) return 'TRANSPORT'
   if (/\b(?:network|connection|socket|fetch)\b|\bECONN[A-Z]+\b/i.test(message)
-    || /\b(?:other side closed|HTTP2 request did not get a response|WebSocket closed unexpectedly)\b/i.test(message)
+    || /\b(?:other side closed|HTTP2 request did not get a response)\b/i.test(message)
+    || TRANSIENT_WEBSOCKET_CLOSE.test(message)
     // undici renders a mid-stream socket drop as `terminated`; Node's stream
     // layer says `Premature close`.
     || /\bterminated\b|premature close/i.test(message)) {

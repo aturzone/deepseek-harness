@@ -1105,6 +1105,12 @@ describe('mapStopReason / mapUsage', () => {
     'other side closed',
     'HTTP2 request did not get a response',
     'WebSocket closed unexpectedly',
+    'WebSocket closed 1001',
+    'WebSocket closed 1006',
+    'WebSocket closed 1011',
+    'WebSocket closed 1012',
+    'WebSocket closed 1013',
+    'WebSocket closed 1014',
     // undici flattens a mid-stream socket drop to this bare word (its SocketError
     // cause is discarded upstream before it reaches us).
     'terminated',
@@ -1117,6 +1123,17 @@ describe('mapStopReason / mapUsage', () => {
   ])('maps pi-ai transport wording %j', (errorMessage) => {
     expect(mapStopReason(assistant({ stopReason: 'error', errorMessage })))
       .toMatchObject({ kind: 'error', failure: { code: 'TRANSPORT' } })
+  })
+
+  it.each([
+    'WebSocket closed 1000',
+    'WebSocket closed 1002',
+    'WebSocket closed 1003',
+    'WebSocket closed 1008',
+    'WebSocket closed 4001',
+  ])('keeps non-transient WebSocket closure %j as PI_AI_ERROR', (errorMessage) => {
+    expect(mapStopReason(assistant({ stopReason: 'error', errorMessage })))
+      .toMatchObject({ kind: 'error', failure: { code: 'PI_AI_ERROR' } })
   })
 
   it('uses pi-ai provider-specific overflow classification without losing rate-limit exclusions', () => {
