@@ -18,6 +18,58 @@ rc.3-based and pending rebase; newest shipped fix `fix/hmr-module-graph-child-fi
 `/home/atur/Workspace/deepseek-harness` (see `migration/DEBIAN-WORKSPACE-2026-11-23.md`). All 19 branches were
 rebased onto `origin/master` = `dsh-v0.2.3-alpha.2` (`4b399c39a6`); tips are in the 2026-11-23 entry below.
 
+### 2026-12-23 14:00 — scheduled drain: upstream rc.5 sync; #15669/#16357 answered; #16349 empty tool-call id fix
+
+**Rules.** Re-read `CONTRIBUTING.md`, `.github/issue-management/README.md`, `STYLE.md`, `DRAIN.md` and the latest
+needs list. External PRs remain closed; `viewerPermission=READ`, repository `permissions.push=false`, and
+CONTRIBUTING blob equals local `9f30e23a6d`.
+
+**Sync:** upstream master moved to `c6539ebc89` (`0.4.0-alpha.1`, rc.5 release sync merged 2026-12-23 15:25 +0800,
++449 commits over rc.4 `9e7a095561`). Local `master` and fork `origin/master` were fast-forwarded; the installed
+Host runtime was not changed.
+
+**Q&A drain (2).** Both source-verified on `c6539ebc89`, read-only verification stated, and mark-as-answer invited:
+- #15669 (`#discussioncomment-20657515`, Chinese, Linux CUA plans): no Linux CUA provider exists. Computer Use is
+  available on macOS and Windows (`docs/subsystems/computer-use.md:7`; `packages/computer-use/README.md:12`), the
+  provider table lists only macOS and Windows CUA (`packages/computer-use/README.md:31-32`), and the shared CUA guide
+  mounts one of those two providers (`packages/computer-use/cua/README.md:32`). Repository has no public roadmap;
+  support timing is a maintainer decision. Suggested independent X11/Wayland or MCP bridging for Linux automation;
+  no Linux CUA run.
+- #16357 (`#discussioncomment-20657516`, Chinese, official plugin library/security responsibility): no audited
+  official community-plugin store or security endorsement exists. Official on-demand and connector catalogs are
+  metadata/listing only (`packages/util/official-bundles/README.md:44,48`), and the plugin manager marks those
+  entries `official` (`packages/boot/plugin-manager/README.md:50`). Installed Host plugin code runs in-process
+  outside the workspace sandbox, while install/update actions are explicit and `plugin_manager` requires
+  `danger-full-access` or approval and separate dependency build-script approval
+  (`packages/boot/plugin-manager/README.md:31`). Install checks cover bundle declaration, platform, and
+  `engines.dsh`/peer compatibility, not plugin behavior or security (`:79`). Policy and liability decisions were
+  left to maintainers; no third-party plugin was installed or tested.
+
+**Legacy style fix:** backlog complete; no English comment remains on the tracked Chinese threads.
+
+**Bug fix — #16349 (empty provider tool-call id persisted, session unloadable).** Reproduced from source: a
+`tool-call-delta` with `id: ""` assigned the empty id unconditionally (`packages/llm/llm/src/assembler.ts:74`), and
+assembly used `??` (`:119`) so the deterministic fallback never applied; the saved assistant message then failed
+the session read gate (`tool call id requires a nonempty string`). An empty id could also arrive on `block-end`
+(for example `packages/llm/llm-pi-ai/src/stream.ts:316`). Fixed on **`fix/assembler-empty-tool-call-id` @
+`d467a24d7a`** (off master `c6539ebc89`): empty delta ids are treated as absent, assembly keeps the `call-{index}`
+fallback, and empty-id `block-end` snapshots are repaired while preferring a previously streamed non-empty id
+(`:84-85`). Four regression tests cover repeated empty deltas, a streamed id followed by empty deltas, an
+empty-id `block-end` snapshot, and a streamed id followed by an empty-id snapshot. Existing corrupted logs are not
+migrated by this branch; no live zstd repro was run. Verified: llm package 11 files 293/293, `assembler.ts` 100%
+coverage, `tsc -b packages/llm/llm` 0, oxlint 0. Commented `#discussioncomment-20657669` in English with root cause,
+branch, and tests last.
+
+**Patch queue (#15491):** updated to nineteen rows — one on current master (`c6539ebc89`) and eighteen older
+branches pending retarget (five rc.1, two rc.2, one rc.3, ten rc.4); the header now names master `c6539ebc89`
+(`0.4.0-alpha.1`), and the newest paragraph leads with #16349 and keeps #16320.
+
+**Status:** merged upstream = 0.
+
+**Next:** retarget the eighteen older queue branches to master `c6539ebc89`; triage the severe #16129 and #16058;
+keep Q&A-first coverage where a verified source answer is possible, and note #16187 shares the pi-ai replay usage
+root cause already fixed on `fix/pi-ai-replay-usage`.
+
 ### 2026-12-23 10:00 — scheduled drain: #16368/#16188 answered; #16320 fs-patch trailing blank-line fix
 
 **Rules.** Re-read `CONTRIBUTING.md`, `.github/issue-management/README.md`, `STYLE.md`, `DRAIN.md` and the
