@@ -18,6 +18,46 @@ rc.3-based and pending rebase; newest shipped fix `fix/hmr-module-graph-child-fi
 `/home/atur/Workspace/deepseek-harness` (see `migration/DEBIAN-WORKSPACE-2026-11-23.md`). All 19 branches were
 rebased onto `origin/master` = `dsh-v0.2.3-alpha.2` (`4b399c39a6`); tips are in the 2026-11-23 entry below.
 
+### 2026-12-23 18:00 — scheduled drain: #15759/#14970 answered; PR create denied; heavy commands held off
+
+**Rules.** Re-read `CONTRIBUTING.md`, `.github/issue-management/README.md`, `STYLE.md`, `DRAIN.md` and the latest
+needs list. External PRs remain closed; `viewerPermission=READ`, repository `permissions.push=false`, and
+CONTRIBUTING blob equals local `9f30e23a6d`.
+
+**No sync:** upstream master unchanged at `c6539ebc89` (`0.4.0-alpha.1`); local and fork `master` unchanged.
+
+**Q&A drain (2).** Both source-verified on `c6539ebc89`, read-only verification stated, and mark-as-answer invited:
+- #15759 (`#discussioncomment-20663383`, Chinese, Windows CUA `getScreenshot()` always throws `WINDOW_CHANGED`):
+  `CaptureBitmap()` sizes the frame pool from `item.Size`
+  (`packages/computer-use/cua-windows/native/entry/WindowCapture.cs:62-68`), requires the same `frame.ContentSize`
+  with strict equality (`:84-86`), and rechecks window geometry after encoding (`:40-43`). There is no tolerance and
+  no production `PrintWindow` fallback; `native/capture-probe` is experimental and does not replace the provider
+  (`packages/computer-use/cua-windows/native/capture-probe/README.zh.md:11`). Related reports #15560 and #16271
+  describe the same strict comparison, and the maintainer comment on #15490 confirms it in source.
+  `screenRecording: true` only reflects permission. No Windows repro run; fix decision left to maintainers.
+- #14970 (`#discussioncomment-20663384`, English, agent README `followup()` example omits role/id): still present
+  on current master in `packages/core/agent/README.md:66-76` and `README.zh.md:66-76`. `followup()` takes a complete
+  `UserMessage` (`packages/core/agent/src/runtime-types.ts:286-291`); `MessageBase`/`UserMessage` supply `id` and
+  `role: 'user'` (`packages/llm/llm/src/message.ts:164-173,186-189`), and `createUserMessage()` accepts the
+  documented `{ content, source }` input and adds both (`:271-278`). The inbox persistence validator checks `id`
+  only (`packages/core/agent-loop/src/inbox.ts:19-21`). No provider repro run; inbox rejection stays a maintainer
+  decision.
+
+**Legacy style fix:** backlog complete; no English comment remains on the tracked Chinese threads.
+
+**Bug fix:** skipped this run. `free -m` reported 10.0 GB swap used (>8 GB guard) with 7.6 GB available, so no
+heavy commands or tests ran. Open needs #16129/#16058 still require maintainer design; the bounded #14970 docs fix
+was left for a run after the guard clears.
+
+**PR access probe:** `gh pr create --dry-run` for `fix/assembler-empty-tool-call-id` printed would-create, but the
+actual `gh pr create` failed with `aturzone does not have the correct permissions to execute CreatePullRequest`.
+REST `permissions.push=false`, GraphQL `viewerPermission=READ`; queue #15491 unchanged (19 rows, one on master).
+
+**Status:** merged upstream = 0.
+
+**Next:** take the bounded #14970 README fix and/or retarget older queue branches when the memory guard clears;
+continue source-verified Q&A drain.
+
 ### 2026-12-23 14:00 — scheduled drain: upstream rc.5 sync; #15669/#16357 answered; #16349 empty tool-call id fix
 
 **Rules.** Re-read `CONTRIBUTING.md`, `.github/issue-management/README.md`, `STYLE.md`, `DRAIN.md` and the latest
