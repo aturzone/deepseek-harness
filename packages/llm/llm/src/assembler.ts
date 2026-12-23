@@ -34,6 +34,8 @@ interface PartialBlock {
  * Tolerant of delta-only protocols (no block-start/end); deltas arriving for
  * an index already closed by `block-end` are ignored (malformed stream) so a
  * misbehaving adapter cannot grow memory or corrupt a completed block.
+ * Empty tool-call ids are treated as absent and receive the deterministic
+ * `call-{index}` fallback.
  */
 export class BlockAssembler {
   private partials = new Map<number, PartialBlock>()
@@ -69,7 +71,7 @@ export class BlockAssembler {
       case 'tool-call-delta': {
         const partial = this.ensure(chunk.index, 'tool-call')
         if (partial.block) return // closed by block-end; ignore stragglers
-        partial.toolCallId = chunk.id
+        if (chunk.id) partial.toolCallId = chunk.id
         if (chunk.name) partial.toolCallName = chunk.name
         partial.toolCallArguments += chunk.argumentsDelta
         return
@@ -79,7 +81,9 @@ export class BlockAssembler {
         // First close wins; ignoring re-close stragglers keeps streamed output
         // and the final assembled block in agreement.
         if (partial.block) return
-        partial.block = chunk.block
+        partial.block = chunk.block.type === 'tool-call' && chunk.block.id === ''
+          ? { ...chunk.block, id: partial.toolCallId || brandString<ToolCallId>(`call-${chunk.index}`) }
+          : chunk.block
         return
       }
       case 'usage': {
@@ -112,7 +116,7 @@ export class BlockAssembler {
       case 'reasoning': return { type: 'reasoning', text: partial.text }
       case 'tool-call': return {
         type: 'tool-call',
-        id: partial.toolCallId ?? brandString<ToolCallId>(`call-${index}`),
+        id: partial.toolCallId || brandString<ToolCallId>(`call-${index}`),
         name: partial.toolCallName ?? '',
         arguments: partial.toolCallArguments,
       }

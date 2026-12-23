@@ -111,6 +111,49 @@ describe('BlockAssembler', () => {
     ])
   })
 
+  it('treats empty tool-call ids as absent and keeps the deterministic fallback', () => {
+    const assembler = new BlockAssembler()
+    assembler.push({ type: 'tool-call-delta', index: 0, id: brandString<ToolCallId>(''), name: 'echo', argumentsDelta: '{"text":' })
+    assembler.push({ type: 'tool-call-delta', index: 0, id: brandString<ToolCallId>(''), argumentsDelta: '"hi"}' })
+    expect(assembler.blocks()).toEqual([
+      { type: 'tool-call', id: brandString<ToolCallId>('call-0'), name: 'echo', arguments: '{"text":"hi"}' },
+    ])
+  })
+
+  it('keeps a non-empty tool-call id when later deltas repeat an empty id', () => {
+    const assembler = new BlockAssembler()
+    assembler.push({ type: 'tool-call-delta', index: 1, id: brandString<ToolCallId>('call-1'), name: 'echo', argumentsDelta: '{' })
+    assembler.push({ type: 'tool-call-delta', index: 1, id: brandString<ToolCallId>(''), argumentsDelta: '}' })
+    expect(assembler.blocks()).toEqual([
+      { type: 'tool-call', id: brandString<ToolCallId>('call-1'), name: 'echo', arguments: '{}' },
+    ])
+  })
+
+  it('repairs an empty tool-call id on a block-end snapshot', () => {
+    const assembler = new BlockAssembler()
+    assembler.push({
+      type: 'block-end',
+      index: 2,
+      block: { type: 'tool-call', id: brandString<ToolCallId>(''), name: 'echo', arguments: '{}' },
+    })
+    expect(assembler.blocks()).toEqual([
+      { type: 'tool-call', id: brandString<ToolCallId>('call-2'), name: 'echo', arguments: '{}' },
+    ])
+  })
+
+  it('keeps a streamed tool-call id when a block-end snapshot repeats an empty id', () => {
+    const assembler = new BlockAssembler()
+    assembler.push({ type: 'tool-call-delta', index: 0, id: brandString<ToolCallId>('call-0'), name: 'echo', argumentsDelta: '{}' })
+    assembler.push({
+      type: 'block-end',
+      index: 0,
+      block: { type: 'tool-call', id: brandString<ToolCallId>(''), name: 'echo', arguments: '{}' },
+    })
+    expect(assembler.blocks()).toEqual([
+      { type: 'tool-call', id: brandString<ToolCallId>('call-0'), name: 'echo', arguments: '{}' },
+    ])
+  })
+
   it('exposes usage via the getter when a usage chunk was received', () => {
     const assembler = new BlockAssembler()
     assembler.push({ type: 'text-delta', index: 0, text: 'msg' })
