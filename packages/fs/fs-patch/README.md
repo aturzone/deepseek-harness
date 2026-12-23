@@ -70,13 +70,13 @@ EOF before any hunk has no effect, matching the reference; an update still requi
 | Unicode punctuation | U+2010–2015 and U+2212 map to `-`; U+2018–201B to single quotes; U+201C–201F to double quotes; U+00A0, U+2002–200A, U+202F, U+205F, and U+3000 to space. No NFC/NFKC normalization. |
 | `@@ text` and repeated content | Find the first matching anchor from the cursor, then search after it. Old lines use the first match from that cursor, which advances to the match end. All searches use the original text. |
 | EOF hunk | Search only at `lineCount - patternLength`, even before the cursor. The pinned implementation does not fall back to earlier matches, despite its search-function comment. |
-| Empty old lines | Insert at the original file's end, before its final empty source line when present. The insertion does not advance the cursor; an anchor must still match. Same-position insertions retain patch order. |
+| Empty old lines | Insert at the original file's end, after any trailing empty lines. The insertion does not advance the cursor; an anchor must still match. Same-position insertions retain patch order. |
 | Unmatched pattern ending in an empty line | Retry without that last line; also remove the last new line if it is empty. An empty retry pattern matches the cursor. |
-| Reconstruction | Remove one terminal empty split element before matching; apply stably sorted replacements in reverse order. Add a terminal empty element unless one exists, then join with LF. Empty output stays empty; nonempty output ends in LF. |
+| Reconstruction | Remove one terminal empty split element before matching; apply stably sorted replacements in reverse order. Nonempty output joins with LF and ends in LF; empty output stays empty. Trailing empty lines are preserved. |
 | Context lines | Replace the complete matched region from patch text, including tolerated context differences. |
-| No hunks | Still perform the same reconstruction, so a missing terminal LF is added and one terminal empty line can be consumed. |
+| No hunks | Still perform the same reconstruction, so a missing terminal LF is added while trailing empty lines are preserved. |
 
-The intentional differences from Codex are ownership and result reporting: the DSH provider preserves line-ending style, so the matcher sees only LF-normalized text and `PreserveLineEndings` is not implemented. CR is an ordinary character: callers must normalize CRLF first and restore the chosen style afterward. Match failures return structured data rather than Codex's path-bearing errors, so the caller owns file identification and user-facing diagnostics.
+The intentional differences from Codex are ownership, result reporting, and trailing empty-line preservation: the DSH provider preserves line-ending style and all trailing empty lines, while the matcher sees only LF-normalized text and `PreserveLineEndings` is not implemented. CR is an ordinary character: callers must normalize CRLF first and restore the chosen style afterward. Match failures return structured data rather than Codex's path-bearing errors, so the caller owns file identification and user-facing diagnostics.
 
 <a id="understand-the-implementation"></a>
 ## Understand the implementation

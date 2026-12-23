@@ -57,7 +57,7 @@ interface Replacement {
 /**
  * Apply parsed hunks to LF-normalized text without I/O or input mutation.
  * All searches use the original text; a failed search returns no partial text.
- * Successful nonempty output ends in LF, including initially unterminated text.
+ * Successful nonempty output ends in LF, including initially unterminated text, and preserves trailing blank lines.
  * @param before - text normalized by the caller; CR characters receive no line-ending handling.
  * @param hunks - ordered hunks from parsePatch; EOF searches follow NormalizeToLf tail semantics.
  * @returns new text or the first unmatched hunk, without throwing for a match failure.
@@ -78,7 +78,7 @@ export function applyHunks(before: string, hunks: readonly PatchHunk[]): ApplyHu
       lineIndex = found + 1
     }
     if (hunk.oldLines.length === 0) {
-      const start = original.at(-1) === '' ? original.length - 1 : original.length
+      const start = original.length
       replacements.push({ start, oldLength: 0, newLines: hunk.newLines })
       continue
     }
@@ -111,6 +111,5 @@ export function applyHunks(before: string, hunks: readonly PatchHunk[]): ApplyHu
       ...lines.slice(replacement.start + replacement.oldLength),
     ]
   }
-  if (lines.at(-1) !== '') lines.push('')
-  return { ok: true, after: lines.join('\n') }
+  return { ok: true, after: lines.length === 0 ? '' : `${lines.join('\n')}\n` }
 }
