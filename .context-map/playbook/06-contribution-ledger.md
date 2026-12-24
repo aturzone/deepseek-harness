@@ -18,6 +18,60 @@ rc.3-based and pending rebase; newest shipped fix `fix/hmr-module-graph-child-fi
 `/home/atur/Workspace/deepseek-harness` (see `migration/DEBIAN-WORKSPACE-2026-11-23.md`). All 19 branches were
 rebased onto `origin/master` = `dsh-v0.2.3-alpha.2` (`4b399c39a6`); tips are in the 2026-11-23 entry below.
 
+### 2026-12-24 18:00 — scheduled drain: #16495/#16414 answered; #14970 README fix; PR access unchanged
+
+**Rules.** Re-read `CONTRIBUTING.md`, `.github/issue-management/README.md`, `STYLE.md`, `DRAIN.md` and the latest
+needs list. External PRs remain closed; `viewerPermission=READ`, repository `permissions.push=false`, and the
+CONTRIBUTING blob equals local `9f30e23a6d` with the "cannot accept external pull requests" text unchanged.
+
+**Sync:** upstream master is `e018ed8b99` (`0.4.0-alpha.1`, vendor alpha.3 release commit, +144 commits over
+`c6539ebc89`); local and fork `master` match it.
+
+**Q&A drain (2).** Both source-verified on `e018ed8b99`, read-only verification stated, and mark-as-answer invited:
+- #16495 (`#discussioncomment-20699238`, Chinese, Desktop SSH exec-host `EXEC_HOST_UNREACHABLE`): frames use
+  `node:v8` at `packages/experimental/exec-host/src/protocol.ts:11,349,633,722`, and `auth` shares that RPC frame
+  channel (`packages/experimental/exec-host/src/daemon.ts:364,405`); the README documents the later-Node failure mode
+  (`packages/experimental/exec-host/README.md:213`). The daemon banner's `node` range comes from root
+  `package.json:8-10` through `packages/experimental/exec-host/tsdown.config.ts:6-8` and is checked at
+  `packages/experimental/exec-host-ssh/src/bootstrap/daemon.ts:476-477`; the current range already accepts final
+  `27.0.0` (`packages/experimental/exec-host-ssh/tests/bootstrap.spec.ts:349`), so only the prerelease line is
+  missing. Managed Node stays pinned to `24.22.3` (`packages/experimental/exec-host/src/bootstrap-releases.ts:61`),
+  used unless the destination PATH Node satisfies the range or `node`/`bootstrap.node.version` names another build
+  (`packages/experimental/exec-host-ssh/src/bootstrap/node-runtime.ts:132-146`,
+  `packages/experimental/exec-host-ssh/src/index.ts:60-80`); `bootstrap.node.version` accepts only `x.y.z`
+  (`packages/experimental/exec-host-ssh/src/index.ts:131`). Root engine changes and version-independent protocol
+  encoding are maintainer decisions; no Windows/SSH repro run.
+- #16414 (`#discussioncomment-20699240`, Chinese, Windows CUA `getScreenshot()` always `WINDOW_CHANGED`): same strict
+  `item.Size` vs `frame.ContentSize` equality at
+  `packages/computer-use/cua-windows/native/entry/WindowCapture.cs:62-68,84-86`, post-encode geometry/DPI check at
+  `:40-43`, and experimental-only `native/capture-probe` at
+  `packages/computer-use/cua-windows/native/capture-probe/README.zh.md:11`; related #15759/#15560/#16271/#15490.
+  No Windows repro; fix left to maintainers.
+
+**Legacy style fix:** backlog complete; no English comment remains on the tracked Chinese threads.
+
+**Bug fix — #14970 (agent README `followup()` example omits role/id).** Fixed on
+**`fix/agent-readme-followup-example` @ `68356916ae`** (off master `e018ed8b99`):
+`packages/core/agent/README.md:64-76` and `README.zh.md:64-76` now pass `createUserMessage()` results to
+`followup()`/`steer()` and state that `createUserMessage()` from `@deepseek-ai/dsh-llm` builds the `UserMessage`
+those methods accept; `packages/core/agent/README.i18n.yaml` re-recorded with `verify-translation-pairing --write`.
+Verified: `pnpm run test:docs` 22/22 (including translation pairing, markdown links, README gates), pre-push
+typecheck 5/5; no runtime code changed. Commented `#discussioncomment-20699243` in English with the branch and
+tests last.
+
+**Patch queue (#15491):** updated to twenty rows — one on current master `e018ed8b99` (this docs fix), one on
+previous master `c6539ebc89` (`fix/assembler-empty-tool-call-id`), and eighteen older branches pending retarget
+(five rc.1, two rc.2, one rc.3, ten rc.4); the header now names master `e018ed8b99` (`0.4.0-alpha.1`) and the newest
+paragraph leads with #14970.
+
+**PR access probe:** REST `permissions.push=false`, GraphQL `viewerPermission=READ`, CONTRIBUTING blob unchanged
+(`9f30e23a6d`, external-PR text present); no PR submitted.
+
+**Status:** merged upstream = 0.
+
+**Next:** retarget the older queue branches (including `fix/assembler-empty-tool-call-id` from `c6539ebc89`) to
+master `e018ed8b99`; triage #16129/#16058; continue source-verified Q&A drain.
+
 ### 2026-12-23 18:00 — scheduled drain: #15759/#14970 answered; PR create denied; heavy commands held off
 
 **Rules.** Re-read `CONTRIBUTING.md`, `.github/issue-management/README.md`, `STYLE.md`, `DRAIN.md` and the latest
