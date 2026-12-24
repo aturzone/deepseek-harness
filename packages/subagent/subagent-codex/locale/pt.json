@@ -1,6 +1,7 @@
 {
   "meta": {
     "title": "Codex subagente",
-    "description": "Delegue uma tarefa a Codex usando sua autenticação e configurações nativas."
+    "description": "Delegue uma tarefa a Codex usando sua autenticação e configurações nativas.",
+    "detail": "docs/DETAIL.md"
   }
 }
