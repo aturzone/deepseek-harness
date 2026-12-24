@@ -18,6 +18,47 @@ rc.3-based and pending rebase; newest shipped fix `fix/hmr-module-graph-child-fi
 `/home/atur/Workspace/deepseek-harness` (see `migration/DEBIAN-WORKSPACE-2026-11-23.md`). All 19 branches were
 rebased onto `origin/master` = `dsh-v0.2.3-alpha.2` (`4b399c39a6`); tips are in the 2026-11-23 entry below.
 
+### 2026-12-24 22:00 — scheduled drain: #16410 localized subagent detail docs; PR access unchanged
+
+**Rules.** Re-read `CONTRIBUTING.md`, `.github/issue-management/README.md`, `STYLE.md`, `DRAIN.md` and the latest
+needs list. External PRs remain closed; REST `permissions.push=false`, GraphQL `viewerPermission=READ`, CONTRIBUTING
+blob equals local `9f30e23a6d`.
+
+**Sync:** upstream, local, and fork master are `e018ed8b99` (`0.4.0-alpha.1`).
+
+**Q&A drain (0 new).** All open Q&A threads were already community- or maintainer-answered or are not
+source-answerable; the two newest answerable threads (#16471, #16465) received detailed community answers during the
+day, #16515 got a maintainer reply, #16403 is a thank-you note, and the remaining recent bug reports need
+maintainer design or Windows verification.
+
+**Legacy style fix:** backlog complete; no English comment remains on the tracked Chinese threads.
+
+**Bug fix — #16410 (Claude Code / Codex subagent plugin detail docs show only English).** Fixed on
+**`fix/subagent-locale-detail` @ `84a59e16e0`** (off master `e018ed8b99`): both packages add user-facing
+`docs/DETAIL.md` and `docs/DETAIL.zh.md`, declare `meta.detail` in all eight shipped locales (zh ->
+`docs/DETAIL.zh.md`, others -> `docs/DETAIL.md`), and list `docs` in `package.json` `files` after `locale/*.json`.
+The top-level `README.zh.md` path suggested in the thread is rejected by `scripts/check-workspace-constraints.ts:330`
+(detail documents must live in a subdirectory and `files` must list it) and `scripts/verify-locale-metadata.ts:53-57`
+requires matching meta keys across all shipped locales. Verified: `verify-locale-metadata`,
+`check-workspace-constraints`, `verify-package-meta`, `verify-md-wrap`, `verify-md-links`,
+`verify-repository-references` pass; `pnpm run test:docs` 22/22; local `readPackageDocument()` check returns
+`docs/DETAIL.zh.md` for zh and `docs/DETAIL.md` for en/de; `npm pack --dry-run` includes both docs. No runtime code
+changed; not opened in the desktop plugin page. Commented `#discussioncomment-20705221` in Chinese with citations,
+verification split (source read vs gates run), and the branch last.
+
+**Patch queue (#15491):** updated to twenty-one rows — two on current master `e018ed8b99`
+(`fix/agent-readme-followup-example`, `fix/subagent-locale-detail`), one on previous master `c6539ebc89`
+(`fix/assembler-empty-tool-call-id`), and eighteen older branches pending retarget; newest paragraph leads with
+#16410.
+
+**PR access probe:** REST `permissions.push=false`, GraphQL `viewerPermission=READ`, CONTRIBUTING blob unchanged
+(`9f30e23a6d`, external-PR text present); no PR submitted.
+
+**Status:** merged upstream = 0.
+
+**Next:** retarget the older queue branches (including `fix/assembler-empty-tool-call-id` from `c6539ebc89`) to
+master `e018ed8b99`; triage #16129/#16058; continue source-verified Q&A drain.
+
 ### 2026-12-24 18:00 — scheduled drain: #16495/#16414 answered; #14970 README fix; PR access unchanged
 
 **Rules.** Re-read `CONTRIBUTING.md`, `.github/issue-management/README.md`, `STYLE.md`, `DRAIN.md` and the latest
