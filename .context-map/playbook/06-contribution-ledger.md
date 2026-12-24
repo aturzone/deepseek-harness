@@ -64,7 +64,8 @@ previous master `c6539ebc89` (`fix/assembler-empty-tool-call-id`), and eighteen 
 (five rc.1, two rc.2, one rc.3, ten rc.4); the header now names master `e018ed8b99` (`0.4.0-alpha.1`) and the newest
 paragraph leads with #14970.
 
-**PR access probe:** REST `permissions.push=false`, GraphQL `viewerPermission=READ`, CONTRIBUTING blob unchanged
+**PR access probe:** actual `gh pr create` failed with `aturzone does not have the correct permissions to execute
+CreatePullRequest`; REST `permissions.push=false`, GraphQL `viewerPermission=READ`, CONTRIBUTING blob unchanged
 (`9f30e23a6d`, external-PR text present); no PR submitted.
 
 **Status:** merged upstream = 0.
