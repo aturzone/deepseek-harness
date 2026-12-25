@@ -14,9 +14,7 @@
  * environment. Test injection is by function parameter.
  */
 import { spawnSync } from 'node:child_process'
-import { createRequire } from 'node:module'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { platformBinaryPath } from './platform-binary.ts'
 
 /** The launcher binary's file name inside each platform package's `bin/`. */
 export const LAUNCHER_BIN = 'landlock-run'
@@ -68,22 +66,8 @@ export interface LauncherGrants {
  *   paths inside an ASAR archive point into its adjacent `.asar.unpacked`
  *   directory. Packagers must unpack the launcher executable at that path.
  */
-export function launcherPath(
-  resolvePackageJson: (specifier: string) => string = createRequire(import.meta.url).resolve,
-): string {
-  const platformPackage = `@deepseek-ai/node-addon-system-${process.platform}-${process.arch}`
-  let executable: string
-  try {
-    executable = join(dirname(resolvePackageJson(`${platformPackage}/package.json`)), 'bin', LAUNCHER_BIN)
-  } catch {
-    // Unresolvable platform package: no such package exists for this host, or
-    // it was not installed. Fall back to the path pnpm's layout WOULD use —
-    // absolute, inside this package's boundary (never cwd-relative: a
-    // spawnable relative path here would hand cwd control over which binary
-    // confines), and nonexistent exactly when the package is absent.
-    executable = fileURLToPath(new URL(`../node_modules/${platformPackage}/bin/${LAUNCHER_BIN}`, import.meta.url))
-  }
-  return process.versions.electron === undefined ? executable : executable.replace(/\.asar(?=[\\/])/u, '.asar.unpacked')
+export function launcherPath(resolvePackageJson?: (specifier: string) => string): string {
+  return platformBinaryPath(LAUNCHER_BIN, resolvePackageJson)
 }
 
 /**

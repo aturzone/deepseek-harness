@@ -1,6 +1,6 @@
 /**
- * Build this host's declared system binaries. Landlock is a static musl
- * executable; flock uses stable Node-API with separate Linux libc builds.
+ * Build this host's declared system binaries. The Landlock launcher
+ * and the subprocess bootstrap are static musl executables; flock uses stable Node-API with separate Linux libc builds.
  * Node headers come from the Node installation running this script.
  */
 import { spawnSync } from 'node:child_process'
@@ -13,8 +13,10 @@ const { values } = parseArgs({ options: { 'host-addon-only': { type: 'boolean' }
 const hostAddonOnly = values['host-addon-only'] === true
 const sources: Record<string, string> = {
   'landlock-run': 'packages/entry/src/main.c',
+  'subprocess-exec': 'packages/entry/src/subprocess-exec.c',
   flock: 'packages/entry/src/flock.c',
 }
+const executables = new Set(['landlock-run', 'subprocess-exec'])
 
 interface Binary {
   tool: string
@@ -51,7 +53,7 @@ for (const name of readdirSync(join(root, 'packages')).sort()) {
     let compiler: string
     let flags: string[]
 
-    if (binary.kind === 'static-musl' && process.platform === 'linux' && binary.tool === 'landlock-run') {
+    if (binary.kind === 'static-musl' && process.platform === 'linux' && executables.has(binary.tool)) {
       compiler = 'musl-gcc'
       flags = ['-std=c11', '-Os', '-Wall', '-Wextra', '-Werror', '-static', '-s']
     } else if (binary.kind === 'node-api' && binary.tool === 'flock' && binary.napi === 8) {

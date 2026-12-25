@@ -8,7 +8,8 @@
  * THIS host's platform tarball into a throwaway consumer OUTSIDE the repo,
  * byte-pins the installed binary against the workspace build it was packed
  * from, and drives the INSTALLED entry under plain `node` — resolution,
- * probe, and a real confinement world-proof through the installed launcher.
+ * probe, a real confinement world-proof through the installed launcher, and
+ * one launch through the installed subprocess bootstrap.
  *
  * On non-Linux hosts it proves that Landlock remains unavailable, while
  * supported POSIX hosts independently exercise the flock binding.
@@ -168,6 +169,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { grantArgs, launcherPath, probe } from '@deepseek-ai/node-addon-system/landlock-run';
 import { tryLockExclusive } from '@deepseek-ai/node-addon-system/flock';
+import { subprocessExecPath } from '@deepseek-ai/node-addon-system/subprocess-exec';
 
 await assert.rejects(import('@deepseek-ai/node-addon-system'), {
   code: 'ERR_PACKAGE_PATH_NOT_EXPORTED',
@@ -207,6 +209,27 @@ if (process.platform === 'linux') {
   assert.ok(!fs.existsSync(resolved), 'Landlock has no executable for this host');
   assert.equal(probe(resolved), 'unusable');
   console.log('non-linux host: fallback resolution and unusable probe verified');
+}
+
+const bootstrap = subprocessExecPath();
+assert.ok(path.isAbsolute(bootstrap), 'subprocessExecPath must be absolute');
+if (process.platform === 'linux') {
+  fs.accessSync(bootstrap, fs.constants.X_OK);
+  const launchRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'native-system-exec-'));
+  try {
+    const request = path.join(launchRoot, 'launch-request.json');
+    fs.writeFileSync(request, JSON.stringify({ cwd: '/', env: { PATH: '/usr/bin:/bin', MARK: 'installed' }, pipeFds: [1, 2] }));
+    const launched = spawnSync(bootstrap, ['--', 'sh', '-c', 'printf %s "$MARK:$PWD"; exit 7'], { encoding: 'utf8', env: { DSH_SUBPROCESS_RUNNER: request } });
+    assert.equal(launched.error, undefined);
+    assert.equal(launched.status, 7, launched.stderr);
+    assert.equal(launched.stdout, 'installed:/');
+    assert.ok(!fs.existsSync(request), 'the launch request must be consumed');
+    console.log('installed subprocess-exec: launch request consumed and target executed');
+  } finally {
+    fs.rmSync(launchRoot, { recursive: true, force: true });
+  }
+} else {
+  assert.ok(!fs.existsSync(bootstrap), 'subprocess-exec has no executable for this host');
 }
 
 if (process.platform === 'linux' || process.platform === 'darwin') {

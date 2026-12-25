@@ -17,6 +17,9 @@ const packagesRoot = path.join(root, 'packages');
 /** ELF `e_machine` (offset 18, little-endian) per platform-package `cpu` value. */
 const E_MACHINE = { x64: 62, arm64: 183 };
 
+/** Tools shipped as static musl executables rather than Node addons. */
+const EXECUTABLES = new Set(['landlock-run', 'subprocess-exec']);
+
 export function readJson(file) {
   return JSON.parse(fs.readFileSync(file, 'utf8'));
 }
@@ -66,7 +69,7 @@ export function verifyPlatformBinaries(packageDir) {
     }
     if (declared.has(binary.path)) throw new Error(`${manifest.name}: duplicate binary path ${binary.path}`);
     declared.add(binary.path);
-    const executable = binary.kind === 'static-musl' && binary.tool === 'landlock-run' && os === 'linux';
+    const executable = binary.kind === 'static-musl' && EXECUTABLES.has(binary.tool) && os === 'linux';
     const addon = binary.kind === 'node-api' && binary.tool === 'flock' && binary.napi === 8;
     if (!executable && !addon) throw new Error(`${manifest.name}: unsupported binary kind/tool/NAPI for ${binary.path}`);
     if (addon && os === 'linux' && !['glibc', 'musl'].includes(binary.libc)) {

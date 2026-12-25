@@ -113,6 +113,10 @@ jobs:
         env:
           NALR_REQUIRE_LANDLOCK: 1
 
+      - name: Subprocess bootstrap contract tests
+        if: runner.os == 'Linux'
+        run: pnpm test:subprocess-exec
+
       - name: Pack rehearsal (pack → install → confine, this platform only)
         run: |
           node ./scripts/pack-release.mjs .release/npm --current-platform-only

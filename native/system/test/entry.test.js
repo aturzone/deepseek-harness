@@ -17,6 +17,7 @@ import {
   launcherPath,
   probe,
 } from '@deepseek-ai/node-addon-system/landlock-run';
+import { SUBPROCESS_EXEC_BIN, subprocessExecPath } from '@deepseek-ai/node-addon-system/subprocess-exec';
 
 await assert.rejects(import('@deepseek-ai/node-addon-system'), {
   code: 'ERR_PACKAGE_PATH_NOT_EXPORTED',
@@ -25,6 +26,7 @@ await assert.rejects(import('@deepseek-ai/node-addon-system'), {
 // --- constants are part of the CLI contract ---
 assert.equal(LAUNCHER_BIN, 'landlock-run');
 assert.equal(LAUNCHER_FAILURE_EXIT, 125);
+assert.equal(SUBPROCESS_EXEC_BIN, 'subprocess-exec');
 
 // --- grantArgs: flag spelling, ordering, and empty grants ---
 assert.deepEqual(grantArgs({}), []);
@@ -35,52 +37,60 @@ assert.deepEqual(
 );
 assert.deepEqual(grantArgs({ readWrite: ['/a'], readOnly: ['/b'] }), ['--ro', '/b', '--rw', '/a']);
 
-// --- launcherPath: resolves the platform package next to its package.json ---
+// --- executable paths: both resolvers share the same lookup rules ---
 const platformPackage = `@deepseek-ai/node-addon-system-${process.platform}-${process.arch}`;
-const resolvedViaSeam = launcherPath((specifier) => {
-  assert.equal(specifier, `${platformPackage}/package.json`);
-  return path.join('/fake-install', specifier);
-});
-assert.equal(resolvedViaSeam, path.join('/fake-install', platformPackage, 'bin', LAUNCHER_BIN));
+const executables = [
+  { entry: 'index.js', name: 'launcherPath', bin: LAUNCHER_BIN, locate: launcherPath },
+  { entry: 'subprocess-exec.js', name: 'subprocessExecPath', bin: SUBPROCESS_EXEC_BIN, locate: subprocessExecPath },
+];
+for (const { entry, name, bin, locate } of executables) {
+  // Resolves the platform package next to its package.json.
+  const resolvedViaSeam = locate((specifier) => {
+    assert.equal(specifier, `${platformPackage}/package.json`);
+    return path.join('/fake-install', specifier);
+  });
+  assert.equal(resolvedViaSeam, path.join('/fake-install', platformPackage, 'bin', bin));
 
-// --- launcherPath: unresolvable package falls back to an absolute, package-boundary path ---
-const fallback = launcherPath(() => {
-  throw new Error('not installed');
-});
-assert.ok(path.isAbsolute(fallback), 'fallback path must be absolute');
-assert.ok(
-  fallback.includes(path.join('node_modules', ...platformPackage.split('/'), 'bin', LAUNCHER_BIN)),
-  `fallback must point at the platform package layout: ${fallback}`,
-);
+  // An unresolvable package falls back to an absolute path inside this package.
+  const fallback = locate(() => {
+    throw new Error('not installed');
+  });
+  assert.ok(path.isAbsolute(fallback), 'fallback path must be absolute');
+  assert.ok(
+    fallback.includes(path.join('node_modules', ...platformPackage.split('/'), 'bin', bin)),
+    `fallback must point at the platform package layout: ${fallback}`,
+  );
 
-const archiveFixture = fs.mkdtempSync(path.join(os.tmpdir(), 'landlock-asar-'));
-try {
-  const archive = path.join(archiveFixture, 'app.asar');
-  fs.mkdirSync(archive);
-  const entry = path.join(archive, 'lib', 'entry.mjs');
-  fs.mkdirSync(path.dirname(entry));
-  fs.copyFileSync(fileURLToPath(import.meta.resolve('@deepseek-ai/node-addon-system/landlock-run')), entry);
-  const packaged = await import(pathToFileURL(entry).href);
-  const resolveManifest = () => path.join(archive, platformPackage, 'package.json');
-  const missingManifest = () => { throw new Error('not installed'); };
-  for (const resolve of [resolveManifest, missingManifest]) {
-    const standalone = packaged.launcherPath(resolve);
-    assert.ok(standalone.includes('app.asar' + path.sep));
-    Object.defineProperty(process.versions, 'electron', { value: 'test', configurable: true });
-    try {
-      assert.equal(packaged.launcherPath(resolve), standalone.replace('app.asar', 'app.asar.unpacked'));
-    } finally {
-      delete process.versions.electron;
+  // Only Electron redirects ASAR paths to the unpacked directory.
+  const archiveFixture = fs.mkdtempSync(path.join(os.tmpdir(), 'native-system-asar-'));
+  try {
+    const archive = path.join(archiveFixture, 'app.asar');
+    fs.mkdirSync(archive);
+    fs.writeFileSync(path.join(archive, 'package.json'), JSON.stringify({ type: 'module' }));
+    const lib = path.dirname(fileURLToPath(import.meta.resolve('@deepseek-ai/node-addon-system/landlock-run')));
+    fs.cpSync(lib, path.join(archive, 'lib'), { recursive: true });
+    const packaged = (await import(pathToFileURL(path.join(archive, 'lib', entry)).href))[name];
+    const resolveManifest = () => path.join(archive, platformPackage, 'package.json');
+    const missingManifest = () => { throw new Error('not installed'); };
+    for (const resolve of [resolveManifest, missingManifest]) {
+      const standalone = packaged(resolve);
+      assert.ok(standalone.includes('app.asar' + path.sep));
+      Object.defineProperty(process.versions, 'electron', { value: 'test', configurable: true });
+      try {
+        assert.equal(packaged(resolve), standalone.replace('app.asar', 'app.asar.unpacked'));
+      } finally {
+        delete process.versions.electron;
+      }
     }
+  } finally {
+    fs.rmSync(archiveFixture, { recursive: true, force: true });
   }
-} finally {
-  fs.rmSync(archiveFixture, { recursive: true, force: true });
-}
 
-// --- launcherPath: default resolution agrees with this workspace's layout ---
-const defaultPath = launcherPath();
-assert.ok(path.isAbsolute(defaultPath));
-assert.ok(defaultPath.endsWith(path.join('bin', LAUNCHER_BIN)), defaultPath);
+  // Default resolution agrees with this workspace's layout.
+  const defaultPath = locate();
+  assert.ok(path.isAbsolute(defaultPath));
+  assert.ok(defaultPath.endsWith(path.join('bin', bin)), defaultPath);
+}
 
 // --- probe: a missing launcher is unusable, indistinguishable from an unenforcing kernel ---
 assert.equal(probe(path.join(os.tmpdir(), 'nalr-no-such-launcher')), 'unusable');

@@ -7,7 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { verifyPlatformBinaries } from '../scripts/repo.mjs';
 
-test('the real Landlock subpath imports without platform packages or dlopen, while the root is unexported', { timeout: 120_000 }, (t) => {
+test('the real executable subpaths import without platform packages or dlopen, while the root is unexported', { timeout: 120_000 }, (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'system-landlock-entry-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }), { timeout: 120_000 });
   const entry = fileURLToPath(new URL('../packages/entry/', import.meta.url));
@@ -33,6 +33,8 @@ test('the real Landlock subpath imports without platform packages or dlopen, whi
       const api = await import('@deepseek-ai/node-addon-system/landlock-run');
       assert.equal(api.LAUNCHER_BIN, 'landlock-run');
       assert.deepEqual(api.grantArgs({}), []);
+      const bootstrap = await import('@deepseek-ai/node-addon-system/subprocess-exec');
+      assert.equal(bootstrap.SUBPROCESS_EXEC_BIN, 'subprocess-exec');
       assert.equal(dlopenCalls, 0);
       await assert.rejects(import('@deepseek-ai/node-addon-system'), {
         code: 'ERR_PACKAGE_PATH_NOT_EXPORTED',
@@ -57,13 +59,14 @@ test('the real Landlock subpath imports without platform packages or dlopen, whi
 
 // These minimal headers exercise format rejection, not executable behavior.
 // flock.test.js and packed-install verification execute the real addon.
-function fixture(t, { platform = 'linux', arch = 'x64', kind = 'node-api' } = {}) {
+function fixture(t, { platform = 'linux', arch = 'x64', kind = 'node-api', tool = 'landlock-run' } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'system-package-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const executable = kind === 'static-musl';
+  const libc = platform === 'linux' ? { libc: 'glibc' } : {};
   const binary = executable
-    ? { tool: 'landlock-run', kind, path: 'bin/landlock-run' }
-    : { tool: 'flock', kind, napi: 8, ...(platform === 'linux' ? { libc: 'glibc' } : {}), path: 'bin/system.node' };
+    ? { tool, kind, path: `bin/${tool}` }
+    : { tool: 'flock', kind, napi: 8, ...libc, path: 'bin/system.node' };
   const spec = { platform: `${platform}-${arch}`, binaries: [binary] };
   const manifest = { name: 'fixture', os: [platform], cpu: [arch] };
   const bytes = Buffer.alloc(256);
@@ -98,8 +101,21 @@ for (const platform of ['linux', 'darwin']) {
   }
 }
 
-test('accepts the Linux static launcher format', (t) => {
-  assert.equal(verifyPlatformBinaries(fixture(t, { kind: 'static-musl' }).dir).count, 1);
+for (const tool of ['landlock-run', 'subprocess-exec']) {
+  test(`accepts the Linux static ${tool} format`, (t) => {
+    assert.equal(verifyPlatformBinaries(fixture(t, { kind: 'static-musl', tool }).dir).count, 1);
+  });
+
+  test(`rejects a ${tool} whose executable bit was lost`, { skip: process.platform === 'win32' }, (t) => {
+    const f = fixture(t, { kind: 'static-musl', tool });
+    fs.chmodSync(f.file, 0o644);
+    assert.throws(() => verifyPlatformBinaries(f.dir), /not executable/);
+  });
+}
+
+test('rejects an unknown static executable', (t) => {
+  const f = fixture(t, { kind: 'static-musl', tool: 'other-tool' });
+  assert.throws(() => verifyPlatformBinaries(f.dir), /kind\/tool\/NAPI/);
 });
 
 for (const [name, change, expected] of [
@@ -140,12 +156,6 @@ for (const [offset, value] of [[0, 0], [4, 0], [12, 2]]) {
     assert.throws(() => verifyPlatformBinaries(f.dir), /Mach-O/);
   });
 }
-
-test('rejects a launcher whose executable bit was lost', { skip: process.platform === 'win32' }, (t) => {
-  const f = fixture(t, { kind: 'static-musl' });
-  fs.chmodSync(f.file, 0o644);
-  assert.throws(() => verifyPlatformBinaries(f.dir), /not executable/);
-});
 
 test('rejects a symbolic-link payload', { skip: process.platform === 'win32' }, (t) => {
   const f = fixture(t);
