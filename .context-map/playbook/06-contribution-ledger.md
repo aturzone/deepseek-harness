@@ -1452,6 +1452,26 @@ criteria", 4x daily 10/14/18/22 Tehran, fresh session, first run 2026-12-20 14:0
 Q&A answers in the asker's language per STYLE.md, rewrite one legacy comment, at most one bounded bug fix with
 tests, probe PR access, update DRAIN.md + ledger. Existing 09:30 REAL-JOB, 09:50 review and 10:15 report remain.
 
+### 2026-12-25 — Rust migration research (Claude Code consulted)
+
+Research question: should DSH move to Rust like OpenCode? Findings: existing Discussions already cover it — #7327
+(2026-09-21 gradual migration, 1 community comment, no maintainer reply), #16207 (process/PTY/sandbox native-runtime
+proposal, 0 comments), #16010, #16097, #15591, #11909. No maintainer replies; no new Discussion needed. DSH repo has
+0 Rust files/crates; TS ~335k lines in package src; Landlock launcher migrated Rust→C (`native/system`).
+OpenCode reality check: Rust CLI/TUI is a client of the TS server and `does not ship yet`; shipped Rust is
+desktop/web UI on Rune (replaced Electron/Chromium) + PTY daemon; 40/90MB figures are UI only, excluding server.
+
+Claude Code assessment (consulted): full/core/UI Rust rewrite not justified (in-process TS Cordis plugins, React
+client plugins); most reported slowness is algorithmic/browser (#14344/#15289, #16312; #15335 already fixed on master).
+Only narrow candidate: per-command Node runner (Linux systemd-run→Node→koffi→execve; Windows Job + ACL second Node).
+Own local stand-in (12 runs, i7-13650HX): empty Node startup median 55.9ms vs /bin/true 0.6ms (no systemd-run, not
+end-to-end; Windows unmeasured). Proposed first slice if measured: Linux launcher in native/system with Node runner
+rollback; acceptance ≥80% bootstrap/memory reduction, stop if <30ms end-to-end p50 saved; PTY only after profiling.
+
+Published the assessment + draft as the first substantive comment on DSH #16207
+(https://github.com/deepseek-ai/deepseek-harness/discussions/16207#discussioncomment-20729346), answer-first in
+Chinese, citations, explicit stand-in limits, three maintainer questions. No new Discussion opened (avoids duplicate).
+
 ## Active contributions
 
 | # | Item | Type | Status | Proof / link | Next action |
