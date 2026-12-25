@@ -9,7 +9,7 @@ afterEach(() => {
 describe.skipIf(process.platform !== 'linux')('Linux libc execve binding', () => {
   it.each([undefined, 'pipe'] as const)('preserves inherited stdio with control %s and reports execve errno', async (control) => {
     const nativeExecve = vi.fn(() => -1)
-    const nativeSignal = vi.fn(() => 0)
+    const nativeSignal = vi.fn(() => 1n)
     const nativeFcntl = vi.fn((fd: number, command: number) => {
       if (command === 2 || command === 4) return 0
       if (command === 3) return [0x802, 0x801, 1][fd]
@@ -56,8 +56,9 @@ describe.skipIf(process.platform !== 'linux')('Linux libc execve binding', () =>
       ['tool', 'literal arg', null],
       ['A=1', 'EMPTY=', null],
     )
-    expect(nativeSignal.mock.calls).toEqual([[13, null], [25, null]])
+    expect(nativeSignal.mock.calls).toEqual([[13, null], [25, null], [13, 1n], [25, 1n]])
     expect(nativeSignal.mock.invocationCallOrder[0]).toBeLessThan(nativeExecve.mock.invocationCallOrder[0]!)
+    expect(nativeSignal.mock.invocationCallOrder[2]).toBeGreaterThan(nativeExecve.mock.invocationCallOrder[0]!)
     expect(errno).toHaveBeenCalledOnce()
     expect(failure).toMatchObject({
       code: 'ENOENT',

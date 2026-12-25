@@ -147,6 +147,24 @@ const literalArgv = process.platform === 'linux' ? probeLinuxScope() : undefined
 describe.skipIf(literalArgv === undefined)('Linux user-systemd native containment', () => {
   const scopeOptions = literalArgv ?? []
 
+  it('leaves SIGPIPE and SIGXFSZ at their defaults inside a scope', async () => {
+    const request = spec(['/bin/sh', '-c',
+      'grep -E "^Sig(Ign|Blk)" /proc/self/status; yes | head -c 1 >/dev/null; echo pipe-ok'])
+    const handle = bindManagedProcess(request, launchLinuxScope(request, targetEnvironment(request), scopeOptions))
+    try {
+      await expect(handle.done).resolves.toEqual({ exitCode: 0, signal: null })
+      await expect(handle.waitForExit()).resolves.toBe(true)
+      const out = handle.collected.stdout?.readFrom(0).text ?? ''
+      const err = handle.collected.stderr?.readFrom(0).text ?? ''
+      expect(out).toContain('SigIgn:\t0000000000000000')
+      expect(out).toContain('pipe-ok')
+      expect(err).not.toContain('Broken pipe')
+    } finally {
+      handle.terminate()
+      await Promise.allSettled([handle.done, handle.waitForExit()])
+    }
+  })
+
   it('aborts an established scope before bootstrap consumption and joins its managed handle', async () => {
     const controller = new AbortController()
     const request: SubprocessSpawnSpec = {

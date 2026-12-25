@@ -23,7 +23,7 @@ type NativeExecve = (
 
 type NativeFcntl = (fd: number, command: number, argument: number) => number
 
-type NativeSignal = (signum: number, handler: null) => unknown
+type NativeSignal = (signum: number, handler: bigint | null) => bigint
 
 const STANDARD_FILE_DESCRIPTORS = [0, 1, 2] as const
 const F_GETFD = 1
@@ -90,13 +90,16 @@ export function loadLinuxExecve(): LinuxExecve {
     }
     // Node starts with SIGPIPE and SIGXFSZ ignored, and ignored dispositions
     // survive execve; restore the defaults so the target matches a shell spawn.
-    nativeSignal(SIGPIPE, null)
-    nativeSignal(SIGXFSZ, null)
+    const previousSigpipe = nativeSignal(SIGPIPE, null)
+    const previousSigxfsz = nativeSignal(SIGXFSZ, null)
     nativeExecve(
       file,
       [...argv, null],
       [...Object.entries(env).map(([key, value]) => `${key}=${value}`), null],
     )
+    // execve failed; restore the prior dispositions before the caller retries or reports.
+    nativeSignal(SIGPIPE, previousSigpipe)
+    nativeSignal(SIGXFSZ, previousSigxfsz)
     throw systemError(koffi.errno(), 'execve', file)
   }
   return cachedExecve
