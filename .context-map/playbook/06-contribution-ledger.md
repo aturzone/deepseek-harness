@@ -1573,6 +1573,26 @@ report remain. DRAIN.md tracks follow-up threads #15978/#16300/#16207/#7327/#154
   branch remains. DRAIN.md open needs now list #16579 and #16564 (duplicate zod report; existing
   `fix/typert-zod-dependencies` @ `b4e480a308` needs retarget/reply). Queue #15491 unchanged (23 rows).
 
+### 2026-12-25 (later 2) — signal fix complete + initial native launcher branch
+
+Signal fix `fix/execve-reset-sigpipe-sigxfsz` advanced to **`992369d759`** on `e018ed8b99`: restores the previous
+SIGPIPE/SIGXFSZ dispositions when `execve` fails (PATH retry / startup-error path) and adds a real user-systemd
+scope containment case (skipped here because the sandbox cannot see the user manager). Focused 9/9, `tsc -b` 0,
+oxlint 0, pre-push typecheck 5/5; comment on #16300 `#discussioncomment-20739027`; patch queue #15491 row updated.
+
+Claude Code implemented the initial native launcher in new worktree `.worktrees/subprocess-exec`, branch
+**`feat/native-subprocess-exec` @ `690218a754`** (2 commits on `e018ed8b99`): C launcher
+`native/system/packages/entry/src/subprocess-exec.c` + contract, resolver/prebuild/build/verify/CI wiring,
+`subprocess-local` `linux-launcher.ts`/`linux-scope.ts` selection when the scope probe passes with Node fallback,
+shared differential tests, contract docs, Agent Note (62 files, +2152/-257). Lead-verified focused
+`packages/subprocess/subprocess-local/tests`: 519 passed / 25 skipped. Claude-reported: native 96/96, built e2e
+116/116, ASan/UBSan 32,190 runs, full build/docs/tsc/oxlint pass, `/bin/true` median 1.4 no-runner / 1.6 launcher /
+61.2 Node, scoped paired saving ~58.5 ms (noisy scope). Pushed to fork; comment on #15978
+`#discussioncomment-20740034`; #15491 and DRAIN updated. Not release-ready: published `node-addon-system@0.1.2`
+lacks `./subprocess-exec` (needs new native version + raised range), arm64/CI untested, Electron installed build
+untested, memory acceptance + second-host timing pending, C parser security review needed; second commit is PLAN
+stage 2 (native preferred), a stage-1 variant keeps Node default. No maintainer reply yet.
+
 ## Active contributions
 
 | # | Item | Type | Status | Proof / link | Next action |
