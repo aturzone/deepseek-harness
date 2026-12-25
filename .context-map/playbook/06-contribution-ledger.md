@@ -1494,6 +1494,14 @@ independent evidence there instead:
 - Pending: DSH 0.3.0-rc.5 staging in background (upstream has rc.5 and 0.4.0-alpha.1; runtime still rc.1,
   rc.4 staging stale); 09:30 daily schedule was deleted externally (drain 4x + review 09:50 + report 10:15 active).
 
+### 2026-12-25 (later) — rc.5 staged + runner follow-up complete
+
+DSH `0.3.0-rc.5` staged and verified in `.tools/upgrade-rc5` (npm registry `next` tag; `--prefer-online`
+was needed after a stale-cache ETARGET for rc.5); version check `0.3.0-rc.5`, profile bundle check missing=0;
+`SWAP-0.3.0-rc.5.sh` written (not run; runtime still rc.1 until Atur stops sessions). Upstream now also has
+`0.4.0-alpha.1`. The 09:30 daily schedule was deleted externally; drain 4x (10/14/18/22), 09:50 review and 10:15
+report remain. DRAIN.md tracks follow-up threads #15978/#16300/#16207/#7327/#15491/#15488/#10144.
+
 ## Active contributions
 
 | # | Item | Type | Status | Proof / link | Next action |
