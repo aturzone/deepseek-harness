@@ -1593,6 +1593,41 @@ lacks `./subprocess-exec` (needs new native version + raised range), arm64/CI un
 untested, memory acceptance + second-host timing pending, C parser security review needed; second commit is PLAN
 stage 2 (native preferred), a stage-1 variant keeps Node default. No maintainer reply yet.
 
+### 2026-12-25 22:00 — scheduled drain: #16564 zod fix retargeted; no new answerable Q&A
+
+**Rules.** Re-read `CONTRIBUTING.md`, `.github/issue-management/README.md`, `STYLE.md`, `DRAIN.md` and the latest
+needs list. External PRs remain closed; upstream master, local and fork all remain `e018ed8b99`; CONTRIBUTING blob
+equals local `9f30e23a6d` with the no-external-PR text unchanged. PR access probe unchanged: REST
+`permissions.push=false`, GraphQL `viewerPermission=READ`; no PR submitted.
+
+**Q&A drain (0 new).** Open Q&A were checked: newest #16540 is a destructive-command gate design call for
+maintainers and already has a community answer; #16538/#16515/#16495/#16410/#16407 already have answers; older open
+Q&A already have community/maintainer answers or need private info/maintainer decisions; #16113 has no body. Legacy
+rewrite backlog complete; follow-up threads #15978/#16300/#16207 had no maintainer replies (only a reporter follow-up
+on #15978).
+
+**Bug fix — #16564 (zod undeclared dependency in pnpm global installs).** Retargeted the previously verified
+`fix/typert-zod-dependencies` branch onto current master `e018ed8b99`, now **`f9709e02ac`** (was `b4e480a308`):
+`@deepseek-ai/dsh-web` (`packages/web/web/package.json:56-60`) and `@deepseek-ai/dsh-file-reference`
+(`packages/context/file-reference/package.json:54-55`) declare `zod: "4.6.6"` in `dependencies`; `pnpm-lock.yaml`
+adds both importers; `scripts/verify-package-dependencies.spec.ts:1394-1405` requires every workspace package
+exporting `./typert` to declare `zod` in `dependencies`. Verified by running: dependency spec 62/62,
+`pnpm run verify-package-dependencies` 122 packages pass, `pnpm install --lockfile-only --offline` leaves no diff,
+both packages resolve `zod@4.6.6`, `pnpm run typecheck` 5/5 (pre-push hook 5/5), focused oxlint 0. No fresh pnpm
+global install `dsh web` launch on Windows/WSL was tested; stated in the reply. Replied on #16564
+(`#discussioncomment-20743263`, Chinese, citations + verification split + branch last); pushed with
+`--force-with-lease` from `b4e480a308`.
+
+**Patch queue (#15491):** updated to 24 rows — row now marks `fix/typert-zod-dependencies` on current master
+`e018ed8b99` at `f9709e02ac` with #16204 / #16564; count line now five rc.1, two rc.2, one rc.3, nine rc.4, one
+previous master, five master fix branches plus the native feature branch; narrative paragraph updated with #16564
+and 122-package verification. Open needs now list #16579 (unfixed, root cause read) and #16564 (retargeted/verified).
+
+**Status:** merged upstream = 0.
+
+**Next:** retarget the 17 older rc.1–rc.4 branches and `fix/assembler-empty-tool-call-id`; triage #16579 when memory
+allows; continue source-verified Q&A drain and check follow-up threads.
+
 ## Active contributions
 
 | # | Item | Type | Status | Proof / link | Next action |
