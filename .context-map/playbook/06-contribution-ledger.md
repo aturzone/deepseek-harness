@@ -1550,6 +1550,29 @@ was needed after a stale-cache ETARGET for rc.5); version check `0.3.0-rc.5`, pr
 `0.4.0-alpha.1`. The 09:30 daily schedule was deleted externally; drain 4x (10/14/18/22), 09:50 review and 10:15
 report remain. DRAIN.md tracks follow-up threads #15978/#16300/#16207/#7327/#15491/#15488/#10144.
 
+### 2026-12-25 18:00 — drain: #16104 Q&A, bug fix blocked by memory guard
+
+- Rules re-read (`CONTRIBUTING.md`, issue-management README, `STYLE.md`, DRAIN.md, ledger needs list);
+  upstream master unchanged at `e018ed8b99`. PR access probe unchanged: REST `permissions.push=false`,
+  GraphQL `viewerPermission=READ`, CONTRIBUTING blob `9f30e23a6d` matches local, external-PR-closed text
+  unchanged; no PR submitted.
+- Q&A answered #16104 (`#discussioncomment-20737439`) in Chinese: external scheduler acceptance uses process
+  exit 0 plus `final.reason.kind === 'completed'` from `dsh --profile headless --json`, then assesses task
+  results separately; `tool_result` `completed` only means the tool returned. Citations:
+  `packages/bundle/headless/README.md:12,96,104,136` and `packages/bundle/headless/src/index.ts:428`.
+  Read-only source verification on `e018ed8b99`; no headless run; mark-as-answer invited. Other open Q&A
+  were community/maintainer-answered or maintainer design calls (#16540/#16129, #16515); legacy rewrite
+  backlog complete; follow-up threads #15978/#16300/#16207 had no maintainer replies.
+- Bug fix skipped under the memory guard: `free -m` swap used stayed 8.9–11.6 GB (> 8 GB guard, available
+  above 3.5 GB) throughout the run, so no heavy test/build command ran and no unverified branch was pushed.
+  Selected candidate #16579 (Windows host + POSIX SSH execution host never auto-loads remote project
+  `AGENTS.md`): root cause confirmed by source reading — local `node:path` is applied to remote checkout
+  paths in `packages/context/agent-instructions/src/files.ts`, `src/index.ts:142` (`expectedVersions` keys),
+  and `src/config.ts` (`workspaceBaselineIdentity`), while home files already use path-form-aware
+  `displayPathFunctions`. A failing test scaffold was drafted and removed with the branch; no speculative
+  branch remains. DRAIN.md open needs now list #16579 and #16564 (duplicate zod report; existing
+  `fix/typert-zod-dependencies` @ `b4e480a308` needs retarget/reply). Queue #15491 unchanged (23 rows).
+
 ## Active contributions
 
 | # | Item | Type | Status | Proof / link | Next action |
