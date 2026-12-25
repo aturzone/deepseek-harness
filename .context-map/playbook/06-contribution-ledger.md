@@ -1472,6 +1472,28 @@ Published the assessment + draft as the first substantive comment on DSH #16207
 (https://github.com/deepseek-ai/deepseek-harness/discussions/16207#discussioncomment-20729346), answer-first in
 Chinese, citations, explicit stand-in limits, three maintainer questions. No new Discussion opened (avoids duplicate).
 
+### 2026-12-25 — runner/Rust follow-up: joined existing #15978, fixed #16300 signal inheritance
+
+Deeper research via Claude Code found two threads our earlier scan missed: **#15978** (Linux per-command runner:
+Electron/Rust report; links a Rust launcher; 0 comments) and **#16300** (Linux children inherit Node's ignored
+SIGPIPE/SIGXFSZ; 0 comments). So no new Discussion was opened — #15978 already carries the proposal; we added
+independent evidence there instead:
+- #15978 comment `#discussioncomment-20729822`: plain Node (no Electron) + real `systemd-run` measurements —
+  fallback `/bin/true` 2.5 ms; scope no runner 48.6; scope + shipped Node runner 95.2; scope + Node runner bundled
+  86.5; scope + C prototype 45.4 (n=25, 100–120 ms idle; paired saving 51 ms [42–64]); Node runner peak RSS 58 MiB
+  vs C 12.6 MiB; parity note on #16300; 3 maintainer questions; exclusions stated. Follow-up `#discussioncomment-20729994`.
+- #16207 correction `#discussioncomment-20729823` (links #15978; replaces earlier 55.9 ms stand-in with 95→45 ms real path).
+- **Shipped fix for #16300**: branch `fix/execve-reset-sigpipe-sigxfsz` @ `b9555ea720` (base `e018ed8b99`):
+  `packages/subprocess/subprocess-local/src/linux-execve.ts` resets SIGPIPE/SIGXFSZ to SIG_DFL through libc
+  `signal` before `nativeExecve`; new real pipeline test asserts `SigIgn: 0`, `pipe-ok`, no `Broken pipe`.
+  Focused `linux-execve.spec` 9/9; package suite 388 passed + 1 host-env-only failure (`NoDefaultCurrentDirectoryInExePath`
+  set; passes 39/39 unset); `tsc -b` 0; pre-push typecheck 5/5; oxlint 0. Comments `#discussioncomment-20729825` and
+  `#discussioncomment-20729993`; patch queue #15491 updated with the row.
+- DRAIN.md now lists follow-up threads (#15978/#16300/#16207/#7327/#15491/#15488/#10144). No new Discussion:
+  #7327/#15978/#16207 already cover Rust/native asks; next new thread only if Windows data arrives or maintainers ask.
+- Pending: DSH 0.3.0-rc.5 staging in background (upstream has rc.5 and 0.4.0-alpha.1; runtime still rc.1,
+  rc.4 staging stale); 09:30 daily schedule was deleted externally (drain 4x + review 09:50 + report 10:15 active).
+
 ## Active contributions
 
 | # | Item | Type | Status | Proof / link | Next action |
