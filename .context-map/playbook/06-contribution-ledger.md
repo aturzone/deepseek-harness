@@ -18,6 +18,54 @@ rc.3-based and pending rebase; newest shipped fix `fix/hmr-module-graph-child-fi
 `/home/atur/Workspace/deepseek-harness` (see `migration/DEBIAN-WORKSPACE-2026-11-23.md`). All 19 branches were
 rebased onto `origin/master` = `dsh-v0.2.3-alpha.2` (`4b399c39a6`); tips are in the 2026-11-23 entry below.
 
+### 2026-12-25 14:00 — scheduled drain: #16538 HarmonyOS answer; #16532 surrogate fix retargeted; PR access unchanged
+
+**Rules.** Re-read `CONTRIBUTING.md`, `.github/issue-management/README.md`, `STYLE.md`, `DRAIN.md` and the latest
+needs list. External PRs remain closed; REST `permissions.push=false`, GraphQL `viewerPermission=READ`, CONTRIBUTING
+blob equals local `9f30e23a6d` with the no-external-PR text unchanged.
+
+**Sync:** upstream, local, and fork master are `e018ed8b99` (`0.4.0-alpha.1`, vendor alpha.3 release commit).
+
+**Q&A drain (1).** Answered #16538 (`#discussioncomment-20730475`, Chinese): the repo has no HarmonyOS native
+target or build scripts (`apps/desktop/package.json:35-48` covers macOS/Windows/Linux only; 0 `harmonyos`/`ohos`/`arkts`
+matches under `apps/`, `packages/`, `docs/`), while `dsh web --host <literal> --port <n>` can be opened from a
+HarmonyOS browser (`docs/cli-help.md:223-234`) subject to the authority fence (`docs/user/guide/public-deployments.md:25`);
+the known ArkWeb limitation remains `packages/client/resources/src/client/resources.ts:56-67` requiring a nonempty
+hostname for `dsh-resource://` (#14155/#14919). Read-only source verification on `e018ed8b99`; no HarmonyOS device run;
+roadmap left to maintainers and mark-as-answer invited. Other open Q&A were already community-/maintainer-answered
+(#16540, #16515) or not source-answerable.
+
+**Legacy style fix:** backlog complete; no English comment remains on the tracked Chinese threads. Follow-up threads
+#15978/#16300/#16207 had no maintainer replies.
+
+**Bug fix — #16532 (lone surrogate from `run_code`/`job_output` bricks 0.4.0-alpha.1 sessions).** Retargeted the
+previously verified `fix/tool-result-well-formed` branch onto current master `e018ed8b99`, now **`2b131006fa`**:
+`wellFormedToolResult()` in `packages/core/session/src/index.ts:138-168` returns the same payload when already
+well-formed and otherwise replaces lone UTF-16 surrogate halves with U+FFFD in `text`/`reasoning` blocks and
+`error.reason`; the three `tool/result` writers (`packages/core/tools/src/batch.ts:252`,
+`packages/core/agent-loop/src/agent.ts:369`, `packages/compaction/compaction-tool-result-pruner/src/index.ts:172`)
+apply it. The session README EN/ZH and pairing record document the helper. Verified: focused tests 303/303
+(`session-store/tests/session.spec.ts` 79, `agent-loop/tests/contract-regressions.spec.ts` 45,
+`tools/tests/tools.spec.ts` 168, `compaction-tool-result-pruner/tests/tool-result-pruner.spec.ts` 11),
+`packages/core/session/src/index.ts` 100% coverage, `pnpm run typecheck` 5/5 (pre-push hook 5/5),
+`pnpm run test:docs` 22/22, `verify-export-jsdoc`, focused oxlint 0; a broader multi-package sweep hit worktree
+environment failures (missing built `native/system/.../system.node`, session-persistence not found), recorded as
+environment-only. Commented `#discussioncomment-20730803` in English with source citations and branch last.
+Limits stated in thread: prevents new poisoned tool results; does not rewrite already-poisoned session logs.
+Pushed with `--force-with-lease` from `2b1071a4c9`; remote matches `2b131006fa`.
+
+**Patch queue (#15491):** updated to twenty-three rows — four on current master `e018ed8b99`
+(`fix/agent-readme-followup-example`, `fix/subagent-locale-detail`, `fix/execve-reset-sigpipe-sigxfsz`,
+`fix/tool-result-well-formed`), one on previous master `c6539ebc89` (`fix/assembler-empty-tool-call-id`), and
+eighteen older branches pending retarget; newest paragraph leads with #16532.
+
+**PR access probe:** REST `permissions.push=false`, GraphQL `viewerPermission=READ`, CONTRIBUTING blob unchanged
+(`9f30e23a6d`, external-PR text present); no PR submitted.
+
+**Status:** merged upstream = 0.
+
+**Next:** retarget the older queue branches; triage #16129/#16058; continue source-verified Q&A drain.
+
 ### 2026-12-24 22:00 — scheduled drain: #16410 localized subagent detail docs; PR access unchanged
 
 **Rules.** Re-read `CONTRIBUTING.md`, `.github/issue-management/README.md`, `STYLE.md`, `DRAIN.md` and the latest
@@ -1523,7 +1571,7 @@ report remain. DRAIN.md tracks follow-up threads #15978/#16300/#16207/#7327/#154
 | 20 | RTL has no core direction declaration (feature request #10144; ecosystem packs #11672/#7404/#8935) | feature | **published**, awaiting reply | comments: `#discussioncomment-19437192`, updates `#discussioncomment-20018711`, `#discussioncomment-20019125`, rendered evidence `#discussioncomment-20019498`, final before/after `#discussioncomment-20020651`, breadth+final pass `#discussioncomment-20021962`, bidi/content-direction `#discussioncomment-20022466` · branch `feat/locale-writing-direction` @ `82df092947` (alpha.3; 47 packages gated, logical CSS/transform/gradient/corner coverage, 33-test shared gate, 5,201+ client tests) · rendered evidence branches `evidence/rtl-render-2026-11-30` @ `6cf3e408d0` (before/after + final captures) (12 screenshots, metrics, repeatable Playwright spec) | Delivers `<html dir>` from language packs + logical CSS across 9 client packages (126 declarations converted, 28 documented physical-geometry exceptions). Rendered pass: core plumbing mirrors at 1440/390 with no overflow; two defects found outside the converted set — narrow sidebar header toggles overlap, and Font-size renders `px 14` — defect fix folded at `1accbe980c`, slice 4 (transforms + Tooltip sides) folded at `309eb88c9f`, final full-surface rendered pass PASS on c0de5a16d1; then bidi content slice (per-block dir=auto prose, LTR-isolated code, dir=auto user text/composer/titles; document stays language-driven) with rendered English-UI proof (Persian-first draft computed rtl, English-first ltr) on 82df092947 (47 packages; defects still fixed: toggles x350/x12, readout `14 px`; no overflow 1440/390). Remaining: rendered fixes, 1 float, 6 gradient directions, 12 corner radii, JS inline styles; no `fa`/`ar` core dictionaries | · Option B preview runner: `.tools/rtl-preview/run.sh` (scratch DSH_HOME, port 3199/3200, 401/200 verified, live host untouched; defaults to the English LTR UI with per-content bidi, `--rtl-shell` only for layout-only language simulation)
 | 19 | Chat tail keeps reserved completion room forever after a Turn ends (Discussion #12295) | report + patch | **published**, awaiting reply | comment: `#discussioncomment-19430304` · branch `fix/chat-tail-space-reclaim` @ `aaa95e5b45` | Viewport tracks turn-running; settled room released at a tail alignment; live folds unchanged |
 | 17 | Recovery silently moves hand-written profile-patch rows (MCP servers) to a backup (Discussion #12191) | analysis + docs fix | **published**, awaiting reply | comment: `#discussioncomment-19426981` · branch `docs/recovery-handwritten-rows` @ `065f580075` | Behavior is by design; gap is no post-restart in-app surface — offered marker+notice patch if maintainers want |
-| 16 | Lone surrogates from tool output poison the session; one durable choke point (Discussions #11476/#11831) | report + patch | **published**, community-validated | comments: `#discussioncomment-19418978`, confirmation `#discussioncomment-19419116` · branch `fix/tool-result-well-formed` @ `67ddef289a` | Community forensics confirmed only `tool/result` reaches model context and the cancellation path uses it, so the choke covers it without new event types |
+| 16 | Lone surrogates from tool output poison the session; one durable choke point (Discussions #11476/#11831) | report + patch | **published**, community-validated | comments: `#discussioncomment-19418978`, confirmation `#discussioncomment-19419116` · branch `fix/tool-result-well-formed` @ `2b131006fa` (off master `e018ed8b99`; #16532 comment `#discussioncomment-20730803`) | Community forensics confirmed only `tool/result` reaches model context and the cancellation path uses it, so the choke covers it without new event types |
 | 15 | Stale default preset blocks new sessions with an unactionable not-found toast (Discussion #12296) | answer + patch | **published**, awaiting reply | comments: `#discussioncomment-19417949`, patch `#discussioncomment-19417973` · branch `fix/agent-preset-unknown-message` @ `490c780120` | Message now lists available presets; the setting itself is user-side |
 | 14 | Bundled cordis skill claims installed-package replacement always needs restart (Discussion #12301) | docs fix | **published**, awaiting reply | comment: `#discussioncomment-19417912` · branch `docs/cordis-skill-replacement-restart` @ `0bc94bb307` | Doc-only; wording now defers to the reported `application`/`restartReason` |
 | 13 | Plugin manager offers a downgrade as an update after a renumbered line (Discussion #12209) | report + patch | **published**, awaiting reply | comments: `#discussioncomment-19417429`, coverage follow-up `#discussioncomment-19417527` · branch `fix/plugin-manager-update-line` @ `0c43a2b89e` (2 commits) | Offer the stricter latest-only shape if maintainers prefer it |
@@ -1536,7 +1584,7 @@ report remain. DRAIN.md tracks follow-up threads #15978/#16300/#16207/#7327/#154
 | 30 | Repeated provider `tool_call` id makes the session log unloadable (Discussion #14149) | report + patch | **published**, awaiting reply | comment: `#discussioncomment-19837984` · branch `fix/session-duplicate-call-id` @ `db7251bf16` · synthetic two-turn V4 replay fails pre-fix with `PTC dispatch repeats subCallId`, loads post-fix; v3-to-v4 package 407 tests | Reader accepts a settled subCallId start; provider-side repetition is synthetic in the repro, as stated in the comment |
 | 31 | Assistant reply contains the next turn's user message and runtime context (Discussion #14220) | triage | **answered** — model output, no harness defect found | comments: `#discussioncomment-19849586`, `#discussioncomment-19880651`, `#discussioncomment-19943513` · the reporter's chunk list shows `"user","不要","了"` and the whole turn-1509 block arriving as assistant text chunks, i.e. the model continued the transcript format from logged runtime-context history | Duplicate-`deepseek-flash` compat hypothesis (Lin-Lionel) not reproducible on installed pi-ai 1.3.0: one `chat:deepseek-flash` entry plus `deepseek-v4-pro`, both carrying `thinkingFormat: "deepseek"`; asked for the reporter's file path and versions. A reasoning-in-`text` artifact would be a separate issue |
 | 33 | Context occupancy drops to 0% after a failed API request (Discussion #14387) | report + patch | **published**, awaiting reply | comment: `#discussioncomment-19943510` · branch `fix/context-pressure-zero-usage-sample` @ `fee76af0a8` · regression (real sample then error-attempt zero sample expects 100/100) fails pre-fix with 0/0; token-meter 138/138, `tsc -b` 0, oxlint 0, changed file 100% coverage | Only positive-pressure samples are accepted; first-failure sessions read unknown instead of 0%; `contextPressure` stateVersion 6 → 7 so old checkpoints refold |
-| 34 | Lone surrogate from a split emoji bricks the session (Discussions #14406/#14391) | report (re-confirmation) | **published**, same carrier as item 16 | comments: `#discussioncomment-19943511`, `#discussioncomment-19943512` · branch `fix/tool-result-well-formed` @ `cb1a270940` sanitizes at all three `tool/result` writers; `run_code` output flows through the tool batch writer | Workaround until a release carries it: `slice(...).toWellFormed()` in `run_code`; repairing a poisoned session log is unsupported |
+| 34 | Lone surrogate from a split emoji bricks the session (Discussions #14406/#14391) | report (re-confirmation) | **published**, same carrier as item 16 | comments: `#discussioncomment-19943511`, `#discussioncomment-19943512`, retargeted #16532 reply `#discussioncomment-20730803` · branch `fix/tool-result-well-formed` @ `2b131006fa` sanitizes at all three `tool/result` writers; `run_code` output flows through the tool batch writer | Workaround until a release carries it: `slice(...).toWellFormed()` in `run_code`; repairing a poisoned session log is unsupported |
 | 35 | UTF-8 BOM in the profile `package.json` crashes startup (Discussion #14459) | report + patch | **published**, awaiting reply | comment: `#discussioncomment-19970452` · branch `fix/profile-manifest-utf8-bom` @ `2f115e4b59` · regression fails pre-fix with the reported `Unexpected token '\uFEFF'`; app-boot 5,688/5,688, `tsc -b` 0, oxlint 0, `profile.ts` 100% coverage | Strips one leading BOM before `JSON.parse`; other malformed manifest content still fails loud. Workaround on rc.5: re-save the manifest as UTF-8 without BOM |
 | 36 | A compaction summary survives a refused checkpoint replacement and poisons the log (Discussion #14472) | report + patch | **published**, awaiting reply | comments: `#discussioncomment-19993426`, pruner follow-up `#discussioncomment-20018680` · branch `fix/compaction-span-atomic-commit` @ `147f3350ec` (2 commits) · regressions refuse the checkpoint/pruner replacement and assert no orphan summary or price row; compaction-basic 182/182, pruner 13/13, both `tsc -b` 0, oxlint 0, `index.ts` 100% coverage | Summary+checkpoint and pruner price row both commit in one `Session.append([...])` batch; Defect A narrowed to "which seq sits at position 0" and needs the reporter's two surface values; fix likely belongs to the reseed/live-surface builder if they differ |
 | 37 | MCP stdio connection broken in alpha.3 (Discussion #14644) | triage | **answered**, awaiting composition/logs | comment: `#discussioncomment-20045063` · stdio transport files identical across `4b399c39a6..841f76d3c5`; candidates are the alpha.3 row-schema `enabled` refusal (`packages/mcp/mcp-manager/src/server-row.ts:49`) and the breaking `tool-executor-*` → `tool-registry-*` rename (guide `docs/upgrade-guide/v0.2.3-alpha.2/tool-registry-roots`) | Asked for profile deps/lockfile, the MCP row, and startup logs (`enabled expected nullable`, `TOOL_REGISTRY_UNAVAILABLE`, `setExecutor is not a function`); no fix claimed |
