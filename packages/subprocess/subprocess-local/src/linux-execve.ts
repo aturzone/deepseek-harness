@@ -23,6 +23,8 @@ type NativeExecve = (
 
 type NativeFcntl = (fd: number, command: number, argument: number) => number
 
+type NativeSignal = (signum: number, handler: null) => unknown
+
 const STANDARD_FILE_DESCRIPTORS = [0, 1, 2] as const
 const F_GETFD = 1
 const F_SETFD = 2
@@ -30,6 +32,8 @@ const FD_CLOEXEC = 1
 const F_GETFL = 3
 const F_SETFL = 4
 const O_NONBLOCK = 0x800
+const SIGPIPE = 13
+const SIGXFSZ = 25
 
 let cachedExecve: LinuxExecve | undefined
 
@@ -60,6 +64,9 @@ export function loadLinuxExecve(): LinuxExecve {
   const nativeFcntl = libc.func(
     'int fcntl(int fd, int cmd, int arg)',
   ) as NativeFcntl
+  const nativeSignal = libc.func(
+    'void *signal(int signum, void *handler)',
+  ) as NativeSignal
   cachedExecve = (file, argv, env, control, pipeFds = []) => {
     const descriptors = control === 'pipe'
       ? [...STANDARD_FILE_DESCRIPTORS, SUBPROCESS_CONTROL_FD]
@@ -81,6 +88,10 @@ export function loadLinuxExecve(): LinuxExecve {
         throw systemError(koffi.errno(), 'fcntl')
       }
     }
+    // Node starts with SIGPIPE and SIGXFSZ ignored, and ignored dispositions
+    // survive execve; restore the defaults so the target matches a shell spawn.
+    nativeSignal(SIGPIPE, null)
+    nativeSignal(SIGXFSZ, null)
     nativeExecve(
       file,
       [...argv, null],

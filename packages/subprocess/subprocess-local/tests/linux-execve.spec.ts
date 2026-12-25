@@ -9,6 +9,7 @@ afterEach(() => {
 describe.skipIf(process.platform !== 'linux')('Linux libc execve binding', () => {
   it.each([undefined, 'pipe'] as const)('preserves inherited stdio with control %s and reports execve errno', async (control) => {
     const nativeExecve = vi.fn(() => -1)
+    const nativeSignal = vi.fn(() => 0)
     const nativeFcntl = vi.fn((fd: number, command: number) => {
       if (command === 2 || command === 4) return 0
       if (command === 3) return [0x802, 0x801, 1][fd]
@@ -16,7 +17,9 @@ describe.skipIf(process.platform !== 'linux')('Linux libc execve binding', () =>
     })
     const func = vi.fn((declaration: string) => declaration.includes('execve')
       ? nativeExecve
-      : nativeFcntl)
+      : declaration.includes('signal')
+        ? nativeSignal
+        : nativeFcntl)
     const load = vi.fn(() => ({ func }))
     const errno = vi.fn(() => 2)
     vi.doMock('@deepseek-ai/dsh-lazy-require', () => ({
@@ -30,6 +33,7 @@ describe.skipIf(process.platform !== 'linux')('Linux libc execve binding', () =>
     expect(func.mock.calls).toEqual([
       ['int execve(const char *pathname, const char **argv, const char **envp)'],
       ['int fcntl(int fd, int cmd, int arg)'],
+      ['void *signal(int signum, void *handler)'],
     ])
 
     let failure: unknown
@@ -52,6 +56,8 @@ describe.skipIf(process.platform !== 'linux')('Linux libc execve binding', () =>
       ['tool', 'literal arg', null],
       ['A=1', 'EMPTY=', null],
     )
+    expect(nativeSignal.mock.calls).toEqual([[13, null], [25, null]])
+    expect(nativeSignal.mock.invocationCallOrder[0]).toBeLessThan(nativeExecve.mock.invocationCallOrder[0]!)
     expect(errno).toHaveBeenCalledOnce()
     expect(failure).toMatchObject({
       code: 'ENOENT',
@@ -70,12 +76,15 @@ describe.skipIf(process.platform !== 'linux')('Linux libc execve binding', () =>
     { command: 4, calls: [[0, 1, 0], [1, 1, 0], [2, 1, 0], [0, 3, 0], [0, 4, 2]] },
   ])('stops before execve when fcntl command $command fails', async ({ command, calls }) => {
     const nativeExecve = vi.fn()
+    const nativeSignal = vi.fn()
     const nativeFcntl = vi.fn((_fd: number, operation: number, _arg: number) => {
       if (operation === command) return -1
       if (operation === 1) return command === 2 ? 1 : 0
       return 0x802
     })
-    const func = vi.fn((declaration: string) => declaration.includes('execve') ? nativeExecve : nativeFcntl)
+    const func = vi.fn((declaration: string) => declaration.includes('execve')
+      ? nativeExecve
+      : declaration.includes('signal') ? nativeSignal : nativeFcntl)
     vi.doMock('@deepseek-ai/dsh-lazy-require', () => ({
       createLazyRequire: () => () => ({ errno: () => 9, load: () => ({ func }) }),
     }))
@@ -85,6 +94,7 @@ describe.skipIf(process.platform !== 'linux')('Linux libc execve binding', () =>
     }))
     expect(nativeFcntl.mock.calls).toEqual(calls)
     expect(nativeExecve).not.toHaveBeenCalled()
+    expect(nativeSignal).not.toHaveBeenCalled()
   })
 })
 
@@ -117,4 +127,18 @@ it.skipIf(process.platform !== 'linux')('preserves nonblocking flags shared with
   const result = spawnSync(process.execPath, ['--input-type=module', '-e', script], { encoding: 'utf8', timeout: 20_000 })
   expect(result.error).toBeUndefined()
   expect(result.status, result.stderr).toBe(0)
+})
+
+it.skipIf(process.platform !== 'linux')('restores SIGPIPE and SIGXFSZ to their defaults before execve', () => {
+  const moduleUrl = new URL('../src/linux-execve.ts', import.meta.url).href
+  const script = `import { loadLinuxExecve } from ${JSON.stringify(moduleUrl)};
+    loadLinuxExecve()('/bin/sh', ['/bin/sh', '-c',
+      'grep -E "^Sig(Ign|Blk)" /proc/self/status; yes | head -c 1 >/dev/null; echo pipe-ok'], process.env);`
+  const result = spawnSync(process.execPath, ['--import', import.meta.resolve('tsx/esm'), '--input-type=module', '-e', script],
+    { encoding: 'utf8', timeout: 10_000 })
+  expect(result.error).toBeUndefined()
+  expect(result.status, result.stderr).toBe(0)
+  expect(result.stdout).toContain('SigIgn:\t0000000000000000')
+  expect(result.stdout).toContain('pipe-ok')
+  expect(result.stderr).not.toContain('Broken pipe')
 })
