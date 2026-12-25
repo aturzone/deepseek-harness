@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-25-native-linux-launch-bootstrap.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-12-25-native-linux-launch-bootstrap.md
+/agent-note-native-linux-launch-bootstrap:
+  en: bb513cfbfd31a31c
+  zh: 93bb686068cbaca7
+/agent-note-native-linux-launch-bootstrap/problem:
+  en: a629493df92d42eb
+  zh: 4dbb9d51e1bea44a
+/agent-note-native-linux-launch-bootstrap/decision:
+  en: 5137af8e1a77ed4d
+  zh: 3fbc20728e5f3021
+/agent-note-native-linux-launch-bootstrap/measurements:
+  en: 58a2b355c1232986
+  zh: 764ce799cade2c62
+/agent-note-native-linux-launch-bootstrap/alternatives-considered:
+  en: 5b0616e624fd30f5
+  zh: 0cc10a2f12fd33a9
+/agent-note-native-linux-launch-bootstrap/consequences:
+  en: a7866bf7397344fd
+  zh: b3abc7a2a6a80c18

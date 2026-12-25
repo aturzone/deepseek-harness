@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { LinuxScopeSelector } from '../src/linux-scope-selector.ts'
 import type { LinuxScopeDecision } from '../src/linux-scope-selector.ts'
+import type { LinuxScopeSupport } from '../src/linux-scope.ts'
 
 /** Host state the selector observes; scenarios change it between launches. */
 interface World {
@@ -40,7 +41,7 @@ const absent: World = { probe: undefined, listener: undefined, confirm: false, l
 function summary(decision: LinuxScopeDecision): string {
   const probe = decision.probe === undefined ? '' : ` after ${decision.probe}`
   return decision.kind === 'scope'
-    ? `scope[${decision.literalArgv.join(' ')}]#${String(decision.generation)} ${decision.reason}${probe}`
+    ? `scope[${decision.support.literalArgv.join(' ')}]#${String(decision.generation)} ${decision.reason}${probe}`
     : `fallback ${decision.reason}${probe}`
 }
 
@@ -54,7 +55,7 @@ function run(initial: World, steps: readonly Step[]): { decisions: string[]; pro
       const result = world.probe
       Object.assign(world, duringProbe)
       duringProbe = undefined
-      return result
+      return result === undefined ? undefined : { literalArgv: result, runner: ['/runner'] }
     },
     managerListener: () => world.listener,
     confirmManager: () => world.confirm,
@@ -217,7 +218,7 @@ describe('Linux scope selection', () => {
 
   it('consults only the observations each verdict needs', () => {
     const observe = {
-      probe: vi.fn((): readonly string[] | undefined => undefined),
+      probe: vi.fn((): LinuxScopeSupport | undefined => undefined),
       managerListener: vi.fn((): string | undefined => undefined),
       confirmManager: vi.fn(() => true),
       launcherIdentity: vi.fn((): string | undefined => 'systemd-run'),
@@ -230,7 +231,7 @@ describe('Linux scope selection', () => {
     expect(observe.launcherIdentity).toHaveBeenCalledOnce()
     expect(observe.confirmManager).not.toHaveBeenCalled()
 
-    observe.probe.mockReturnValue([])
+    observe.probe.mockReturnValue({ literalArgv: [], runner: ['/runner'] })
     observe.managerListener.mockReturnValue('manager-1')
     selector.select()
     observe.managerListener.mockClear()

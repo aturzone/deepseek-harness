@@ -1,11 +1,11 @@
 /** Linux native containment decisions over injected host observations. */
 
-import type { LiteralArgvOptions } from './linux-scope.ts'
+import type { LinuxScopeSupport } from './linux-scope.ts'
 
 /** Host observations behind each decision; the runtime supplies the real checks and tests script them. */
 export interface LinuxScopeObservations {
-  /** Run the deep transient-scope probe: literal-argv options when a scope can start, otherwise undefined. */
-  probe(): LiteralArgvOptions | undefined
+  /** Run the deep transient-scope probe: launch inputs when a scope can start, otherwise undefined. */
+  probe(): LinuxScopeSupport | undefined
   /** Identify the process listening on the user manager's private socket, or undefined when none listens. */
   managerListener(): string | undefined
   /** Confirm the user manager before a launch under a positive verdict. */
@@ -23,7 +23,7 @@ export type LinuxScopeDecision =
     readonly kind: 'scope'
     /** A probe found scope support, or a positive verdict confirmed the user manager. */
     readonly reason: 'probe-available' | 'manager-confirmed'
-    readonly literalArgv: LiteralArgvOptions
+    readonly support: LinuxScopeSupport
     /** Probe count when the verdict was made; pass it to scopeNotStarted for a failed launch. */
     readonly generation: number
     readonly probe: LinuxProbeTrigger | undefined
@@ -40,7 +40,7 @@ export type LinuxScopeDecision =
 
 type LinuxScopeState =
   | { readonly kind: 'unprobed'; readonly trigger: LinuxProbeTrigger }
-  | { readonly kind: 'available'; readonly literalArgv: LiteralArgvOptions; readonly launcher: string | undefined }
+  | { readonly kind: 'available'; readonly support: LinuxScopeSupport; readonly launcher: string | undefined }
   | { readonly kind: 'unavailable'; readonly listener: string | undefined }
 
 /**
@@ -67,7 +67,7 @@ export class LinuxScopeSelector {
     if (state.kind === 'available') {
       if (this.observe.launcherIdentity() !== state.launcher) return this.probe('launcher-changed')
       return this.observe.confirmManager()
-        ? { kind: 'scope', reason: 'manager-confirmed', literalArgv: state.literalArgv, generation: this.generation, probe: undefined }
+        ? { kind: 'scope', reason: 'manager-confirmed', support: state.support, generation: this.generation, probe: undefined }
         : { kind: 'fallback', reason: 'manager-unconfirmed', probe: undefined }
     }
     const listener = this.observe.managerListener()
@@ -90,12 +90,12 @@ export class LinuxScopeSelector {
     // Read before probing: a manager that starts during a failed probe then counts as a new listener.
     const listener = this.observe.managerListener()
     const launcher = this.observe.launcherIdentity()
-    const literalArgv = this.observe.probe()
-    if (literalArgv === undefined) {
+    const support = this.observe.probe()
+    if (support === undefined) {
       this.state = { kind: 'unavailable', listener }
       return { kind: 'fallback', reason: 'probe-unavailable', probe: trigger }
     }
-    this.state = { kind: 'available', literalArgv, launcher }
-    return { kind: 'scope', reason: 'probe-available', literalArgv, generation: this.generation, probe: trigger }
+    this.state = { kind: 'available', support, launcher }
+    return { kind: 'scope', reason: 'probe-available', support, generation: this.generation, probe: trigger }
   }
 }

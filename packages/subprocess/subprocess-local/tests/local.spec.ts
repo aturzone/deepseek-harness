@@ -11,6 +11,10 @@ import LocalSubprocessRuntime from '@deepseek-ai/dsh-subprocess-local'
 import type { SubprocessSpawnSpec, SubprocessTerminalHandle, SubprocessTerminalSpawnSpec } from '@deepseek-ai/dsh-subprocess'
 import { childEnv } from '../src/spawn.ts'
 import { LinuxScopeNotStartedError, signalLinuxDirectProcess } from '../src/linux-scope.ts'
+import type { LinuxScopeSupport } from '../src/linux-scope.ts'
+
+/** Scope inputs of a positive probe; the runtime must hand the same object to each launch. */
+const scopeSupport: LinuxScopeSupport = { literalArgv: ['--expand-environment=no'], runner: ['/usr/bin/node', '/runner.js'] }
 
 function mockWin32ForIsolatedRuntime(): void {
   vi.doMock('@deepseek-ai/dsh-win32-process', () => ({
@@ -623,7 +627,7 @@ describe('LocalSubprocessRuntime', () => {
       resolveOutcome: (outcome: unknown) => outcome,
       cleanup: vi.fn(),
     }))
-    const probeLinuxNative = vi.fn(() => ['--expand-environment=no'])
+    const probeLinuxNative = vi.fn(() => scopeSupport)
     const inspector = {
       foregroundPgid: () => undefined,
       isStdinWaiting: () => false,
@@ -674,7 +678,7 @@ describe('LocalSubprocessRuntime', () => {
       expect(prepareLinuxTerminalScope).toHaveBeenCalledWith(
         expect.objectContaining({ argv: ['shell', '--literal'] }),
         expect.objectContaining({ PWD: targetCwd, TERM: 'dumb', TARGET_VALUE: 'preserved' }),
-        ['--expand-environment=no'],
+        scopeSupport,
       )
       expect(nodePtySpawn).toHaveBeenCalledWith(
         '/usr/bin/systemd-run',
@@ -737,8 +741,8 @@ describe('LocalSubprocessRuntime', () => {
       resolveOutcome: () => { throw new LinuxScopeNotStartedError('terminal scope never started') },
       cleanup: vi.fn(),
     }))
-    const probeLinuxNative = vi.fn<() => string[] | undefined>()
-      .mockReturnValueOnce([])
+    const probeLinuxNative = vi.fn<() => LinuxScopeSupport | undefined>()
+      .mockReturnValueOnce(scopeSupport)
       .mockReturnValueOnce(undefined)
 
     vi.resetModules()
@@ -829,7 +833,7 @@ describe('LocalSubprocessRuntime', () => {
       signalLinuxDirectProcess,
       launchLinuxScope: vi.fn(),
       prepareLinuxTerminalScope,
-      probeLinuxNative: () => ['--expand-environment=no'],
+      probeLinuxNative: () => scopeSupport,
     }))
     let fiber: { dispose(): Promise<void> } | undefined
     try {
@@ -999,7 +1003,7 @@ describe('LocalSubprocessRuntime', () => {
     const windowsLaunch = { kind: 'windows' }
     const launchLinuxScope = vi.fn(() => linuxLaunch)
     const launchWindowsJob = vi.fn(() => windowsLaunch)
-    const probeLinuxNative = vi.fn((): string[] => [])
+    const probeLinuxNative = vi.fn(() => scopeSupport)
     const confirmLinuxManager = vi.fn()
       .mockReturnValueOnce(true)
       .mockReturnValueOnce(true)
@@ -1074,7 +1078,7 @@ describe('LocalSubprocessRuntime', () => {
       expect(probeLinuxNative).toHaveBeenCalledOnce()
       expect(confirmLinuxManager).toHaveBeenCalledTimes(2)
       expect(launchLinuxScope).toHaveBeenCalledTimes(2)
-      expect(launchLinuxScope).toHaveBeenLastCalledWith(expect.anything(), expect.anything(), [])
+      expect(launchLinuxScope).toHaveBeenLastCalledWith(expect.anything(), expect.anything(), scopeSupport)
       await linuxRuntime.spawn(spec('true')).done
       expect(confirmLinuxManager).toHaveBeenCalledTimes(3)
       expect(spawnSubprocess).toHaveBeenCalledOnce()
@@ -1111,10 +1115,10 @@ describe('LocalSubprocessRuntime', () => {
   })
 
   it('routes Linux scope decisions into launches and probes again after a scope never starts', async () => {
-    const probeLinuxNative = vi.fn<() => string[] | undefined>()
-      .mockReturnValueOnce([])
+    const probeLinuxNative = vi.fn<() => LinuxScopeSupport | undefined>()
+      .mockReturnValueOnce(scopeSupport)
       .mockReturnValueOnce(undefined)
-    const launchLinuxScope = vi.fn((_spec: unknown, _env: unknown, _literalArgv: readonly string[]) => ({ kind: 'linux' }))
+    const launchLinuxScope = vi.fn((_spec: unknown, _env: unknown, _support: LinuxScopeSupport) => ({ kind: 'linux' }))
     const scopeOutcomes: Array<PromiseWithResolvers<{ exitCode: number; signal: null }>> = []
     const fakeHandle = (done: Promise<{ exitCode: number; signal: null }>) => ({
       collected: {},
@@ -1176,7 +1180,7 @@ describe('LocalSubprocessRuntime', () => {
       runtime.spawn(spec('true'))
 
       expect(probeLinuxNative).toHaveBeenCalledTimes(2)
-      expect(launchLinuxScope.mock.calls.map(([, , literalArgv]) => literalArgv)).toEqual([[], [], []])
+      expect(launchLinuxScope.mock.calls.map(([, , support]) => support)).toEqual([scopeSupport, scopeSupport, scopeSupport])
       expect(spawnSubprocess).toHaveBeenCalledTimes(2)
       expect(debug.mock.calls.map(([message]) => String(message)).filter(message => message.startsWith('linux native'))).toEqual([
         'linux native containment: scope (probe-available, probed after first)',

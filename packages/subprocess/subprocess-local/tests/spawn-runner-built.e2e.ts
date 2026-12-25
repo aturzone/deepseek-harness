@@ -3,7 +3,7 @@ import type { Buffer } from 'node:buffer'
 import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { describe, expect, it } from 'vitest'
+import { afterAll, describe, expect, it } from 'vitest'
 import type { SubprocessSpawnSpec } from '@deepseek-ai/dsh-subprocess'
 import {
   cleanupLinuxLaunchFiles,
@@ -16,8 +16,10 @@ import {
   targetEnvironment,
 } from '../src/runner-launch.ts'
 import type { RunnerInvocation } from '../src/runner-launch.ts'
+import { linuxRunnerInvocation } from '../src/linux-launcher.ts'
 import { bindManagedProcess } from '../src/spawn.ts'
 import { launchWindowsJob } from '../src/windows-job.ts'
+import { createLaunchFixture, expectedObservation, linuxLaunchCases, observeLaunch } from './fixtures/linux-launch-cases.ts'
 
 const repoRoot = resolve(import.meta.dirname, '../../../..')
 const sourceRunner = resolve(repoRoot, 'packages/subprocess/subprocess-local/src/bin.ts')
@@ -112,5 +114,20 @@ describe('subprocess-local runner artifacts', () => {
       stdout: `${process.execPath}|${repoRoot}|target-collision-restored`,
       stderr: '',
     })
+  }, 30_000)
+})
+
+const prebuiltLauncher = process.platform === 'linux' ? linuxRunnerInvocation() : undefined
+
+describe.skipIf(process.platform !== 'linux').each([
+  ['built ./runner', existsSync(builtRunner) ? [process.execPath, builtRunner] as const : undefined],
+  ['prebuilt launcher', prebuiltLauncher],
+] as const)('Linux launch request through the %s', (_name, runner) => {
+  const fixture = createLaunchFixture()
+  afterAll(() => { fixture.dispose() })
+
+  it.skipIf(runner === undefined).each(linuxLaunchCases)('$name', (launch) => {
+    const { pid: _pid, ...observed } = observeLaunch(runner as RunnerInvocation, launch, fixture)
+    expect(observed).toEqual(expectedObservation(launch, fixture))
   }, 30_000)
 })

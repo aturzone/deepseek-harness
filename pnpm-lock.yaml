@@ -23254,6 +23254,9 @@ importers:
       '@deepseek-ai/dsh-win32-process':
         specifier: workspace:*
         version: link:../win32-process
+      '@deepseek-ai/node-addon-system':
+        specifier: workspace:~
+        version: link:../../../native/system/packages/entry
       koffi:
         specifier: 3.1.1
         version: 3.1.1

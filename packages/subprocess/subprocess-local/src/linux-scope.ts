@@ -12,6 +12,7 @@ import type {
   SubprocessTerminalSpawnSpec,
 } from '@deepseek-ai/dsh-subprocess'
 import { loadLinuxExecve } from './linux-execve.ts'
+import { linuxRunnerInvocation } from './linux-launcher.ts'
 import type { BoundProcessOwner, ManagedProcessLaunch } from './managed-owner.ts'
 import {
   cleanupLinuxLaunchFiles,
@@ -36,8 +37,11 @@ export interface LinuxScopeInternals {
   systemctlQuery?: (command: string, args: readonly string[]) => Promise<SystemctlResult>
   systemdRun?: string
   systemctl?: string
+  /** Node runner checked by the bootstrap probe. */
   runnerInvocation?: RunnerInvocation
   resolveRunnerInvocation?: () => RunnerInvocation
+  /** Prebuilt launcher to probe before the Node runner; undefined selects the Node runner. */
+  resolveLinuxRunnerInvocation?: () => RunnerInvocation | undefined
   runnerAvailable?: (invocation: RunnerInvocation) => boolean
   loadLinuxExecve?: typeof loadLinuxExecve
   sleep?: (delayMs: number, signal?: AbortSignal) => Promise<void>
@@ -65,6 +69,13 @@ const UNIX_SOCKET_ACCEPTING = 0x10000
 
 /** systemd-run options that keep target argv literal; empty where scope mode never expands argv. */
 export type LiteralArgvOptions = readonly string[]
+
+/** Scope launch inputs confirmed by one probe and used by every launch under its verdict. */
+export interface LinuxScopeSupport {
+  readonly literalArgv: LiteralArgvOptions
+  /** Bootstrap that consumes the launch request. A failed launch is never retried through another one. */
+  readonly runner: RunnerInvocation
+}
 
 function managerEnvironment(): NodeJS.ProcessEnv {
   const environment = childEnv({ LC_ALL: 'C' })
@@ -102,29 +113,34 @@ function sleepWithAbort(delayMs: number, signal?: AbortSignal): Promise<void> {
   return sleepMs(delayMs, undefined, { signal })
 }
 
+function nodeRunnerInvocation(internals: LinuxScopeInternals): RunnerInvocation {
+  return internals.runnerInvocation ?? (internals.resolveRunnerInvocation ?? spawnRunnerInvocation)()
+}
+
 /**
- * Confirm this exact runner entry and libc execve binding without a probe mode.
+ * Confirm the Node runner entry and libc execve binding without a probe mode.
  * @param internals - optional runner and libc-binding seams used by tests.
  * @returns whether the bootstrap can enter the final target.
  */
 export function probeLinuxBootstrap(internals: LinuxScopeInternals = {}): boolean {
   try {
     ;(internals.loadLinuxExecve ?? loadLinuxExecve)()
-    const invocation = internals.runnerInvocation
-      ?? (internals.resolveRunnerInvocation ?? spawnRunnerInvocation)()
-    return (internals.runnerAvailable ?? runnerInvocationAvailable)(invocation)
+    return (internals.runnerAvailable ?? runnerInvocationAvailable)(nodeRunnerInvocation(internals))
   } catch {
     return false
   }
 }
 
-/**
- * Confirm current literal-argv transient-scope support before selecting native launch.
- * @param internals - optional systemd command seams used by tests.
- * @returns the options that keep target argv literal, or undefined when the user manager cannot create the scope.
- */
-export function probeLinuxScope(internals: LinuxScopeInternals = {}): LiteralArgvOptions | undefined {
-  const attempt = (literalArgv: LiteralArgvOptions): { created: boolean; stderr: string } => {
+interface ScopeProbe {
+  /** Options of the scope that ran its payload, or undefined when none did. */
+  readonly literalArgv: LiteralArgvOptions | undefined
+  /** The last attempt reached its deadline, so another probe would wait just as long. */
+  readonly timedOut: boolean
+}
+
+/** Create a transient scope that queries its own unit, starting the query with the given command prefix. */
+function probeScope(internals: LinuxScopeInternals, prefix: readonly string[], env: NodeJS.ProcessEnv): ScopeProbe {
+  const attempt = (literalArgv: LiteralArgvOptions): ScopeProbe & { readonly stderr: string } => {
     const unitBase = unitStem('dsh-subprocess-probe')
     const result = (internals.spawnSync ?? spawnSync)(internals.systemdRun ?? 'systemd-run', [
       '--user',
@@ -134,6 +150,7 @@ export function probeLinuxScope(internals: LinuxScopeInternals = {}): LiteralArg
       ...literalArgv,
       `--unit=${unitBase}`,
       '--',
+      ...prefix,
       internals.systemctl ?? 'systemctl',
       '--user',
       'show',
@@ -142,25 +159,66 @@ export function probeLinuxScope(internals: LinuxScopeInternals = {}): LiteralArg
       '--value',
     ], {
       encoding: 'utf8',
-      env: quietSystemdEnvironment(),
+      env,
       stdio: ['ignore', 'ignore', 'pipe'],
       timeout: SYSTEMCTL_TIMEOUT_MS,
     })
-    return { created: result.error === undefined && result.status === 0, stderr: result.stderr }
+    const error: NodeJS.ErrnoException | undefined = result.error
+    return {
+      literalArgv: error === undefined && result.status === 0 ? literalArgv : undefined,
+      timedOut: error?.code === 'ETIMEDOUT',
+      stderr: result.stderr,
+    }
   }
   const current = attempt([LITERAL_ARGV_OPTION])
-  if (current.created) return [LITERAL_ARGV_OPTION]
-  if (!LITERAL_ARGV_OPTION_REJECTED.test(current.stderr)) return undefined
-  return attempt([]).created ? [] : undefined
+  return current.literalArgv === undefined && LITERAL_ARGV_OPTION_REJECTED.test(current.stderr) ? attempt([]) : current
 }
 
 /**
- * Check every Linux native prerequisite on each call.
- * @param internals - optional native capability seams used by tests.
- * @returns the literal-argv scope options when Linux native containment is available, otherwise undefined.
+ * Confirm current literal-argv transient-scope support before selecting native launch.
+ * @param internals - optional systemd command seams used by tests.
+ * @returns the options that keep target argv literal, or undefined when the user manager cannot create the scope.
  */
-export function probeLinuxNative(internals: LinuxScopeInternals = {}): LiteralArgvOptions | undefined {
-  return probeLinuxBootstrap(internals) ? probeLinuxScope(internals) : undefined
+export function probeLinuxScope(internals: LinuxScopeInternals = {}): LiteralArgvOptions | undefined {
+  return probeScope(internals, [], quietSystemdEnvironment()).literalArgv
+}
+
+/** Run the scope probe through the prebuilt launcher, which confirms that this host can execute it. */
+function probeLauncherScope(internals: LinuxScopeInternals, runner: RunnerInvocation): ScopeProbe {
+  const env = quietSystemdEnvironment()
+  let files: LinuxLaunchFiles
+  try {
+    files = createLinuxLaunchFiles({
+      cwd: '/',
+      env: Object.fromEntries(Object.entries(env).filter((entry): entry is [string, string] => entry[1] !== undefined)),
+    })
+  } catch (_launchFilesUnavailable) {
+    // The Node runner probe needs no launch files, and a host without scopes needs none to launch.
+    return { literalArgv: undefined, timedOut: false }
+  }
+  try {
+    return probeScope(internals, [...runner, '--'], { ...runnerEnvironment(files.requestPath, runner), LC_ALL: 'C' })
+  } finally {
+    cleanupLinuxLaunchFiles(files)
+  }
+}
+
+/**
+ * Check every Linux native prerequisite on each call and choose the bootstrap for later launches:
+ * the prebuilt launcher when it runs a probe scope, otherwise the Node runner.
+ * @param internals - optional native capability seams used by tests.
+ * @returns the confirmed scope options and bootstrap when Linux native containment is available, otherwise undefined.
+ */
+export function probeLinuxNative(internals: LinuxScopeInternals = {}): LinuxScopeSupport | undefined {
+  const launcher = (internals.resolveLinuxRunnerInvocation ?? linuxRunnerInvocation)()
+  if (launcher !== undefined) {
+    const { literalArgv, timedOut } = probeLauncherScope(internals, launcher)
+    if (literalArgv !== undefined) return { literalArgv, runner: launcher }
+    if (timedOut) return undefined
+  }
+  if (!probeLinuxBootstrap(internals)) return undefined
+  const literalArgv = probeLinuxScope(internals)
+  return literalArgv === undefined ? undefined : { literalArgv, runner: nodeRunnerInvocation(internals) }
 }
 
 /**
@@ -545,8 +603,7 @@ class SystemdScopeOwner implements BoundProcessOwner {
 
 function scopeArgs(
   unitBase: string,
-  literalArgv: LiteralArgvOptions,
-  invocation: RunnerInvocation,
+  support: LinuxScopeSupport,
   argv: readonly string[],
 ): string[] {
   return [
@@ -554,10 +611,10 @@ function scopeArgs(
     '--scope',
     '--quiet',
     '--collect',
-    ...literalArgv,
+    ...support.literalArgv,
     `--unit=${unitBase}`,
     '--',
-    ...invocation,
+    ...support.runner,
     '--',
     ...argv,
   ]
@@ -632,25 +689,24 @@ export interface LinuxTerminalScopeLaunch {
  * Prepare one Linux PTY scope using the same launch request and bootstrap core.
  * @param spec - terminal target request.
  * @param targetEnv - validated complete target environment.
- * @param literalArgv - options from the provider's positive scope probe.
- * @param internals - optional runner and systemd seams used by tests.
+ * @param support - scope options and bootstrap from the provider's positive probe.
+ * @param internals - optional systemd seams used by tests.
  * @returns invocation and ownership callbacks; requested termination preserves the observed signal even before bootstrap consumption.
  */
 export function prepareLinuxTerminalScope(
   spec: SubprocessTerminalSpawnSpec,
   targetEnv: Record<string, string>,
-  literalArgv: LiteralArgvOptions,
+  support: LinuxScopeSupport,
   internals: LinuxScopeInternals = {},
 ): LinuxTerminalScopeLaunch {
-  const invocation = internals.runnerInvocation ?? spawnRunnerInvocation()
   const files = createLinuxLaunchFiles({ cwd: spec.cwd, env: targetEnv })
   const startup = new LinuxScopeStartup(files, 'terminal')
   const unitBase = unitStem('dsh-terminal')
   return {
     command: internals.systemdRun ?? 'systemd-run',
-    args: scopeArgs(unitBase, literalArgv, invocation, spec.argv),
+    args: scopeArgs(unitBase, support, spec.argv),
     cwd: process.cwd(),
-    env: runnerEnvironment(files.requestPath, invocation),
+    env: runnerEnvironment(files.requestPath, support.runner),
     bindOwner: direct => new SystemdScopeOwner(
       `${unitBase}.scope`,
       startup,
@@ -669,17 +725,16 @@ export function prepareLinuxTerminalScope(
  * Launch one ordinary target inside a transient user scope.
  * @param spec - ordinary target request.
  * @param targetEnv - validated complete target environment.
- * @param literalArgv - options from the provider's positive scope probe.
- * @param internals - optional runner and systemd seams used by tests.
+ * @param support - scope options and bootstrap from the provider's positive probe.
+ * @param internals - optional systemd seams used by tests.
  * @returns streams, result, and scope owner; requested termination preserves the observed signal even before bootstrap consumption.
  */
 export function launchLinuxScope(
   spec: SubprocessSpawnSpec,
   targetEnv: Record<string, string>,
-  literalArgv: LiteralArgvOptions,
+  support: LinuxScopeSupport,
   internals: LinuxScopeInternals = {},
 ): ManagedProcessLaunch {
-  const invocation = internals.runnerInvocation ?? spawnRunnerInvocation()
   const stdio = runnerStdio(spec, false)
   const files = createLinuxLaunchFiles({
     cwd: spec.cwd, env: targetEnv,
@@ -692,12 +747,11 @@ export function launchLinuxScope(
   try {
     child = (internals.spawn ?? spawn)(internals.systemdRun ?? 'systemd-run', scopeArgs(
       unitBase,
-      literalArgv,
-      invocation,
+      support,
       spec.argv,
     ), {
       cwd: process.cwd(),
-      env: runnerEnvironment(files.requestPath, invocation),
+      env: runnerEnvironment(files.requestPath, support.runner),
       stdio,
       detached: true,
     })

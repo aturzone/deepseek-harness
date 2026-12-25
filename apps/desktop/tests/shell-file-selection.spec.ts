@@ -162,3 +162,19 @@ it.each([
     expect(await readFile(join(resources, 'app.asar.unpacked', path), 'utf8')).toBe(path)
   }
 })
+
+it('unpacks the native system executables that Linux x64 starts directly', async () => {
+  const root = join(tmpdir(), 'desktop-native-executables')
+  const { asarUnpack } = createElectronBuilderConfig({
+    DSH_DESKTOP_APP_ID: 'com.example.native-executables', DSH_DESKTOP_UNSIGNED: '1',
+    DSH_DESKTOP_MANDATORY_UPDATE_TEST_ORIGIN: 'https://policy.example.com',
+    DSH_DESKTOP_MANDATORY_UPDATE_CONFIG: JSON.stringify({ allowedAuthOrigins: ['https://login.example.com'] }),
+  }, 'linux', 'x64')
+  const options = { defaultSrc: root, globalOutDir: root, customBuildOptions: {}, macroExpander: (value: string) => value }
+  const unpack = getFileMatchers({ asarUnpack: [...asarUnpack] }, 'asarUnpack', root, options)![0]!.createFilter()
+  const packageRoot = join(root, 'dsh/node_modules/@deepseek-ai/node-addon-system-linux-x64')
+  const stat = await lstat(import.meta.filename)
+  expect(unpack(join(packageRoot, 'bin/landlock-run'), stat)).toBe(true)
+  expect(unpack(join(packageRoot, 'bin/subprocess-exec'), stat)).toBe(true)
+  expect(unpack(join(packageRoot, 'package.json'), stat)).toBe(false)
+})

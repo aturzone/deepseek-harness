@@ -2,13 +2,15 @@ import { spawn } from 'node:child_process'
 import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterAll, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import type { SubprocessSpawnSpec, SubprocessTerminalHandle } from '@deepseek-ai/dsh-subprocess'
-import LocalSubprocessRuntime from '../src/index.ts'
-import { launchLinuxScope, probeLinuxScope } from '../src/linux-scope.ts'
-import { targetEnvironment } from '../src/runner-launch.ts'
+import { launchLinuxScope, probeLinuxNative, probeLinuxScope } from '../src/linux-scope.ts'
+import type { LinuxScopeSupport } from '../src/linux-scope.ts'
+import { spawnRunnerInvocation, targetEnvironment } from '../src/runner-launch.ts'
+import type { RunnerInvocation } from '../src/runner-launch.ts'
 import { bindManagedProcess } from '../src/spawn.ts'
+import { compileLinuxLauncher } from './fixtures/linux-launch-cases.ts'
 
 const scratch = mkdtempSync(join(tmpdir(), 'dsh-native-containment-'))
 afterAll(() => { rmSync(scratch, { recursive: true, force: true }) })
@@ -144,8 +146,39 @@ async function waitForInputReadiness(handle: SubprocessTerminalHandle): Promise<
 
 const literalArgv = process.platform === 'linux' ? probeLinuxScope() : undefined
 
-describe.skipIf(literalArgv === undefined)('Linux user-systemd native containment', () => {
-  const scopeOptions = literalArgv ?? []
+const launcher: RunnerInvocation | undefined = literalArgv === undefined ? undefined : compileLinuxLauncher(scratch)
+
+describe.skipIf(literalArgv === undefined)('Linux bootstrap selection in a real scope', () => {
+  it('selects a launcher that runs and otherwise the Node runner', () => {
+    expect(probeLinuxNative({ resolveLinuxRunnerInvocation: () => launcher })).toEqual({ literalArgv, runner: launcher })
+
+    // An executable file that this host cannot run, such as one built for another architecture.
+    const foreign = join(scratch, 'foreign-launcher')
+    const image = readFileSync((launcher as RunnerInvocation)[0])
+    image.writeUInt16LE(process.arch === 'arm64' ? 62 : 183, 18)
+    writeFileSync(foreign, image, { mode: 0o700 })
+    expect(probeLinuxNative({ resolveLinuxRunnerInvocation: () => [foreign] })).toEqual({ literalArgv, runner: spawnRunnerInvocation() })
+  }, 15_000)
+})
+
+describe.skipIf(literalArgv === undefined).each([
+  ['Node runner', undefined],
+  ['launcher', launcher],
+] as const)('Linux user-systemd native containment through the %s', (_name, installedLauncher) => {
+  const support: LinuxScopeSupport = {
+    literalArgv: literalArgv ?? [],
+    runner: installedLauncher ?? spawnRunnerInvocation(),
+  }
+
+  // The provider sees exactly this installation, whether or not the workspace has built the launcher.
+  beforeEach(() => {
+    vi.resetModules()
+    vi.doMock('../src/linux-launcher.ts', () => ({ linuxRunnerInvocation: () => installedLauncher }))
+  })
+  afterEach(() => {
+    vi.doUnmock('../src/linux-launcher.ts')
+    vi.resetModules()
+  })
 
   it('aborts an established scope before bootstrap consumption and joins its managed handle', async () => {
     const controller = new AbortController()
@@ -154,8 +187,9 @@ describe.skipIf(literalArgv === undefined)('Linux user-systemd native containmen
       signal: controller.signal,
       stdio: { stdin: 'pipe', stdout: { maxBytes: 1_024 }, stderr: { maxBytes: 1_024 } },
     }
-    const handle = bindManagedProcess(request, launchLinuxScope(request, targetEnvironment(request), scopeOptions, {
-      runnerInvocation: [process.execPath, join(import.meta.dirname, 'fixtures/hold-linux-bootstrap.ts')],
+    const handle = bindManagedProcess(request, launchLinuxScope(request, targetEnvironment(request), {
+      ...support,
+      runner: [process.execPath, join(import.meta.dirname, 'fixtures/hold-linux-bootstrap.ts')],
     }))
     try {
       const deadline = Date.now() + 5_000
@@ -176,7 +210,7 @@ describe.skipIf(literalArgv === undefined)('Linux user-systemd native containmen
     const pidFile = join(scratch, `setsid-${Date.now()}.pid`)
     const command = `setsid sh -c 'echo $$ > "$1"; trap "" TERM; while :; do sleep 60; done' sh ${JSON.stringify(pidFile)} & wait`
     const request = spec(['bash', '-c', command], 80)
-    const handle = bindManagedProcess(request, launchLinuxScope(request, targetEnvironment(request), scopeOptions))
+    const handle = bindManagedProcess(request, launchLinuxScope(request, targetEnvironment(request), support))
     let descendant: number | undefined
     try {
       descendant = await waitForPid(pidFile)
@@ -197,7 +231,7 @@ describe.skipIf(literalArgv === undefined)('Linux user-systemd native containmen
     const missingArgv = [`missing-native-target-${Date.now()}`, 'literal arg']
     const expectedMissing = await directSpawnFailure(missingArgv)
     const missing = spec(missingArgv)
-    const missingHandle = bindManagedProcess(missing, launchLinuxScope(missing, targetEnvironment(missing), scopeOptions))
+    const missingHandle = bindManagedProcess(missing, launchLinuxScope(missing, targetEnvironment(missing), support))
     await expect(missingHandle.done).rejects.toMatchObject({
       name: expectedMissing.name,
       message: expectedMissing.message,
@@ -212,7 +246,7 @@ describe.skipIf(literalArgv === undefined)('Linux user-systemd native containmen
     const deniedArgv = [deniedPath, 'literal arg']
     const expectedDenied = await directSpawnFailure(deniedArgv)
     const denied = spec(deniedArgv)
-    const deniedHandle = bindManagedProcess(denied, launchLinuxScope(denied, targetEnvironment(denied), scopeOptions))
+    const deniedHandle = bindManagedProcess(denied, launchLinuxScope(denied, targetEnvironment(denied), support))
     await expect(deniedHandle.done).rejects.toMatchObject({
       name: expectedDenied.name,
       message: expectedDenied.message,
@@ -246,8 +280,10 @@ printf 'PTY_INPUT=%s\\n' "$value" > /dev/tty
 while :; do sleep 60; done
 `, { mode: 0o700 })
 
+    const { default: IsolatedLocalSubprocessRuntime } = await import('../src/index.ts')
     const ctx = new Context()
-    const fiber = await ctx.plugin(LocalSubprocessRuntime)
+    const debug = vi.spyOn(ctx.logger, 'debug')
+    const fiber = await ctx.plugin(IsolatedLocalSubprocessRuntime)
     let descendant: number | undefined
     let handle: SubprocessTerminalHandle | undefined
     try {
@@ -259,6 +295,7 @@ while :; do sleep 60; done
         terminalType: 'dumb',
         graceMs: 100,
       })
+      expect(debug).toHaveBeenCalledWith(`linux launch bootstrap: ${support.runner.join(' ')}`)
       const output = captureTerminalOutput(handle)
       const readyOutput = await output.waitFor('PTY_READY')
       const reportedPid = Number(/PTY_READY pid=(\d+) tty=yes/.exec(readyOutput)?.[1])
@@ -296,4 +333,32 @@ while :; do sleep 60; done
       await fiber.dispose()
     }
   }, 15_000)
+
+  it('confines fd 7 to targets that request control', async () => {
+    const probe = 'if [ -e "/proc/$$/fd/7" ]; then echo open; else echo closed; fi'
+    for (const [control, expected] of [[undefined, 'closed\n'], ['pipe', 'open\n']] as const) {
+      const request = spec(['sh', '-c', probe])
+      if (control !== undefined) request.stdio = { ...request.stdio, control }
+      const handle = bindManagedProcess(request, launchLinuxScope(request, targetEnvironment(request), support))
+      try {
+        await expect(handle.done).resolves.toEqual({ exitCode: 0, signal: null })
+        expect(handle.collected.stdout?.readFrom(0).text).toBe(expected)
+      } finally {
+        handle.control?.destroy()
+        handle.terminate()
+        await handle.waitForExit()
+      }
+    }
+  })
+})
+
+it.skipIf(launcher === undefined)('gives a scoped target of the launcher default signal dispositions', async () => {
+  const command = 'grep -E "^Sig(Blk|Ign)" /proc/self/status; yes | head -n 1; echo "${PIPESTATUS[@]}"'
+  const request = spec(['bash', '-c', command])
+  const support: LinuxScopeSupport = { literalArgv: literalArgv ?? [], runner: launcher as RunnerInvocation }
+  const handle = bindManagedProcess(request, launchLinuxScope(request, targetEnvironment(request), support))
+  await expect(handle.done).resolves.toEqual({ exitCode: 0, signal: null })
+  await handle.waitForExit()
+  expect(handle.collected.stdout?.readFrom(0).text).toBe('SigBlk:\t0000000000000000\nSigIgn:\t0000000000000000\ny\n141 0\n')
+  expect(handle.collected.stderr?.readFrom(0).text).toBe('')
 })

@@ -220,7 +220,7 @@ export class LocalSubprocessRuntime extends SubprocessRuntime {
       const linuxScope = containmentMode === 'linux-scope' ? this.linuxScopeDecision : undefined
       const launch = linuxScope === undefined
         ? launchWindowsJob(spec, env)
-        : launchLinuxScope(spec, env, linuxScope.literalArgv)
+        : launchLinuxScope(spec, env, linuxScope.support)
       handle = bindManagedProcess(spec, launch, binding)
       if (linuxScope !== undefined) this.watchLinuxScopeStart(handle.done, linuxScope.generation)
     }
@@ -257,6 +257,7 @@ export class LocalSubprocessRuntime extends SubprocessRuntime {
       const probe = decision.probe === undefined ? '' : `, probed after ${decision.probe}`
       this.ctx.logger.debug(`linux native containment: ${decision.kind} (${decision.reason}${probe})`)
       if (decision.kind === 'scope') {
+        if (decision.probe !== undefined) this.ctx.logger.debug(`linux launch bootstrap: ${decision.support.runner.join(' ')}`)
         this.linuxScopeDecision = decision
         return 'linux-scope'
       }
@@ -330,7 +331,7 @@ export class LocalSubprocessRuntime extends SubprocessRuntime {
     try {
       scope = linuxScope === undefined
         ? undefined
-        : prepareLinuxTerminalScope(launch, { ...activity?.env ?? env, PWD: spec.cwd, TERM: spec.terminalType }, linuxScope.literalArgv)
+        : prepareLinuxTerminalScope(launch, { ...activity?.env ?? env, PWD: spec.cwd, TERM: spec.terminalType }, linuxScope.support)
       if (scope !== undefined) { options.cwd = scope.cwd; options.env = scope.env }
       terminal = loadNodePty().spawn(
         scope?.command ?? file,

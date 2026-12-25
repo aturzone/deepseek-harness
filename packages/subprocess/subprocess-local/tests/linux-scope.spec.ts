@@ -1,5 +1,5 @@
 import { EventEmitter } from 'node:events'
-import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -19,7 +19,7 @@ import {
   signalLinuxDirectProcess,
   systemdRunIdentity,
 } from '../src/linux-scope.ts'
-import type { LinuxScopeInternals } from '../src/linux-scope.ts'
+import type { LinuxScopeInternals, LinuxScopeSupport } from '../src/linux-scope.ts'
 import {
   consumeLinuxLaunchRequest,
   linuxLaunchFilesFromLocator,
@@ -68,6 +68,12 @@ class FakeChild extends EventEmitter {
 }
 
 const directories: string[] = []
+
+/** Scope inputs of a positive probe that selected the Node runner. */
+const nodeSupport: LinuxScopeSupport = {
+  literalArgv: ['--expand-environment=no'],
+  runner: ['/usr/bin/node', '/runner.js'],
+}
 
 // Every test must isolate fake PIDs from host signals, including cases without custom mocks.
 beforeEach(() => { denyProcessGroups() })
@@ -138,15 +144,12 @@ function launch(
   })
   const spawnSync = vi.fn(() => ({ status: 0, stdout: '', stderr: '' }))
   const systemctlQuery = overrides.systemctlQuery ?? query
-  const result = launchLinuxScope(request, { TARGET: 'yes' }, ['--expand-environment=no'], {
+  const result = launchLinuxScope(request, { TARGET: 'yes' }, nodeSupport, {
     spawn: overrides.spawn ?? spawn as never,
     spawnSync: overrides.spawnSync ?? spawnSync as never,
     ...systemctlQuery === undefined ? {} : { systemctlQuery },
     systemdRun: overrides.systemdRun ?? '/bin/systemd-run',
     systemctl: overrides.systemctl ?? '/bin/systemctl',
-    runnerInvocation: overrides.runnerInvocation ?? ['/usr/bin/node', '/runner.js'],
-    ...overrides.runnerAvailable === undefined ? {} : { runnerAvailable: overrides.runnerAvailable },
-    ...overrides.loadLinuxExecve === undefined ? {} : { loadLinuxExecve: overrides.loadLinuxExecve },
     ...overrides.sleep === undefined ? {} : { sleep: overrides.sleep },
   })
   const requestPath = options?.env?.[SUBPROCESS_RUNNER_ENV]
@@ -184,12 +187,13 @@ describe('Linux native capability selection', () => {
       spawnSync: spawnSync as never,
       runnerAvailable,
       runnerInvocation: ['/usr/bin/node', '/runner.js'] as [string, ...string[]],
+      resolveLinuxRunnerInvocation: () => undefined,
       loadLinuxExecve,
       systemdRun: '/bin/systemd-run',
       systemctl: '/bin/systemctl',
     }
-    expect(probeLinuxNative(inputs)).toEqual(['--expand-environment=no'])
-    expect(probeLinuxNative(inputs)).toEqual(['--expand-environment=no'])
+    expect(probeLinuxNative(inputs)).toEqual(nodeSupport)
+    expect(probeLinuxNative(inputs)).toEqual(nodeSupport)
     expect(runnerAvailable).toHaveBeenCalledTimes(2)
     expect(loadLinuxExecve).toHaveBeenCalledTimes(2)
     expect(spawnSync).toHaveBeenCalledTimes(2)
@@ -197,6 +201,87 @@ describe('Linux native capability selection', () => {
     expect(probeLinuxBootstrap(missingExecve)).toBe(false)
     expect(probeLinuxNative(missingExecve)).toBeUndefined()
     expect(spawnSync).toHaveBeenCalledTimes(2)
+  })
+
+  describe('bootstrap choice', () => {
+    const launcher: [string, ...string[]] = ['/native/subprocess-exec']
+    const rejected = { status: 1, stderr: "systemd-run: unrecognized option '--expand-environment=no'\n" }
+    interface ProbeCall { args: readonly string[]; locator: string | undefined; request: unknown }
+
+    /** Script systemd-run results in order; record each payload and the request its bootstrap would consume. */
+    function probe(results: readonly object[], overrides: LinuxScopeInternals = {}) {
+      const calls: ProbeCall[] = []
+      const queue = [...results]
+      const runSync = vi.fn((_command: string, args: readonly string[], options: { env: NodeJS.ProcessEnv }) => {
+        const locator = options.env[SUBPROCESS_RUNNER_ENV]
+        calls.push({
+          args: args.slice(args.indexOf('--') + 1),
+          locator,
+          request: locator === undefined ? undefined : JSON.parse(readFileSync(locator, 'utf8')),
+        })
+        const result = queue.shift()
+        if (result === undefined) throw new Error('unexpected probe')
+        return result
+      })
+      const support = probeLinuxNative({
+        spawnSync: runSync as never,
+        resolveLinuxRunnerInvocation: () => launcher,
+        runnerInvocation: ['/usr/bin/node', '/runner.js'],
+        runnerAvailable: () => true,
+        loadLinuxExecve: () => vi.fn() as never,
+        ...overrides,
+      })
+      for (const { locator } of calls) {
+        if (locator !== undefined) expect(existsSync(linuxLaunchFilesFromLocator(locator).directory)).toBe(false)
+      }
+      return { support, calls }
+    }
+
+    it('runs the scope query through an installed launcher and selects it', () => {
+      const loadLinuxExecve = vi.fn()
+      const { support, calls } = probe([{ status: 0, stderr: '' }], { loadLinuxExecve })
+      expect(support).toEqual({ literalArgv: ['--expand-environment=no'], runner: launcher })
+      expect(calls).toHaveLength(1)
+      expect(calls[0]?.args.slice(0, 5)).toEqual(['/native/subprocess-exec', '--', 'systemctl', '--user', 'show'])
+      expect(calls[0]?.request).toMatchObject({ cwd: '/', env: { LC_ALL: 'C', SYSTEMD_LOG_TARGET: 'null' } })
+      expect(loadLinuxExecve).not.toHaveBeenCalled()
+    })
+
+    it('keeps the launcher when only the expansion option is rejected', () => {
+      const { support, calls } = probe([rejected, { status: 0, stderr: '' }])
+      expect(support).toEqual({ literalArgv: [], runner: launcher })
+      expect(calls).toHaveLength(2)
+    })
+
+    it('selects the Node runner when the launcher cannot run in a scope', () => {
+      const { support, calls } = probe([{ status: 127, stderr: '' }, { status: 0, stderr: '' }])
+      expect(support).toEqual(nodeSupport)
+      expect(calls[1]?.args[0]).toBe('systemctl')
+      expect(calls[1]?.locator).toBeUndefined()
+    })
+
+    it('selects no scope when neither bootstrap can use one', () => {
+      expect(probe([{ status: 1, stderr: '' }, { status: 1, stderr: '' }]).support).toBeUndefined()
+    })
+
+    it('does not wait for a second deadline after a manager timeout', () => {
+      const timeout = { status: null, stderr: '', error: Object.assign(new Error('timed out'), { code: 'ETIMEDOUT' }) }
+      const { support, calls } = probe([timeout])
+      expect(support).toBeUndefined()
+      expect(calls).toHaveLength(1)
+    })
+
+    it('probes the Node runner when private launch files cannot be created', () => {
+      const missing = join(tmpdir(), `dsh-missing-${String(process.pid)}`)
+      for (const name of ['TMPDIR', 'TMP', 'TEMP']) vi.stubEnv(name, missing)
+      try {
+        const { support, calls } = probe([{ status: 0, stderr: '' }])
+        expect(support).toEqual(nodeSupport)
+        expect(calls).toHaveLength(1)
+      } finally {
+        vi.unstubAllEnvs()
+      }
+    })
   })
 
   it('reports each failed dynamic prerequisite without executing a target', () => {
@@ -1094,7 +1179,7 @@ describe('Linux PTY bootstrap reuse', () => {
   } as const
 
   it.each(['SIGTERM', 'SIGKILL'] as const)('preserves %s before bootstrap consumption and joins the empty scope', async (signal) => {
-    const scope = prepareLinuxTerminalScope(terminalSpec, { TARGET: 'yes' }, ['--expand-environment=no'], {
+    const scope = prepareLinuxTerminalScope(terminalSpec, { TARGET: 'yes' }, nodeSupport, {
       spawnSync: vi.fn(() => missingUnit()) as never,
       systemctlQuery: async () => missingUnit(),
     })
@@ -1115,10 +1200,9 @@ describe('Linux PTY bootstrap reuse', () => {
   })
 
   it('uses the same request/bootstrap, preserves argv, and cleans after owner settlement', async () => {
-    const scope = prepareLinuxTerminalScope(terminalSpec, { TARGET: 'yes' }, [], {
+    const scope = prepareLinuxTerminalScope(terminalSpec, { TARGET: 'yes' }, { ...nodeSupport, literalArgv: [] }, {
       systemdRun: '/bin/systemd-run',
       systemctl: '/bin/systemctl',
-      runnerInvocation: ['/usr/bin/node', '/runner.js'],
       spawnSync: vi.fn(() => ({ status: 0 })) as never,
       systemctlQuery: async () => missingUnit(),
     })
@@ -1137,7 +1221,7 @@ describe('Linux PTY bootstrap reuse', () => {
   })
 
   it('surfaces PTY pre-exec errors instead of launcher outcomes', () => {
-    const scope = prepareLinuxTerminalScope(terminalSpec, { TARGET: 'yes' }, ['--expand-environment=no'])
+    const scope = prepareLinuxTerminalScope(terminalSpec, { TARGET: 'yes' }, nodeSupport)
     const requestPath = scope.env[SUBPROCESS_RUNNER_ENV]
     if (requestPath === undefined) throw new Error('missing PTY request')
     const files = linuxLaunchFilesFromLocator(requestPath)
@@ -1150,7 +1234,7 @@ describe('Linux PTY bootstrap reuse', () => {
   })
 
   it('uses default owner dependencies and rejects an unconsumed request', () => {
-    const scope = prepareLinuxTerminalScope(terminalSpec, { TARGET: 'yes' }, ['--expand-environment=no'])
+    const scope = prepareLinuxTerminalScope(terminalSpec, { TARGET: 'yes' }, nodeSupport)
     const requestPath = scope.env[SUBPROCESS_RUNNER_ENV]
     if (requestPath === undefined) throw new Error('missing PTY request')
     directories.push(linuxLaunchFilesFromLocator(requestPath).directory)
@@ -1166,7 +1250,7 @@ describe('Linux ordinary launch adapters', () => {
   it('uses the default launch dependencies without changing the target request', async () => {
     const child = new FakeChild()
     childProcessMocks.spawn.mockReturnValue(child)
-    const result = launchLinuxScope(spec(), { TARGET: 'yes' }, ['--expand-environment=no'])
+    const result = launchLinuxScope(spec(), { TARGET: 'yes' }, nodeSupport)
     const call = childProcessMocks.spawn.mock.calls[0]
     const options = call?.[2] as { env?: NodeJS.ProcessEnv } | undefined
     const requestPath = options?.env?.[SUBPROCESS_RUNNER_ENV]
@@ -1185,8 +1269,7 @@ describe('Linux ordinary launch adapters', () => {
   it('removes the private launch directory when spawn throws synchronously', () => {
     const spawnError = new Error('synchronous spawn failure')
     let requestPath: string | undefined
-    expect(() => launchLinuxScope(spec(), { TARGET: 'yes' }, ['--expand-environment=no'], {
-      runnerInvocation: ['/usr/bin/node', '/runner.js'],
+    expect(() => launchLinuxScope(spec(), { TARGET: 'yes' }, nodeSupport, {
       spawn: vi.fn((_command: string, _args: readonly string[], options: { env?: NodeJS.ProcessEnv }) => {
         requestPath = options.env?.[SUBPROCESS_RUNNER_ENV]
         throw spawnError
@@ -1199,7 +1282,7 @@ describe('Linux ordinary launch adapters', () => {
 
 it('observes native task counts independently from process-tree membership', () => {
   const terminalSpec = { argv: ['/bin/bash', '-i'], cwd: process.cwd(), rows: 24, cols: 80, terminalType: 'xterm-256color', graceMs: 100 }
-  const scope = prepareLinuxTerminalScope(terminalSpec, {}, ['--expand-environment=no'], { spawnSync: childProcessMocks.spawnSync })
+  const scope = prepareLinuxTerminalScope(terminalSpec, {}, nodeSupport, { spawnSync: childProcessMocks.spawnSync })
   const owner = scope.bindOwner({ running: () => true, signal: () => true, settled: Promise.resolve() })
   try {
     for (const tasks of [1, 2, 0]) {
