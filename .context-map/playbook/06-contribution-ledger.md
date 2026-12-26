@@ -1765,6 +1765,59 @@ new branch `fix/office-kit-legacy-compound-padding` @ **`4952498f1c`** (off curr
 **Next:** retarget the older branches to `22f5e5ba5f`; continue source-verified Q&A drain and check follow-up
 threads; keep `fix/office-kit-legacy-compound-padding` green.
 
+### 2026-12-26 22:00 — scheduled drain: #16655 cordis_inspect JSON-string query input fix; no new answerable Q&A
+
+**Rules.** Re-read `CONTRIBUTING.md`, `.github/issue-management/README.md`, `STYLE.md`, `DRAIN.md` and the latest
+needs list. Upstream master unchanged at `22f5e5ba5f` (`0.4.0-alpha.2`); local and fork master already match.
+External PRs remain closed; CONTRIBUTING blob equals local `9f30e23a6d` with the no-external-PR text unchanged.
+PR access probe unchanged: REST upstream `permissions.push=false`, GraphQL `viewerPermission=READ`; no PR submitted.
+Memory guard clear (available above 5 GB, swap ~3 GB).
+
+**Q&A drain (0 new).** No Q&A thread updated after 13:49Z; #14483's latest comment is a Dec-25 feature wish for
+first-party Skill/MCP plugins (maintainers' call), #16620 has a community answer with source lines and a standalone
+retry plugin, #16614 has k1yr5's source-backed reply, #16610 is community-answered and asks maintainer confirmation,
+#16540 is a destructive-command gate design call; older open Q&A already have community/maintainer answers or need
+private info/maintainer decisions. Legacy rewrite backlog complete; follow-up threads #15978/#16300/#16207 had no
+maintainer replies (the reporter's #15978 SIGPIPE correction was already recorded).
+
+**Bug fix — #16655 (`cordis_inspect` rejects every parameterized `input`).** Fixed on new branch
+`fix/cordis-inspect-json-string-input` @ **`fce52dae83`** (off current master `22f5e5ba5f`):
+- Reproduced on `22f5e5ba5f`: `packages/extensions/tool-cordis/src/index.ts:36` declares `query.input` as
+  `{ type: 'json' }`; `packages/core/tools/src/schema.ts:362-365` compiles that to annotations only (untyped model
+  schema), and `packages/extensions/cordis-host-runner/src/inspect-registry.ts:339-346` validates the provider
+  method schema so stringified input fails at `packages/core/tools/src/json-schema.ts:549` with `"input" must be an
+  object`. On current master the old `cordis_inspect_list`/`cordis_inspect_query` pair is unified into
+  `cordis_inspect` with a `query` wrapper; the same defect applied to `query.input`.
+- `packages/extensions/tool-cordis/src/index.ts`: `query.input` now declares
+  `oneOf: [{ type: 'object', additionalProperties: true }, { type: 'string' }, { type: 'null' }]`; new
+  `normalizeInspectInput()` decodes JSON-encoded object strings before registry validation, treats
+  null/undefined/blank strings as omitted, and rejects malformed JSON or non-object strings with `InspectError`
+  `INSPECT_INVALID_INPUT` before dispatch; the registry validator is unchanged.
+- Tests: `packages/extensions/tool-cordis/tests/tool.spec.ts` adds a real `CordisInspectRegistryService` host
+  provider regression with `input: '{"service":"tools"}'` (fails on master with `"input" must be an object`, passes
+  with the decoded object), malformed/non-object string rejections, null/empty/blank omission, and model-schema
+  projection coverage. Docs: package README EN/ZH + pairing, generated `docs/tool-catalog.md`/`.zh.md`, 14
+  tool-schema snapshot sidecars and 2 PTC system-prompt sidecars updated (Web sidecars updated to the same schema
+  but not replayed; Web snapshot lane needs built client assets).
+- Verified by running: focused `tool.spec.ts` 17/17; repository typecheck 5/5; focused oxlint 0;
+  `verify-tool-catalog`; `test:docs` 22/22; snapshot replays for `cordis-inspect-jsdoc`,
+  `advanced-toolchain-scoped`, and 10 affected SDK scenarios, plus snapshot corpus 4/4 (with `TMPDIR` outside the
+  repo: a temp directory under the checkout ascends to the project root and adds repository skills to the catalog);
+  no live function-calling provider tested; stated in the reply.
+- Comment on #16655: `#discussioncomment-20776609` (English, verdict + source citations + verification split +
+  limits + branch last); pushed to fork at `fce52dae83`, not merged.
+
+**Patch queue (#15491):** updated to 28 rows — new row for `fix/cordis-inspect-json-string-input` @ `fce52dae83`
+(#16655, master `22f5e5ba5f`); header now counts three branches on current master `22f5e5ba5f`
+(`fix/ssh-helper-runtime-closure`, `fix/office-kit-legacy-compound-padding`, `fix/cordis-inspect-json-string-input`),
+seven previous-master `e018ed8b99` (incl. native feature), one `c6539ebc89`, 17 rc.1–rc.4; narrative paragraph
+updated with #16655.
+
+**Status:** merged upstream = 0.
+
+**Next:** retarget the older branches to `22f5e5ba5f`; continue source-verified Q&A drain and check follow-up
+threads; keep `fix/cordis-inspect-json-string-input` green.
+
 ## Active contributions
 
 | # | Item | Type | Status | Proof / link | Next action |
