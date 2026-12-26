@@ -6,7 +6,7 @@
 
 import { createReadStream } from 'node:fs'
 import { stat } from 'node:fs/promises'
-import { dirname, isAbsolute, join, posix, relative, resolve, win32 } from 'node:path'
+import { join, posix, win32 } from 'node:path'
 import type { FileSystem, FsInfo, FsTarget, FsVersion } from '@deepseek-ai/dsh-fs'
 import { AGENTS_HOME_DIR_NAME, DSH_HOME_DIR_NAME, agentsHomeDisplay, dshHomeDisplay } from '@deepseek-ai/dsh-home-paths'
 import { assertNever } from '@deepseek-ai/dsh-util-values'
@@ -19,6 +19,7 @@ import {
   escapeProjectDisplayPath,
   instructionCandidateGroup,
   isExecutionHostHomeDirectory,
+  joinScopeCandidate,
   renderAgentInstructionSet,
   scopeForDisplayPath,
   type InstructionHosts,
@@ -281,13 +282,14 @@ export async function findProjectRoot(
   fileSystem?: InstructionFileSystem,
   signal?: AbortSignal,
 ): Promise<string> {
-  let current = resolve(cwd)
+  const path = displayPathFunctions(cwd)
+  let current = path.resolve(cwd)
   for (;;) {
     for (const marker of markers) {
-      if (await existsAsMarker(join(current, marker), fileSystem, signal)) return current
+      if (await existsAsMarker(path.join(current, marker), fileSystem, signal)) return current
     }
-    const parent = dirname(current)
-    if (parent === current) return resolve(cwd)
+    const parent = path.dirname(current)
+    if (parent === current) return path.resolve(cwd)
     current = parent
   }
 }
@@ -299,12 +301,13 @@ export async function findProjectRoot(
  * @returns directories ordered from broadest to most specific.
  */
 export function ancestorChain(root: string, cwd: string): string[] {
+  const path = displayPathFunctions(root)
   const chain: string[] = []
-  let current = resolve(cwd)
-  const resolvedRoot = resolve(root)
+  let current = path.resolve(cwd)
+  const resolvedRoot = path.resolve(root)
   while (current !== resolvedRoot) {
     chain.push(current)
-    const parent = dirname(current)
+    const parent = path.dirname(current)
     /* v8 ignore next -- discovery always supplies cwd or an ancestor root. */
     if (parent === current) break
     current = parent
@@ -320,11 +323,12 @@ export function ancestorChain(root: string, cwd: string): string[] {
  * @returns descendant directories from shallowest through the touched file's parent.
  */
 export function descendantDirsBetween(root: string, touchedPath: string): string[] {
-  const resolvedRoot = resolve(root)
-  const targetPath = isAbsolute(touchedPath) ? resolve(touchedPath) : resolve(resolvedRoot, touchedPath)
-  const targetDir = dirname(targetPath)
-  const rel = relative(resolvedRoot, targetDir)
-  if (rel.length === 0 || rel.startsWith('..') || isAbsolute(rel)) return []
+  const path = displayPathFunctions(root)
+  const resolvedRoot = path.resolve(root)
+  const targetPath = path.isAbsolute(touchedPath) ? path.resolve(touchedPath) : path.resolve(resolvedRoot, touchedPath)
+  const targetDir = path.dirname(targetPath)
+  const rel = path.relative(resolvedRoot, targetDir)
+  if (rel.length === 0 || rel.startsWith('..') || path.isAbsolute(rel)) return []
   return ancestorChain(resolvedRoot, targetDir).slice(1)
 }
 
@@ -335,7 +339,8 @@ export function descendantDirsBetween(root: string, touchedPath: string): string
  * @returns the collision-free root-relative path.
  */
 export function relativeDisplay(root: string, path: string): string {
-  return escapeProjectDisplayPath(relative(root, path))
+  const pathOps = displayPathFunctions(root)
+  return escapeProjectDisplayPath(pathOps.relative(root, path), pathOps.sep)
 }
 
 async function allExistingInstructionFiles(
@@ -346,8 +351,9 @@ async function allExistingInstructionFiles(
   signal?: AbortSignal,
 ): Promise<DiscoveredInstructionFile[]> {
   const found: DiscoveredInstructionFile[] = []
+  const pathOps = displayPathFunctions(root)
   for (const candidate of instructionFileCandidates) {
-    const path = join(dir, candidate)
+    const path = pathOps.join(dir, candidate)
     const probe = await statFile(path, fileSystem, signal)
     switch (probe.kind) {
       case 'present':
@@ -423,7 +429,7 @@ async function discoverInstructionFiles(
     }
   }
 
-  const cwd = resolve(options.cwd)
+  const cwd = displayPathFunctions(options.cwd).resolve(options.cwd)
   const projectRoot = options.projectRoot
     ?? await findProjectRoot(cwd, config.projectRootMarkers, projectFileSystem, options.signal)
   for (const dir of ancestorChain(projectRoot, cwd)) {
@@ -609,12 +615,14 @@ export function scopeInstructionFile(
 ): InstructionFile {
   const { directory, candidateName } = decodeScopeKey(scope)
   if (isExecutionHostHomeDirectory(directory)) {
-    const absolutePath = displayPathFunctions(directory).join(directory, candidateName)
+    const absolutePath = joinScopeCandidate(projectRoot, directory, candidateName)
     return { absolutePath, displayPath: absolutePath }
   }
   const globalRoot = userGlobalRoots(resolved).find(root => root.directory === directory)
-  const dir = globalRoot?.home ?? (directory === '.' ? projectRoot : join(projectRoot, directory))
-  const absolutePath = join(dir, candidateName)
+  const path = displayPathFunctions(projectRoot)
+  const absolutePath = globalRoot === undefined
+    ? path.join(projectRoot, joinScopeCandidate(projectRoot, directory, candidateName))
+    : join(globalRoot.home, candidateName)
   return {
     absolutePath,
     displayPath: globalRoot === undefined ? relativeDisplay(projectRoot, absolutePath) : `${globalRoot.display}/${candidateName}`,
