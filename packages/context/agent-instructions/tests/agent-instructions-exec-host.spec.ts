@@ -15,7 +15,13 @@ import { Context } from '@deepseek-ai/cordis'
 import * as AgentInstructions from '@deepseek-ai/dsh-agent-instructions'
 import { inspectProjectInstructions, snapshotFileSystem } from '@deepseek-ai/dsh-agent-instructions/src/snapshot.ts'
 import {
+  ancestorChain,
+  descendantDirsBetween,
   executionHostHomeFiles,
+  findProjectRoot,
+  loadBaselineInstructionSet,
+  probeScopeInstruction,
+  relativeDisplay,
   scopeInstructionFile,
   type InstructionFileSystem,
 } from '@deepseek-ai/dsh-agent-instructions/src/files.ts'
@@ -25,11 +31,12 @@ import {
   instructionCandidateGroup,
   instructionScopeKey,
   inUserGlobalChain,
+  joinScopeCandidate,
   renderAgentInstructionSet,
   renderInstructionChanges,
   scopeForDisplayPath,
 } from '@deepseek-ai/dsh-agent-instructions/src/render.ts'
-import { resolveConfig } from '@deepseek-ai/dsh-agent-instructions/src/config.ts'
+import { resolveConfig, workspaceBaselineIdentity } from '@deepseek-ai/dsh-agent-instructions/src/config.ts'
 import { instructionContentSha1 } from '@deepseek-ai/dsh-agent-instructions/src/digest.ts'
 import { agentEvents, type Agent } from '@deepseek-ai/dsh-agent'
 import { mountAgentLoopTestDependencies, mountAgentLoopTestHarness } from '@deepseek-ai/dsh-agent-loop-testkit'
@@ -1676,4 +1683,80 @@ describe('execution-host home scopes', () => {
       await ctx.fiber.dispose()
     }
   }, 30_000)
+})
+
+describe('cross-platform checkout paths', () => {
+  it('resolves project paths in the checkout path form instead of this machine\'s', async () => {
+    const resolved = resolveConfig({ maxBytes: 65536 })
+    const root = 'C:\\repo'
+    const cwd = 'C:\\repo\\sub\\deep'
+    expect(ancestorChain(root, cwd)).toEqual(['C:\\repo', 'C:\\repo\\sub', 'C:\\repo\\sub\\deep'])
+    expect(descendantDirsBetween(root, 'C:\\repo\\sub\\file.ts')).toEqual(['C:\\repo\\sub'])
+    expect(descendantDirsBetween(root, 'sub\\file.ts')).toEqual(['C:\\repo\\sub'])
+    expect(relativeDisplay(root, 'C:\\repo\\sub\\AGENTS.md')).toBe('sub\\AGENTS.md')
+    expect(scopeForDisplayPath('sub\\AGENTS.md')).toBe('sub')
+    expect(instructionScopeKey('sub\\deep\\AGENTS.md')).toBe('sub\\deep\u0000AGENTS.md')
+    expect(scopeInstructionFile('sub\\deep\u0000AGENTS.md', root, resolved)).toEqual({
+      absolutePath: 'C:\\repo\\sub\\deep\\AGENTS.md',
+      displayPath: 'sub\\deep\\AGENTS.md',
+    })
+    expect(JSON.parse(workspaceBaselineIdentity(resolved, cwd, root))).toMatchObject({ projectRoot: '..\\..' })
+    expect(JSON.parse(workspaceBaselineIdentity(resolved, cwd, cwd))).toMatchObject({ projectRoot: '' })
+  })
+
+  it('joins snapshot expected-version keys in the checkout path form of relative and absolute scopes', () => {
+    expect(joinScopeCandidate('C:\\repo', 'sub', 'AGENTS.md')).toBe('sub\\AGENTS.md')
+    expect(joinScopeCandidate('C:\\repo', '.', 'AGENTS.md')).toBe('AGENTS.md')
+    expect(joinScopeCandidate('/repo', 'sub', 'AGENTS.md')).toBe('sub/AGENTS.md')
+    expect(joinScopeCandidate('/repo', 'C:\\Users\\u\\.dsh', 'AGENTS.md')).toBe('C:\\Users\\u\\.dsh\\AGENTS.md')
+  })
+
+  it('finds a Windows-form project root through a snapshot filesystem on a POSIX host', async () => {
+    const files = snapshotFileSystem({
+      projectRoot: 'C:\\repo',
+      entries: {
+        'C:\\repo\\.git': { status: 'loaded', version: 'v1', size: 0, content: '' },
+      },
+    })
+    await expect(findProjectRoot('C:\\repo\\sub\\deep', ['.git'], files)).resolves.toBe('C:\\repo')
+  })
+
+  it('loads a Windows-form checkout baseline and probes its nested project scope from a snapshot', async () => {
+    const resolved = resolveConfig({ maxBytes: 65536 })
+    const files = snapshotFileSystem({
+      projectRoot: 'C:\\repo',
+      entries: {
+        'C:\\repo\\AGENTS.md': { status: 'loaded', version: 'v1', size: 9, content: 'root rule' },
+        'C:\\repo\\sub\\AGENTS.md': { status: 'loaded', version: 'v2', size: 8, content: 'sub rule' },
+        'C:\\repo\\sub\\deep\\AGENTS.md': { status: 'loaded', version: 'v3', size: 9, content: 'deep rule' },
+      },
+    })
+    const loaded = await loadBaselineInstructionSet({
+      cwd: 'C:\\repo\\sub\\deep',
+      dshHome: '/unused-dsh-home',
+      agentsHome: '/unused-agents-home',
+      projectRoot: 'C:\\repo',
+      maxBytes: 65536,
+    }, files)
+    expect(loaded?.rendered.text).toContain('Instructions from: AGENTS.md\n\nroot rule')
+    expect(loaded?.rendered.text).toContain('Instructions from: sub\\AGENTS.md\n\nsub rule')
+    expect(loaded?.rendered.text).toContain('Instructions from: sub\\deep\\AGENTS.md\n\ndeep rule')
+    expect(loaded?.included.map(file => file.absolutePath)).toEqual([
+      'C:\\repo\\AGENTS.md',
+      'C:\\repo\\sub\\AGENTS.md',
+      'C:\\repo\\sub\\deep\\AGENTS.md',
+    ])
+
+    const scope = instructionScopeKey('sub\\AGENTS.md')
+    const probe = await probeScopeInstruction(scope, 'C:\\repo', resolved, files)
+    expect(probe).toMatchObject({
+      kind: 'present',
+      file: {
+        absolutePath: 'C:\\repo\\sub\\AGENTS.md',
+        displayPath: 'sub\\AGENTS.md',
+        version: 'v2',
+        size: 8,
+      },
+    })
+  })
 })

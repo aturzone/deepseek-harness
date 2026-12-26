@@ -141,16 +141,32 @@ export const USER_GLOBAL_DIRECTORIES = [USER_GLOBAL_DIRECTORY, AGENTS_GLOBAL_DIR
 export const USER_GLOBAL_FILE = 'AGENTS.md'
 
 /**
- * Path functions that split and join one display path or scope directory. Only a home file of a selected execution
- * host has an absolute one, written in the path form of that host's platform; project-relative ones use this machine's.
+ * Path functions that split and join one display path or scope directory. An absolute path uses the form of the
+ * platform that holds its file; a relative path with only Windows separators uses Windows functions so a relative
+ * display path from a Windows checkout is split on that host; any other relative path uses this machine's functions.
  * @param path - model-facing instruction path or decoded scope directory.
- * @returns POSIX functions for a path that starts with `/`, Windows functions for another absolute path, and this
- *   machine's functions otherwise.
+ * @returns POSIX functions for a path that starts with `/`, Windows functions for another absolute path or a relative
+ *   path with only backslash separators, and this machine's functions otherwise.
  */
 export function displayPathFunctions(path: string): nodePath.PlatformPath {
   if (nodePath.posix.isAbsolute(path)) return nodePath.posix
   if (nodePath.win32.isAbsolute(path)) return nodePath.win32
+  if (path.includes('\\') && !path.includes('/')) return nodePath.win32
   return nodePath
+}
+
+/**
+ * Join one instruction candidate under a decoded scope directory in the checkout path form of its file.
+ * @param root - absolute checkout directory that selects the path form of project-relative scope directories.
+ * @param directory - `user-global`, `agents-global`, `.`, a project-relative directory, or an absolute directory.
+ * @param candidateName - instruction candidate file name within the directory.
+ * @returns the joined path in the form of `directory` when it is absolute, otherwise of `root`.
+ * @internal
+ */
+export function joinScopeCandidate(root: string, directory: string, candidateName: string): string {
+  const directoryPath = displayPathFunctions(directory)
+  const joinPath = directoryPath.isAbsolute(directory) ? directoryPath : displayPathFunctions(root)
+  return joinPath.join(directory, candidateName)
 }
 
 /**
@@ -229,13 +245,14 @@ const DRIVE_COMPONENT = /^[A-Za-z]:$/
  * produces, would read as an execution host's absolute home directory. Escaping
  * the collision with a leading `.` keeps the file in its own project scope.
  * @param relativePath - project-root-relative path using the platform separator.
+ * @param separator - separator after the leading escape component; defaults to this machine's separator.
  * @returns the path, with a leading `.` component when its first component collides.
  */
-export function escapeProjectDisplayPath(relativePath: string): string {
+export function escapeProjectDisplayPath(relativePath: string, separator: string = nodePath.sep): string {
   const separatorIndex = relativePath.search(/[\\/]/)
   const first = separatorIndex < 0 ? relativePath : relativePath.slice(0, separatorIndex)
   const collides = RESERVED_SCOPE_DIRECTORIES.has(first) || separatorIndex === 0 || DRIVE_COMPONENT.test(first)
-  return collides ? `.${nodePath.sep}${relativePath}` : relativePath
+  return collides ? `.${separator}${relativePath}` : relativePath
 }
 
 const SCOPE_SEPARATOR = '\u0000'

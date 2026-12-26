@@ -31,8 +31,8 @@ import {
 } from './state.ts'
 import {
   decodeScopeKey,
-  displayPathFunctions,
   instructionCandidateGroup,
+  joinScopeCandidate,
   instructionScopeKey,
   inUserGlobalChain,
   isUserGlobalDirectory,
@@ -139,7 +139,7 @@ function buildSnapshotRequest(
       const previous = reusable.get(scope)
       if (previous === undefined || previous.action === 'remove' || previous.digest !== cached.digest) continue
       // A project candidate is keyed by its project-relative path, an execution-host home file by its absolute path.
-      expectedVersions[displayPathFunctions(directory).join(directory, candidateName)] = cached.version
+      expectedVersions[joinScopeCandidate(cwd, directory, candidateName)] = cached.version
     }
   }
   return {
