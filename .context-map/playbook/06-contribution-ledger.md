@@ -1628,6 +1628,53 @@ and 122-package verification. Open needs now list #16579 (unfixed, root cause re
 **Next:** retarget the 17 older rc.1–rc.4 branches and `fix/assembler-empty-tool-call-id`; triage #16579 when memory
 allows; continue source-verified Q&A drain and check follow-up threads.
 
+### 2026-12-26 10:00 — scheduled drain: #16579 agent-instructions path-flavor fix; no answerable Q&A
+
+**Rules.** Re-read `CONTRIBUTING.md`, `.github/issue-management/README.md`, `STYLE.md`, `DRAIN.md` and the latest
+needs list. External PRs remain closed; upstream master, local and fork all remain `e018ed8b99`; CONTRIBUTING blob
+equals local `9f30e23a6d` with the no-external-PR text unchanged. PR access probe unchanged: REST
+`permissions.push=false`, GraphQL `viewerPermission=READ`; no PR submitted. Memory guard clear (swap ~6.3 GB,
+available ~6.7 GB).
+
+**Q&A drain (0 new).** Open Q&A were checked: #16614 is a token-meter/compaction report already answered by k1yr5
+with source citations 12 minutes after posting; #16610 has a detailed community answer and asks maintainer
+confirmation/roadmap; #16540 is a destructive-command gate design call; older open Q&A already have
+community/maintainer answers or need private info/maintainer decisions. Legacy rewrite backlog complete; follow-up
+threads #15978/#16300/#16207 had no maintainer replies (reporter jkzero87 added a SIGPIPE correction and test cases
+on #15978).
+
+**Bug fix — #16579 (remote project `AGENTS.md` never loads across host path flavors).** Fixed on new branch
+`fix/agent-instructions-host-path-flavor` @ **`2823397696`** (off `e018ed8b99`): host-side project-instruction code
+now selects path functions from the checkout path form instead of the local `node:path`.
+- `packages/context/agent-instructions/src/render.ts:151-169`: `displayPathFunctions` splits a relative display path
+  with only Windows separators using `win32`; new `joinScopeCandidate(root, directory, candidateName)` joins
+  relative scopes in the checkout root form and absolute execution-host home directories in their own form.
+- `src/files.ts:285,303,325,341,354,432,611-628`: `findProjectRoot`, `ancestorChain`, `descendantDirsBetween`,
+  `relativeDisplay`, candidate discovery, `discoverInstructionFiles`, and `scopeInstructionFile` use the checkout
+  form; local `$DSH_HOME` / shared agents-home files stay local and remote home files keep their absolute form.
+- `src/config.ts:78` and `src/index.ts:142`: `workspaceBaselineIdentity` and snapshot `expectedVersions` keys use
+  the same checkout path form, keeping resume and the one-RPC version cache consistent.
+- Tests `packages/context/agent-instructions/tests/agent-instructions-exec-host.spec.ts:1688-1762` cover
+  Windows-form checkout paths and a snapshot filesystem on Linux: ancestor/descendant chains, display/scope
+  parsing, Windows project-root discovery, baseline loading (`AGENTS.md`, `sub\AGENTS.md`,
+  `sub\deep\AGENTS.md`), nested `probeScopeInstruction`, baseline identity, and expected-version join keys.
+- Verified by running: agent-instructions specs 257/257 with all seven source files at 100% coverage
+  (`vitest run ... --coverage`), pre-push `pnpm run typecheck` 5/5, focused oxlint 0, `pnpm run test:docs` 22/22.
+  Note: default sandbox `TMPDIR` under `.tools/tmp` inside the repo makes two pre-existing exec-host tests find the
+  repo root `.git`; running the focused specs with `TMPDIR=/tmp` avoids that test-environment artifact. No real
+  Windows host + POSIX SSH session was run; stated in the reply.
+- Comment on #16579: `#discussioncomment-20759785` (English, citable changes + verification split + limits, branch
+  last); pushed to fork, not merged.
+
+**Patch queue (#15491):** updated to 25 rows — new row for `fix/agent-instructions-host-path-flavor` @ `2823397696`
+(#16579, master); counts now five rc.1, two rc.2, one rc.3, nine rc.4, one previous master, six master fix branches
+plus the native feature branch; narrative paragraph updated with #16579.
+
+**Status:** merged upstream = 0.
+
+**Next:** retarget the 17 older rc.1–rc.4 branches and `fix/assembler-empty-tool-call-id`; continue
+source-verified Q&A drain and check follow-up threads; keep `fix/agent-instructions-host-path-flavor` green.
+
 ## Active contributions
 
 | # | Item | Type | Status | Proof / link | Next action |
