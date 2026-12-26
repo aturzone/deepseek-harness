@@ -1719,6 +1719,52 @@ rc.3, nine rc.4, one `c6539ebc89`, six fix branches plus `feat/native-subprocess
 **Next:** retarget the older branches to `22f5e5ba5f`; continue source-verified Q&A drain and check follow-up
 threads; keep `fix/ssh-helper-runtime-closure` green.
 
+### 2026-12-26 18:00 — scheduled drain: #16647 legacy compound sector padding in office-kit; no new answerable Q&A
+
+**Rules.** Re-read `CONTRIBUTING.md`, `.github/issue-management/README.md`, `STYLE.md`, `DRAIN.md` and the latest
+needs list. Upstream master unchanged at `22f5e5ba5f` (`0.4.0-alpha.2`); local and fork master already match.
+External PRs remain closed; CONTRIBUTING blob equals local `9f30e23a6d` with the no-external-PR text unchanged.
+PR access probe unchanged: REST `permissions.push=false`, GraphQL `viewerPermission=READ`; no PR submitted.
+Memory guard clear (swap ~7.5 GB, available ~6.7 GB).
+
+**Q&A drain (0 new).** Open Q&A checked: #14483's latest comment is a Dec-25 feature wish for first-party Skill/MCP
+plugins (maintainers' call); #16620 has a community answer with source lines and a standalone retry plugin; #16614
+has k1yr5's source-backed reply; #16610 is community-answered and asks maintainer confirmation; #16540 is a
+destructive-command gate design call; older open Q&A already have community/maintainer answers or need private
+info/maintainer decisions. Legacy rewrite backlog complete (only the two deliberately preserved older superseded
+English comments on #15581/#12275 remain); follow-up threads #15978/#16300/#16207 had no maintainer replies.
+
+**Bug fix — #16647 (valid legacy `.doc` with unpadded final OLE sector rejected as `invalid-document`).** Fixed on
+new branch `fix/office-kit-legacy-compound-padding` @ **`4952498f1c`** (off current master `22f5e5ba5f`):
+- Root cause confirmed in source: the pinned `@deepseek-ai/libreoffice-kit@0.2.5` `inspectDocument` rejects legacy
+  OLE inputs unless byte length is a multiple of the sector size (`512` v3, `4096` v4); `office-kit` passed source
+  bytes straight to that validator (`packages/document/office-kit/src/index.ts:570`).
+- `packages/document/office-kit/src/legacy-compound.ts`: new `padLegacyCompoundInput()` zero-pads only
+  `doc`/`xls`/`ppt` inputs carrying a valid OLE signature, byte order `0xfffe`, mini-sector shift `6`, version 3/9
+  or 4/12, and at least two sectors when the final sector is partial; aligned, malformed, other-extension, and
+  too-short inputs pass through unchanged.
+- `packages/document/office-kit/src/index.ts:570`: writes the normalized bytes to the converter input path; cache
+  keys still hash original source bytes.
+- Tests: `packages/document/office-kit/tests/legacy-compound.spec.ts` (v3/v4, three extensions,
+  malformed/other/too-short/aligned no-ops, subarray view) and `packages/document/office-kit/tests/operations.spec.ts:110`
+  (engine receives padded file); README EN/ZH and pairing updated.
+- Verified by running: focused tests 29/29 (new integration test failed pre-fix: 1073 bytes received vs 1536
+  expected), full office-kit suite 234/234 with `legacy-compound.ts` and `index.ts` at 100% coverage; focused
+  oxlint 0; `pnpm run test:docs` 22/22; `verify-export-jsdoc` pass; pre-push typecheck 5/5. A real WPS `.doc`
+  through LibreOffice was not run; stated in the thread.
+- Comment on #16647: `#discussioncomment-20770898` (English, verdict + citations + verification split + workaround
+  + limits, branch last); pushed to fork at `4952498f1c`, not merged.
+
+**Patch queue (#15491):** updated to 27 rows — new row for `fix/office-kit-legacy-compound-padding` @ `4952498f1c`
+(#16647, master `22f5e5ba5f`); header now counts two branches on current master `22f5e5ba5f`
+(`fix/ssh-helper-runtime-closure`, `fix/office-kit-legacy-compound-padding`), seven previous-master `e018ed8b99`
+(incl. native feature), one `c6539ebc89`, 17 rc.1–rc.4; narrative paragraph updated with #16647.
+
+**Status:** merged upstream = 0.
+
+**Next:** retarget the older branches to `22f5e5ba5f`; continue source-verified Q&A drain and check follow-up
+threads; keep `fix/office-kit-legacy-compound-padding` green.
+
 ## Active contributions
 
 | # | Item | Type | Status | Proof / link | Next action |
