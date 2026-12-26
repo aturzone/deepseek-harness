@@ -1188,7 +1188,19 @@ Inspect runtime APIs before writing or configuring plugins. Omit query to discov
           "description": "Method name from the directory."
         },
         "input": {
-          "description": "Arguments matching the method's input schema."
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": true
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Arguments matching the method's input schema; a JSON-encoded object string is also accepted."
         }
       },
       "required": [

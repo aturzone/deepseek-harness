@@ -193,8 +193,8 @@ tools.cordis_inspect: (args: {
     provider: string;
     /** Method name from the directory. */
     method: string;
-    /** Arguments matching the method's input schema. */
-    input?: JsonValue;
+    /** Arguments matching the method's input schema; a JSON-encoded object string is also accepted. */
+    input?: Record<string, JsonValue> | string | null;
   };
 }) => Promise<JsonValue>
 ```

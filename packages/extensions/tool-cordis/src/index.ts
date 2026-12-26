@@ -1,8 +1,8 @@
 /** Read-only Host and Client runtime API discovery for plugin development. */
 import type { Context } from '@deepseek-ai/cordis'
 import type { Agent } from '@deepseek-ai/dsh-agent'
-// Declares `Context.cordisInspect`, the registry whose Host providers the runner registers.
-import type {} from '@deepseek-ai/dsh-cordis-host-runner'
+// Loads the `Context.cordisInspect` declaration and the typed query failure.
+import { InspectError } from '@deepseek-ai/dsh-cordis-host-runner'
 import type { JsonValue } from '@deepseek-ai/dsh-util-values'
 import { defineTool, ToolContextUnavailableError } from '@deepseek-ai/dsh-tools'
 import type { ToolExecution } from '@deepseek-ai/dsh-tools'
@@ -14,6 +14,36 @@ export const inject = ['tools', 'cordisInspect']
 function requireAgent(exec: ToolExecution): Agent {
   if (exec.agent === undefined) throw new ToolContextUnavailableError('Cordis inspection requires an Agent-backed session')
   return exec.agent
+}
+
+/**
+ * Convert `query.input` to the value the inspect registry validates against the provider method schema.
+ * Null, undefined, and blank strings are omitted; JSON-encoded object strings are parsed.
+ * @param input - Raw `query.input` accepted by the tool schema.
+ * @returns The input value, or undefined when omitted.
+ */
+function normalizeInspectInput(input: Record<string, JsonValue> | string | null | undefined): JsonValue | undefined {
+  if (input === undefined || input === null) return undefined
+  if (typeof input !== 'string') return input
+  if (input.trim() === '') return undefined
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(input)
+  } catch (error: unknown) {
+    throw new InspectError(
+      'Cordis inspect query input string is not valid JSON; send the input object directly or as a JSON-encoded object.',
+      'INSPECT_INVALID_INPUT',
+      { cause: error },
+    )
+  }
+  if (parsed === null) return undefined
+  if (typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new InspectError(
+      'Cordis inspect query input must be a JSON object; a JSON-encoded string must encode an object.',
+      'INSPECT_INVALID_INPUT',
+    )
+  }
+  return parsed as Record<string, JsonValue>
 }
 
 /** Register runtime inspection over the Host providers that the Cordis host runner registers once per process.
@@ -33,7 +63,14 @@ export function apply(ctx: Context): void {
           platform: { type: 'string', required: true, enum: ['host', 'client'], description: 'Provider platform.' },
           provider: { type: 'string', required: true, description: 'Provider ID from the directory.' },
           method: { type: 'string', required: true, description: 'Method name from the directory.' },
-          input: { type: 'json', description: "Arguments matching the method's input schema." },
+          input: {
+            oneOf: [
+              { type: 'object', additionalProperties: true },
+              { type: 'string' },
+              { type: 'null' },
+            ],
+            description: "Arguments matching the method's input schema; a JSON-encoded object string is also accepted.",
+          },
         },
       },
     },
@@ -49,7 +86,7 @@ export function apply(ctx: Context): void {
         query.platform,
         query.provider,
         query.method,
-        query.input,
+        normalizeInspectInput(query.input),
         requireAgent(exec),
         exec.signal,
       )

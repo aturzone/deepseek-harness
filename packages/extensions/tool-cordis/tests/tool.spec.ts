@@ -25,6 +25,29 @@ async function fixture() {
   return { ctx, fiber, tool, exec }
 }
 
+function registerServiceProvider(ctx: Context, received: unknown[]) {
+  ctx.cordisInspect.register({
+    manifest: {
+      id: 'Service',
+      description: 'Service inspection.',
+      methods: [{
+        name: 'listService',
+        description: 'Read one Service.',
+        inputSchema: {
+          type: 'object',
+          properties: { service: { type: 'string' } },
+          additionalProperties: false,
+        },
+        outputSchema: { description: 'Echoed input.' },
+      }],
+    },
+    query: (_method, input) => {
+      received.push(input)
+      return Promise.resolve({ input: input ?? null })
+    },
+  })
+}
+
 it('lists providers without query and withdraws its single registration on disposal', async () => {
   const { ctx, fiber, tool, exec } = await fixture()
   expect(ctx.tools.getAll().map(row => row.name)).toEqual(['cordis_inspect'])
@@ -71,3 +94,78 @@ it.each([null, {}, { platform: 'host', provider: 'Service' }, { platform: 'other
     expect(dispatch).not.toHaveBeenCalled()
   },
 )
+
+it('decodes a JSON-encoded object input before provider validation', async () => {
+  const { ctx, tool, exec } = await fixture()
+  const received: unknown[] = []
+  registerServiceProvider(ctx, received)
+  const agent = { ctx } as Agent
+  await expect(tool.execute({
+    query: {
+      platform: 'host',
+      provider: 'Service',
+      method: 'listService',
+      input: '{"service":"tools"}',
+    },
+  }, { ...exec, agent })).resolves.toEqual({
+    platform: 'host',
+    provider: 'Service',
+    method: 'listService',
+    data: { input: { service: 'tools' } },
+  })
+  expect(received).toEqual([{ service: 'tools' }])
+})
+
+it.each([
+  ['invalid JSON', '{"service":', /not valid JSON/],
+  ['a JSON non-object', '[1]', /must be a JSON object/],
+  ['a JSON primitive', '42', /must be a JSON object/],
+])('rejects %s sent as input without dispatching', async (_label, input, message) => {
+  const { ctx, tool, exec } = await fixture()
+  const received: unknown[] = []
+  registerServiceProvider(ctx, received)
+  const agent = { ctx } as Agent
+  await expect(tool.execute({
+    query: { platform: 'host', provider: 'Service', method: 'listService', input },
+  }, { ...exec, agent })).rejects.toMatchObject({
+    name: 'InspectError',
+    code: 'INSPECT_INVALID_INPUT',
+    message: expect.stringMatching(message),
+  })
+  expect(received).toEqual([])
+})
+
+it.each([
+  ['null', null],
+  ['an empty string', ''],
+  ['a blank string', '   '],
+])('treats %s input as omitted', async (_label, input) => {
+  const { ctx, tool, exec } = await fixture()
+  const received: unknown[] = []
+  registerServiceProvider(ctx, received)
+  const agent = { ctx } as Agent
+  await expect(tool.execute({
+    query: { platform: 'host', provider: 'Service', method: 'listService', input },
+  }, { ...exec, agent })).resolves.toMatchObject({ data: { input: null } })
+  expect(received).toEqual([undefined])
+})
+
+it('advertises object, JSON string, and null input alternatives in the model schema', async () => {
+  const { tool } = await fixture()
+  expect(tool.parameters).toMatchObject({
+    properties: {
+      query: {
+        properties: {
+          input: {
+            oneOf: [
+              { type: 'object', additionalProperties: true },
+              { type: 'string' },
+              { type: 'null' },
+            ],
+            description: expect.any(String),
+          },
+        },
+      },
+    },
+  })
+})

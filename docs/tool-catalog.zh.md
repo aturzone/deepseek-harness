@@ -1192,7 +1192,19 @@ pwsh 工具是 Windows 组合中 bash 执行器 seam 的 PowerShell 方言消费
           "description": "Method name from the directory."
         },
         "input": {
-          "description": "Arguments matching the method's input schema."
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": true
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Arguments matching the method's input schema; a JSON-encoded object string is also accepted."
         }
       },
       "required": [
