@@ -7,6 +7,7 @@ import type { Converter, RenderImagesRequest, RenderImagesResult, RenderedImage 
 import { afterEach, beforeEach, expect, it, onTestFinished, vi } from 'vitest'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import OfficeKit, { Config, type OfficeSourceKey, type OfficeKitSource, type OfficeImagesRequest } from '../src/index.ts'
+import { compoundBytes } from './legacy-compound-fixture.ts'
 
 const kit = vi.hoisted(() => ({ create: vi.fn<() => Promise<Converter>>() }))
 vi.mock('@deepseek-ai/libreoffice-kit', () => ({ createConverter: kit.create }))
@@ -104,6 +105,20 @@ it('renders selected images in document order with their locations and passes th
   expect(request).toMatchObject({ pages: [3, 1], dpi: 96, maxPages: 4, maxPixels: 1_000_000, maxDimension: 4096 })
   expect(request.inputPath.endsWith('source.pptx')).toBe(true)
   await expect(access(dirname(request.inputPath))).rejects.toMatchObject({ code: 'ENOENT' })
+})
+
+it('pads a valid unpadded legacy compound input before the engine reads it', async () => {
+  const provider = await mount()
+  const input = compoundBytes({ length: 2 * 512 + 49 })
+  let sent: Uint8Array | undefined
+  converter.renderImages.mockImplementationOnce(async (request) => {
+    sent = new Uint8Array(await readFile(request.inputPath))
+    return writeImages(request, [image(request, 1)])
+  })
+  await provider.renderImages(imagesRequest({ extension: 'doc', source: source('legacy', input) }))
+  expect(sent?.length).toBe(3 * 512)
+  expect(sent?.subarray(0, input.length)).toEqual(input)
+  expect([...(sent?.subarray(input.length) ?? [])].every(byte => byte === 0)).toBe(true)
 })
 
 it('passes worksheet selections and returns independent copies of a cached rendering', async () => {

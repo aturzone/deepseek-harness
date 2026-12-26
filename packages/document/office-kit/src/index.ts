@@ -28,6 +28,7 @@ import { readOutput, readPdf, readPng } from './output.ts'
 import { OutputStore } from './outputs.ts'
 import { locatePoppler, renderPdf } from './poppler.ts'
 import { ConversionQueue, type OfficeOperation, type OfficeOperationOutput, type QueueRequest } from './queue.ts'
+import { padLegacyCompoundInput } from './legacy-compound.ts'
 
 export * from './errors.ts'
 export * from './identity.ts'
@@ -566,7 +567,7 @@ export class OfficeKit extends TypertRemoteService {
       signal.throwIfAborted()
       directory = await mkdtemp(join(tmpdir(), 'dsh-office-kit-'))
       const inputPath = join(directory, `source.${request.extension}`)
-      await writeFile(inputPath, bytes, { flag: 'wx', mode: 0o600, signal })
+      await writeFile(inputPath, padLegacyCompoundInput(bytes, request.extension), { flag: 'wx', mode: 0o600, signal })
       signal.throwIfAborted()
       const output = await this.runEngine(converter, inputPath, directory, request.operation, signal)
       signal.throwIfAborted()
