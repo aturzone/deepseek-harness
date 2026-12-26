@@ -1675,6 +1675,50 @@ plus the native feature branch; narrative paragraph updated with #16579.
 **Next:** retarget the 17 older rc.1–rc.4 branches and `fix/assembler-empty-tool-call-id`; continue
 source-verified Q&A drain and check follow-up threads; keep `fix/agent-instructions-host-path-flavor` green.
 
+### 2026-12-26 14:00 — scheduled drain: #16628 SSH helper workspace-peer closure fix; master 22f5e5ba5f
+
+**Rules.** Re-read `CONTRIBUTING.md`, `.github/issue-management/README.md`, `STYLE.md`, `DRAIN.md` and the latest
+needs list. Upstream master moved from `e018ed8b99` to `22f5e5ba5f` (`0.4.0-alpha.2`, +228 commits); local master
+fast-forwarded and pushed to the fork. External PRs remain closed; CONTRIBUTING blob equals local `9f30e23a6d` with
+the no-external-PR text unchanged. PR access probe unchanged: REST `permissions.push=false`, GraphQL
+`viewerPermission=READ`; no PR submitted. Memory guard clear (swap ~7.1 GB, available ~7.3 GB).
+
+**Q&A drain (0 new).** Open Q&A were checked: #16620 has a community answer with source lines and a standalone retry
+plugin; #16614 already has k1yr5's source-backed reply; #16610 is community-answered and asks maintainer
+confirmation; #16540 is a destructive-command gate design call; older open Q&A already have community/maintainer
+answers or need private info/maintainer decisions. Legacy rewrite backlog complete; follow-up threads
+#15978/#16300/#16207 had no maintainer replies.
+
+**Bug fix — #16628 (SSH helper executable build fails required workspace-peer preflight).** Fixed on new branch
+`fix/ssh-helper-runtime-closure` @ **`6c42a20527`** (off current master `22f5e5ba5f`):
+- Reproduced on `22f5e5ba5f`: `pnpm exec tsx scripts/build-exe-for-ssh-helper.ts --dry-run` exits 1 with 12
+  missing-peer chains (4 initial missing peers, then 5 further peers after expansion).
+- `packages/ssh/ssh-helper-runtime/package.json`: add the nine required workspace peers
+  (`@deepseek-ai/dsh-attachment`, `@deepseek-ai/dsh-error`, `@deepseek-ai/dsh-session-data`,
+  `@deepseek-ai/dsh-session-data-persisted`, `@deepseek-ai/dsh-session-persistence`,
+  `@deepseek-ai/dsh-session-projection-cache`, `@deepseek-ai/dsh-session-store`, `@deepseek-ai/dsh-storage`,
+  `@deepseek-ai/dsh-storage-domain`) to `dependencies`; `pnpm-lock.yaml` importer regenerated with
+  `pnpm install --lockfile-only`.
+- `scripts/verify-runtime-closure.spec.ts:47-52`: regression test runs `verifyRuntimeClosure` against the actual SSH
+  carrier manifest and asserts no failures and a non-empty reachable graph.
+- Verified by running: focused spec 10/10 with the fix and the new test fails without it (9 passed/1 failed);
+  `--dry-run --target` exits 0 for all four targets; `pnpm run verify-runtime-closure` (5 presets, 206 packages);
+  `pnpm run verify-package-dependencies` 124 packages; `pnpm run constraints` passes; pre-push
+  `pnpm run typecheck` 5/5. Native archive builds and macOS hosts were not run; stated in the reply. (Stale
+  ignored directories left by packages removed in the new master were cleaned so `constraints` could run.)
+- Comment on #16628: `#discussioncomment-20765294` (English, verdict + source citations + verification split +
+  limits, branch last); pushed to fork, not merged.
+
+**Patch queue (#15491):** updated to 26 rows — new row for `fix/ssh-helper-runtime-closure` @ `6c42a20527` (#16628,
+master `22f5e5ba5f`); header now records master `22f5e5ba5f` (`0.4.0-alpha.2`) and counts: five rc.1, two rc.2, one
+rc.3, nine rc.4, one `c6539ebc89`, six fix branches plus `feat/native-subprocess-exec` on previous master
+`e018ed8b99`, one fix branch on current master `22f5e5ba5f`; narrative paragraph updated with #16628.
+
+**Status:** merged upstream = 0.
+
+**Next:** retarget the older branches to `22f5e5ba5f`; continue source-verified Q&A drain and check follow-up
+threads; keep `fix/ssh-helper-runtime-closure` green.
+
 ## Active contributions
 
 | # | Item | Type | Status | Proof / link | Next action |
