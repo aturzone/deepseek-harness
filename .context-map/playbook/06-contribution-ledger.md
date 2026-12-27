@@ -1862,6 +1862,58 @@ narrative paragraph updated with #16673.
 **Next:** retarget older branches to `a27af8b272`; continue source-verified Q&A drain and check follow-up threads; keep
 `fix/timeline-tools-independent-host` green.
 
+### 2026-12-27 18:00 — scheduled drain: #16720 pi-ai replay-usage fix retargeted; #16710 Windows ARM64 installer Q&A answered
+
+**Rules.** Re-read `CONTRIBUTING.md`, `.github/issue-management/README.md`, `STYLE.md`, `DRAIN.md` and the latest
+needs list. Upstream master is still `a27af8b272` (local and fork match). External PRs remain closed; CONTRIBUTING blob
+equals local `9f30e23a6d` with the no-external-PR text unchanged. PR access probe unchanged: REST
+`permissions.push=false`, GraphQL `viewerPermission=READ`; no PR submitted. Memory guard clear (available ~7.8 GB,
+swap ~5.5 GB).
+
+**Q&A drain (1 answered).** Answered #16710 (`#discussioncomment-20801499`, English): the reporter ran the x64
+installer on ARM64 Windows. Read from current master `a27af8b272` and dsh-v0.4.0-rc.1 release metadata: the release
+notes announce native Windows ARM64 packaging, signing, and updates; `.github/workflows/windows-arm64-package.yml`
+exists; `win-arm64` is a first-class target (`apps/desktop/scripts/package-target.ts:79-85`,
+`apps/desktop/scripts/desktop-build-paths.mjs:11`); `apps/desktop/README.md:398` documents separate x64/ARM64 update
+feeds and a manual ARM64 switch; the fixed ARM64 URL (`apps/desktop/publishing/README.md:76`) returned HTTP 404 while
+the x64 URL returned HTTP 200 with `content-length: 313304568`, the same size as the reporter's file. Installer exit-2
+paths all show a `MessageBox` first (`apps/desktop/installer/lifecycle.nsh:45-52,56-72,77-81`,
+`apps/desktop/scripts/installer.nsh:185-212`), so the no-dialog exit 2 points at the `window-frame.dll` progress UI on
+ARM64 emulation; no Windows ARM64 run. Workaround in reply: manual `app-64.7z` extraction under emulation or install the
+ARM64 build once published; mark-as-answer invited. Other new Q&A already answered or not source-answerable (#16715
+boot failure after update has k1yr5's recovery advice that the reporter says failed and needs logs; #16703/#16709/#16711
+answered by k1yr5; #16008/#13279/#16396 community/maintainer-answered). Legacy rewrite backlog complete; follow-up
+threads #15978/#16300/#16207 had no maintainer replies.
+
+**Bug fix — #16720 (`max_tokens` clamped to 1 in long pi-ai sessions).** Retargeted the previously verified
+`fix/pi-ai-replay-usage` branch onto current master `a27af8b272`, now **`0e0fb1e05c`** (was `aeb76c7669`). Same root
+cause as #16124/#16187: pi-ai replay built historical assistants with `emptyPiUsage()` (`packages/llm/llm-pi-ai/src/replay.ts:60-70`,
+used at `:187` and `:240`, through `packages/llm/llm-pi-ai/src/context.ts:183`), so pi-ai 1.11.0
+(`packages/llm/llm-pi-ai/package.json:56`) char-estimated the whole transcript and `clampMaxTokensToContext` reduced
+`max_tokens` to 1; `LlmRuntime`'s new `fitOutputCap` (`packages/llm/llm/src/index.ts:1127`,
+`packages/llm/llm/src/output-cap.ts:103`) also lowers caps from a character heuristic but keeps a 1024 floor. Fix:
+replay state retains provider-reported response usage when any count is nonzero (`replay.ts:89,127`) and restores it on
+replayed messages (`replay.ts:104,296`); absent metadata keeps the historical zero value and the persisted format stays
+backward compatible. Updated the adapter regression for the new runtime cap (`adapter.spec.ts:197` now configures
+`maxTokens: 10_000`, stores usage 20,000, and expects request `max_tokens: 10_000`; temporarily reverting `replay.ts` to
+the base yields 7,331 and fails the test). Verified: llm-pi-ai 26 files 640/640, convert anchor test
+(`convert.spec.ts:407`, `estimateContextTokens` 36,000), pre-push typecheck 5/5, focused oxlint 0, `test:docs` 22/22.
+Limit stated in reply: messages already persisted without usage stay zero and need one new recorded response before
+the estimate re-anchors; no config key patches history; no real provider/magpie session run. Commented #16720
+(`#discussioncomment-20801843`, Chinese, citations + verification split + limits + branch last); pushed to fork, not
+merged.
+
+**Patch queue (#15491):** updated to 29 rows — `fix/pi-ai-replay-usage` moved to the current-master group @
+`0e0fb1e05c` (#16124 / #16720); header now counts two on current master `a27af8b272`
+(`fix/pi-ai-replay-usage`, `fix/timeline-tools-independent-host`), 16 rc.1–rc.4 (8 rc.4), one `c6539ebc89`, six fix
+branches plus the `feat/native-subprocess-exec` feature branch on `e018ed8b99`, and three on `22f5e5ba5f`; narrative
+leads with #16720.
+
+**Status:** merged upstream = 0.
+
+**Next:** retarget older queue branches to `a27af8b272`; continue source-verified Q&A drain and check follow-up
+threads; keep `fix/pi-ai-replay-usage` green.
+
 ## Active contributions
 
 | # | Item | Type | Status | Proof / link | Next action |
