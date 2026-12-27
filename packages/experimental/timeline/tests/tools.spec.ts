@@ -127,6 +127,17 @@ describe('agent tools in the production loop', () => {
       await f.close()
     }
   })
+  it('declares every planning tool independent of the selected execution host', async () => {
+    const f = await setup()
+    try {
+      expect([
+        'timeline_tree', 'timeline_tasks', 'timeline_pull', 'timeline_read', 'timeline_reply',
+      ].map(name => f.ctx.tools.get(name, f.agent)?.host))
+        .toEqual(['independent', 'independent', 'independent', 'independent', 'independent'])
+    } finally {
+      await f.close()
+    }
+  })
   it('selects existing trees, bounds new trees, and validates each read target', async () => {
     const f = await setup({ intervalMs: 86400000, maxTrees: 2 })
     const call = toolsOf(f, 'selection')
