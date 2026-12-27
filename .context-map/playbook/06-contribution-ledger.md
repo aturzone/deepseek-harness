@@ -1914,6 +1914,43 @@ leads with #16720.
 **Next:** retarget older queue branches to `a27af8b272`; continue source-verified Q&A drain and check follow-up
 threads; keep `fix/pi-ai-replay-usage` green.
 
+### 2026-12-27 22:00 — scheduled drain: no answerable Q&A; bug-fix step blocked by memory guard
+
+**Rules.** Re-read `CONTRIBUTING.md`, `.github/issue-management/README.md`, `STYLE.md`, `DRAIN.md` and the latest
+needs list. Upstream master is still `a27af8b272` (local and fork match). External PRs remain closed; CONTRIBUTING blob
+equals local `9f30e23a6d` with the no-external-PR text unchanged. PR access probe unchanged: REST
+`permissions.push=false`, GraphQL `viewerPermission=READ`; no PR submitted.
+
+**Q&A drain (0 answered).** No new answerable Q&A. #16733 (created 16:16Z) already has two source-backed Chinese
+answers from lurui1997 and Faryaan-Khan: no delete UI/CLI, `WorkspaceRegistry.deleteSession` exists but is not wired to
+the client, the permanent-deletion note is still proposed, and manual cleanup is under `$DSH_HOME/sessions` with the
+session closed first. #16727 and #16709 are answered by k1yr5; #16711 has k1yr5's implementation guidance and the
+reporter's own branch; #16715's reporter says the recovery dialog path did not restore boot and needs logs/mac run;
+#16703's reporter follow-up attributes the `User:`/`Current time:` text to model continuation with no independent user
+event. Older open Q&A threads are already answered or not source-answerable. Legacy rewrite backlog complete;
+follow-up threads #15978/#16300/#16207 had no maintainer replies (the reporter follow-up on #15978 was already
+recorded).
+
+**Bug fix — skipped (memory guard).** `free -m` showed swap used at 9.8–12.5 GB (>8 GB guard; available 3.0–5.1 GB)
+throughout the run, so no heavy test/build command ran and no unverified branch was pushed. Source-read candidates for a
+run with memory headroom: #16713 `ResolutionRouter.routeScoped` iterates
+`createRequire(parent).resolve.paths(name)` at `packages/boot/app-boot/src/profile-resolution/resolver.ts:593`; for a
+core-module specifier such as `punycode/`, `barePackageName` strips the slash to `punycode` (`resolver.ts:164-173`, and
+`isBuiltin(request)` at `:166` checks only the unslashed request), and `resolve.paths("punycode")` returns `null`, so the
+`as string[]` cast iterates `null`. #16728 `resolveImageRequestBudget` guards
+`maxImageBytes` with `if (maxImageBytes < 1)` at `packages/llm/llm-pi-ai/src/image-policy.ts:26`; a missing
+`requestImageBudgetCount` makes `allocatedBytes` and `maxImageBytes` `NaN`, which passes the guard. Neither was
+reproduced or tested this run (no branch created).
+
+**Patch queue (#15491):** unchanged at 29 rows — two on current master `a27af8b272`
+(`fix/pi-ai-replay-usage`, `fix/timeline-tools-independent-host`), 16 rc.1–rc.4 (8 rc.4), one `c6539ebc89`, six fix
+branches plus the `feat/native-subprocess-exec` feature branch on `e018ed8b99`, and three on `22f5e5ba5f`.
+
+**Status:** merged upstream = 0.
+
+**Next:** with memory headroom, test and fix #16713 or #16728; retarget older queue branches to `a27af8b272`; continue
+source-verified Q&A drain and check follow-up threads.
+
 ## Active contributions
 
 | # | Item | Type | Status | Proof / link | Next action |
