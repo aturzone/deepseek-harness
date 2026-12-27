@@ -1818,6 +1818,50 @@ updated with #16655.
 **Next:** retarget the older branches to `22f5e5ba5f`; continue source-verified Q&A drain and check follow-up
 threads; keep `fix/cordis-inspect-json-string-input` green.
 
+### 2026-12-27 10:00 — scheduled drain: #16673 Timeline tools independent of execution hosts; #16689 profile manifest Q&A answered
+
+**Rules.** Re-read `CONTRIBUTING.md`, `.github/issue-management/README.md`, `STYLE.md`, `DRAIN.md` and the latest
+needs list. Upstream master moved from `22f5e5ba5f` to `a27af8b272` (+53 commits; local and fork master
+fast-forwarded). External PRs remain closed; CONTRIBUTING blob equals local `9f30e23a6d` with the no-external-PR text
+unchanged. PR access probe unchanged: REST `permissions.push=false`, GraphQL `viewerPermission=READ`; no PR submitted.
+Memory guard clear (available ~9.6 GB, swap ~3.3 GB).
+
+**Q&A drain (1 answered).** Answered #16689 (`#discussioncomment-20791044`, English): Desktop profile `package.json`
+fails `readProfileManifest()` with a literal `\n` suffix (`5C 6E` after `}`). Read from source on `a27af8b272`:
+`readProfileManifest()` is strict `JSON.parse` (`packages/boot/app-boot/src/profile.ts:636-649`); `initProfile()` never
+rewrites an existing manifest (`profile.ts:213-227`), so reinstalling cannot fix it; in-repo writers emit a real LF
+(`profile.ts:657-659`, `profile.ts:226`, `packages/boot/plugin-manager/src/operations.ts:91-93`), so the suffix points
+to an out-of-tree writer. Manual workaround: back up and delete only the final two bytes, validate JSON; workaround and
+mark-as-answer invite in the reply; no live Desktop/Windows run. Other open Q&A already have source-backed/community
+answers or need maintainer decisions (#14953, #16610, #16614, #15627, #14590). Legacy rewrite backlog complete;
+follow-up threads #15978/#16300/#16207 had no maintainer replies.
+
+**Bug fix — #16673 (`timeline_*` tools omit `host: 'independent'`).** Fixed on new branch
+`fix/timeline-tools-independent-host` @ **`1a4519ad4b`** (off current master `a27af8b272`):
+- Root cause confirmed in source: omitted `ToolDefinition.host` means local-only (`packages/core/tools/src/contracts.ts:109-120`);
+  only `explicit`/`independent` skip host targeting (`packages/core/tools/src/pipeline.ts:284`), and
+  `contracts.ts:227` raises `HOST_UNSUPPORTED`. All five Timeline `defineTool` calls in
+  `packages/experimental/timeline/src/tools.ts` omitted `host`.
+- Fix: declare `host: 'independent'` on `timeline_tree`, `timeline_tasks`, `timeline_pull`, `timeline_read`, and
+  `timeline_reply` (`packages/experimental/timeline/src/tools.ts:47,126,274,356,507`); no tool body, schema, or prompt
+  change; `allowTodo` masking unchanged.
+- Test: `packages/experimental/timeline/tests/tools.spec.ts:130-140` pins all five `host` values; timeline suite
+  30 files / 403 tests pass (`tools.spec.ts` 21/21), repository typecheck 5/5, focused oxlint 0. No live WSL/SSH
+  execution-host session was tested; stated in the reply.
+- Comment on #16673: `#discussioncomment-20791043` (English, verified verdict + source citations + verification split +
+  workaround + limits, branch last); pushed to fork at `1a4519ad4b`, not merged.
+
+**Patch queue (#15491):** updated to 29 rows — new row for `fix/timeline-tools-independent-host` @ `1a4519ad4b`
+(#16673, master `a27af8b272`); header now counts one branch on current master `a27af8b272`, three on previous master
+`22f5e5ba5f` (`fix/ssh-helper-runtime-closure`, `fix/office-kit-legacy-compound-padding`,
+`fix/cordis-inspect-json-string-input`), seven on `e018ed8b99` (incl. native feature), one `c6539ebc89`, 17 rc.1–rc.4;
+narrative paragraph updated with #16673.
+
+**Status:** merged upstream = 0.
+
+**Next:** retarget older branches to `a27af8b272`; continue source-verified Q&A drain and check follow-up threads; keep
+`fix/timeline-tools-independent-host` green.
+
 ## Active contributions
 
 | # | Item | Type | Status | Proof / link | Next action |
