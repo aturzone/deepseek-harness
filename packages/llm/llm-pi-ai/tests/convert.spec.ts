@@ -905,6 +905,21 @@ describe('mapStopReason / mapUsage', () => {
       .toMatchObject({ kind: 'error', failure: { code: 'RATE_LIMIT' } })
     expect(mapStopReason(assistant({ stopReason: 'error', errorMessage: 'HTTP 429: insufficient_quota' })))
       .toMatchObject({ kind: 'error', failure: { code: 'QUOTA' } })
+    expect(mapStopReason(assistant({ stopReason: 'error', errorMessage: 'HTTP 402: Payment Required' })))
+      .toMatchObject({ kind: 'error', failure: { code: 'QUOTA' } })
+    expect(mapStopReason(assistant({
+      stopReason: 'error',
+      errorMessage: 'OpenAI API error (402): {"message":"payment required","type":"billing_error"}',
+    }))).toMatchObject({ kind: 'error', failure: { code: 'QUOTA' } })
+    expect(mapStopReason(assistant({
+      stopReason: 'error',
+      errorMessage: '402: {"message":"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.","code":402,"metadata":{"reason":"in_flight_budget_exhausted"}}',
+    }))).toMatchObject({ kind: 'error', failure: { code: 'RATE_LIMIT' } })
+    // The concurrency marker wins over quota wording in the same message.
+    expect(mapStopReason(assistant({
+      stopReason: 'error',
+      errorMessage: 'HTTP 402: credits exhausted by in-flight requests',
+    }))).toMatchObject({ kind: 'error', failure: { code: 'RATE_LIMIT' } })
     expect(mapStopReason(assistant({
       stopReason: 'error',
       errorMessage: 'OpenAI API error (429): You exceeded your current quota, please check your plan and billing details.',
@@ -1000,6 +1015,9 @@ describe('mapStopReason / mapUsage', () => {
       // pi-ai reads a text that names 413 as a context overflow; this body does not name it.
       ['a 413 the body does not name', '{"error":{"message":"body rejected"}}', 413, 'INVALID_REQUEST'],
       ['a 404 quoting a 403', 'gateway API error (404): {"message":"upstream status 403"}', 404, 'PI_AI_ERROR'],
+      ['a 402 the body does not name', '{"error":{"message":"payment required","type":"billing_error"}}', 402, 'QUOTA'],
+      ['a 402 reporting the OpenRouter in-flight budget cap', '402: {"message":"current in-flight requests","metadata":{"reason":"in_flight_budget_exhausted"}}', 402, 'RATE_LIMIT'],
+      ['a 400 quoting a 402', '400 {"error":{"message":"upstream returned 402 Payment Required"}}', 400, 'INVALID_REQUEST'],
       ['a 429 whose body reports an exhausted quota', 'gateway API error (429): insufficient_quota', 429, 'QUOTA'],
     ] as const)('classifies %s by the reported status', (_label, errorMessage, status, code) => {
       expect(failure(errorMessage, { status })).toEqual({ kind: 'error', failure: { message: errorMessage, code, status } })

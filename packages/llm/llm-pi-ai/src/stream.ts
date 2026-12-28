@@ -38,6 +38,10 @@ export function mapUsage(usage: PiUsage): TokenUsage {
 // only that status; other wordings scan the whole message.
 const LEADING_HTTP_STATUS = /^[45]\d\d\b/
 
+// OpenRouter's per-account concurrency cap reports HTTP 402 with an in-flight
+// budget reason or wording; that failure clears as reservations settle.
+const IN_FLIGHT_BUDGET = /in[-_\s]?flight[-_\s]+(?:budget|requests)/i
+
 /**
  * Read a failure that never produced an HTTP status from its wording.
  * pi-ai flattens the caught error to text (`withCauseDetail(error)` appends the
@@ -79,7 +83,13 @@ function classifyPiAiError(message: string, status?: number, rawStopReason?: str
   // JSON body alone, so a reported status replaces the scan of quoted bodies.
   const statusSource = status === undefined ? LEADING_HTTP_STATUS.exec(message)?.[0] ?? message : String(status)
   if (/\b(?:401|403)\b/.test(statusSource)) return 'AUTH'
+  // The concurrency cap clears as reservations settle, so it is transient rate
+  // limiting even when the wording also mentions credits.
+  if (IN_FLIGHT_BUDGET.test(message)) return 'RATE_LIMIT'
   if (isQuotaExceededError(message)) return QUOTA_EXCEEDED_CODE
+  // The first-party DeepSeek transport classifies any HTTP 402 as QUOTA;
+  // pi-ai routes need the same terminal classification for billing rejections.
+  if (/\b402\b/.test(statusSource)) return QUOTA_EXCEEDED_CODE
   if (/\b429\b/.test(statusSource) || /rate.?limit/i.test(message)) return 'RATE_LIMIT'
   // A rejected request body (gateway or provider size cap): resending the
   // same request cannot succeed, so it is invalid, not transient.
