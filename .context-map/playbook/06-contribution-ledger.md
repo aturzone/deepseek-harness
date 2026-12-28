@@ -2054,6 +2054,56 @@ and three on `22f5e5ba5f`; narrative leads with #16728.
 **Next:** retarget older queue branches to `a27af8b272`; continue source-verified Q&A drain and check follow-up
 threads.
 
+### 2026-12-28 18:00 — scheduled drain: #16821/#16824 Q&A answered; #12982 large base64 image fix
+
+**Rules.** Re-read `CONTRIBUTING.md`, `.github/issue-management/README.md`, `STYLE.md`, `DRAIN.md` and the latest
+needs list. Upstream master is still `a27af8b272` (local, fork, and remote match). PR access probe unchanged: REST
+`permissions.push=false`, GraphQL `viewerPermission=READ`, CONTRIBUTING blob equals local `9f30e23a6d` with the
+no-external-PR text unchanged; no PR submitted.
+
+**Q&A drain (2).** Both source-verified on `a27af8b272`, read-only verification stated, and mark-as-answer invited:
+- #16821 (`#discussioncomment-20836773`, Chinese, Windows 10 `window.getScreenshot()` `WINDOW_CHANGED` on rc.1):
+  0.4.0-rc.1 does not include #15732's proposed Windows Graphics Capture fix. At `dsh-v0.4.0-rc.1` and master
+  `a27af8b272`, `packages/computer-use/cua-windows/native/entry/WindowCapture.cs:63` creates the frame pool with
+  `item.Size` and `:84-86` requires `frame.ContentSize == item.Size` (otherwise `WINDOW_CHANGED`), with the
+  post-capture geometry/DPI check at `:42-43`. `fd2effcfe6` (2026-12-14) is included in rc.1 and only removed the
+  outer bitmap-vs-geometry check. No tolerance/crop/DWM-bounds fix or config switch exists; #15732 comments
+  document a crop helper tested through `cua-windows.config.helperPath`. Maintainer call; no Windows 10 run.
+- #16824 (`#discussioncomment-20836776`, Chinese, `/tmp` files lost between Linux commands): `workspace-write` bwrap
+  intentionally mounts a fresh `--tmpfs /tmp` per command (`packages/util/bwrap/src/index.ts:37-43`), rebuilt for
+  each command (`packages/sandbox/sandbox-local/src/index.ts:327`), documented at `packages/util/bwrap/README.md:67`,
+  and asserted by `packages/sandbox/sandbox-local/tests/bwrap.e2e.ts:140-152` with the Landlock/Seatbelt backend
+  difference noted at `:141-143`. Workaround: write temp files under the workspace or an extra writable root;
+  `danger-full-access` bypasses confinement (`packages/sandbox/sandbox/src/index.ts:39`). Session-persistent `/tmp`
+  is a maintainer design decision; no bwrap run. Other open Q&A already had source-backed/community answers
+  (#16819, #12982) or were answered in the previous run.
+
+**Legacy style fix:** backlog complete; no English comment remains on the tracked Chinese threads. Follow-up threads
+#15978/#16300/#16207 had no new maintainer replies.
+
+**Bug fix — #12982 (multi-MB base64 image results throw `RangeError` in MCP and hit the same regex in ACP).** Fixed
+on **`fix/large-base64-image-stack` @ `605a1c4395`** (off master `a27af8b272`): removed the repeated-quantifier
+`CANONICAL_BASE64` test from both `decodeImage` functions (`packages/mcp/mcp-client/src/tools.ts`,
+`packages/acp/acp/src/content.ts`) and kept the linear decode/re-encode round-trip canonical check with unchanged
+error messages. New 5 MB regression tests in `packages/mcp/mcp-client/tests/mcp-client.spec.ts` (large byte limits
+for the recording store) and `packages/acp/acp/tests/content.spec.ts` failed pre-fix (`RangeError` in ACP; image
+degraded to text in MCP) and pass with the fix. Verified: mcp-client + acp suites 31 files / 474 tests, coverage
+100% on `tools.ts` and `content.ts`, pre-push typecheck 5/5, focused oxlint 0; the worktree needed the prebuilt
+`native/system` binary and proxy env unset for local mock servers. Commented `#discussioncomment-20836727` in
+English with citations, verification split, limits, and branch last. Limits: no live MCP server or the reporter's
+GIF was tested.
+
+**Patch queue (#15491):** updated to 32 rows — five on current master `a27af8b272` (`fix/pi-ai-replay-usage`,
+`fix/timeline-tools-independent-host`, `fix/resolver-builtin-subpath-crash`, `fix/image-budget-nan-guard`,
+`fix/large-base64-image-stack`), 16 rc.1–rc.4, one `c6539ebc89`, six fix branches plus the
+`feat/native-subprocess-exec` feature branch on `e018ed8b99`, and three on `22f5e5ba5f`; narrative leads with
+#12982.
+
+**Status:** merged upstream = 0.
+
+**Next:** retarget older queue branches to `a27af8b272`; continue source-verified Q&A drain and check follow-up
+threads.
+
 ## Active contributions
 
 | # | Item | Type | Status | Proof / link | Next action |
