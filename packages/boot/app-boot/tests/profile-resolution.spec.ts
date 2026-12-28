@@ -865,6 +865,18 @@ describe('runtime resolution', { concurrent: false }, () => {
     expect(internal.Module._resolveFilename('node:path', undefined, false)).toBe('node:path')
   })
 
+  it('delegates a builtin-named package subpath to Node', async () => {
+    const f = fixture()
+    const local = join(f.profile.dir, 'node_modules', 'punycode')
+    file(join(local, 'package.json'), JSON.stringify({ name: 'punycode', version: '2.3.1', main: 'punycode.js' }))
+    file(join(local, 'punycode.js'), 'module.exports = { marker: 21 }\n')
+    const registration = installRuntimeInterception(await resolutionOf(f))
+    registrations.push(registration)
+    const require = createRequire(join(f.profile.dir, 'entry.cjs'))
+    expect(require('punycode/')).toEqual({ marker: 21 })
+    expect(require.resolve('punycode/')).toBe(join(local, 'punycode.js'))
+  })
+
   it('keeps a legacy CommonJS package without a manifest ahead of the resolution', async () => {
     const f = fixture()
     file(join(f.profile.dir, 'node_modules', '@deepseek-ai/dsh-core', 'index.js'), 'module.exports = { marker: 2 }\n')
