@@ -63,4 +63,11 @@ describe('pi-ai hard image budget', () => {
     expect(() => resolveImageRequestBudget({ inputLimits: { images: { resize: { maxBytes: 3 } } } }, profile))
       .toThrow(/cannot encode a nonempty base64 image/)
   })
+
+  it('refuses a route whose missing image budget count makes the allocation NaN', () => {
+    const missingCount = { ...profile }
+    Reflect.deleteProperty(missingCount, 'requestImageBudgetCount')
+    expect(() => resolveImageRequestBudget(model, missingCount))
+      .toThrow(/cannot encode a nonempty base64 image/)
+  })
 })
