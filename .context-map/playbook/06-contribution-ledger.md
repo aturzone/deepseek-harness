@@ -2003,6 +2003,57 @@ leads with #16713.
 **Next:** retarget older queue branches to `a27af8b272`; fix #16728 NaN image-budget guard in a run with headroom;
 continue source-verified Q&A drain and check follow-up threads.
 
+### 2026-12-28 14:00 — scheduled drain: #16799/#16801 Q&A answered; #16728 NaN image-budget fix
+
+**Rules.** Re-read `CONTRIBUTING.md`, `.github/issue-management/README.md`, `STYLE.md`, `DRAIN.md` and the latest
+needs list. Upstream master is still `a27af8b272` (local, fork, and remote match). PR access probe unchanged: REST
+`permissions.push=false`, GraphQL `viewerPermission=READ`, CONTRIBUTING blob equals local `9f30e23a6d` with the
+no-external-PR text unchanged; no PR submitted.
+
+**Q&A drain (2).** Both source-verified on `a27af8b272`, read-only verification stated, and mark-as-answer invited:
+- #16799 (`#discussioncomment-20828237`, Chinese, Desktop has no search-conversation-content feature): Desktop has no
+  in-conversation find-in-page implementation; its menus declare only close-page and edit/speech items
+  (`apps/desktop/src/keyboard.ts:265-272`, `apps/desktop/src/main.ts:1301-1321`). The built-in substitute is sidebar
+  cross-session search, Desktop default `Mod+K` (or the sidebar search button), which searches titles, user prompts,
+  assistant responses, thinking, and tool calls when the Host has the session-search index
+  (`packages/client/ui-workspace/README.md:75,89`); selecting a result opens the Session only, without locating the
+  matching event (`:314`). No Desktop run; whether to add in-conversation search is a maintainer decision.
+- #16801 (`#discussioncomment-20828238`, English, Auto review denies calls whose tool is not in the request header):
+  `nativeAction()` resolves only from `session.requestHeader().tools` and throws unless exactly one match
+  (`packages/experimental/auto-review/src/index.ts:355-372`); `classifyRisk()` failures go through `failed()`
+  (`:728-735`, called at `:780`) to a plain `deny` even under `ask`. Windows standard preset disables `tool-bash`
+  and enables `tool-pwsh` (`packages/bundle/web-app/presets/standard.patch.yml:23-28`); even without Auto review an
+  unoffered `bash` call is an unknown tool that fails before dispatch (`packages/core/tools/src/pipeline.ts:191`,
+  `packages/core/tools/src/contracts.ts:407-423`). Workaround for `max-tokens`/prose reviewer failures: choose a
+  stronger reviewer model or effort under Plugins -> Auto authorization review -> Settings
+  (`packages/experimental/auto-review/README.md:28`). Design decisions left to maintainers; no Windows or reviewer
+  run.
+
+**Legacy style fix:** backlog complete; no English comment remains on the tracked Chinese threads. Follow-up threads
+#15978/#16300/#16207 had no new maintainer replies.
+
+**Bug fix — #16728 (`resolveImageRequestBudget` NaN `maxImageBytes` passes the `< 1` guard).** Fixed on
+**`fix/image-budget-nan-guard` @ `f7cc80dba0`** (off master `a27af8b272`):
+`packages/llm/llm-pi-ai/src/image-policy.ts:26` now uses the NaN-safe `if (!(maxImageBytes >= 1))`, so a
+hand-built profile missing `requestImageBudgetCount` (or another non-finite budget) fails resolution with the
+existing `INVALID_CONFIG` `LlmError` instead of passing `NaN` to attachment validation. Regression in
+`packages/llm/llm-pi-ai/tests/image-policy.spec.ts:67-72` deletes the property from the test profile, failed
+pre-fix with no throw, and passes with the fix. Verified: `image-policy.spec.ts` 20/20 with
+`image-policy.ts` 100% coverage; llm-pi-ai suite 26 files / 634 tests passed (local mock-server tests require the
+inherited proxy env unset; a first run with it produced 155 ECONNRESET failures); pre-push typecheck 5/5; focused
+oxlint 0. Error message unchanged; no EduWork caller or end-to-end image request tested. Commented
+`#discussioncomment-20828392` in English with citations, verification split, limits, and branch last.
+
+**Patch queue (#15491):** updated to 31 rows — four on current master `a27af8b272` (`fix/pi-ai-replay-usage`,
+`fix/timeline-tools-independent-host`, `fix/resolver-builtin-subpath-crash`, `fix/image-budget-nan-guard`), 16
+rc.1–rc.4, one `c6539ebc89`, six fix branches plus the `feat/native-subprocess-exec` feature branch on `e018ed8b99`,
+and three on `22f5e5ba5f`; narrative leads with #16728.
+
+**Status:** merged upstream = 0.
+
+**Next:** retarget older queue branches to `a27af8b272`; continue source-verified Q&A drain and check follow-up
+threads.
+
 ## Active contributions
 
 | # | Item | Type | Status | Proof / link | Next action |
