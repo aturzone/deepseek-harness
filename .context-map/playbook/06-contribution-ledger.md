@@ -1951,6 +1951,58 @@ branches plus the `feat/native-subprocess-exec` feature branch on `e018ed8b99`, 
 **Next:** with memory headroom, test and fix #16713 or #16728; retarget older queue branches to `a27af8b272`; continue
 source-verified Q&A drain and check follow-up threads.
 
+### 2026-12-28 10:00 — scheduled drain: #16754/#16750 Q&A answered; #16713 resolver builtin-subpath fix
+
+**Rules.** Re-read `CONTRIBUTING.md`, `.github/issue-management/README.md`, `STYLE.md`, `DRAIN.md` and the latest
+needs list. Upstream master is still `a27af8b272` (local, fork, and remote match). PR access probe unchanged: REST
+`permissions.push=false`, GraphQL `viewerPermission=READ`, CONTRIBUTING blob equals local `9f30e23a6d` with the
+no-external-PR text unchanged; no PR submitted.
+
+**Q&A drain (2).** Both source-verified on `a27af8b272`, read-only verification stated, and mark-as-answer invited:
+- #16754 (`#discussioncomment-20821685`, English, Windows sidebar pre-upgrade titles garbled until click): plain
+  sidebar rows do not read `cache/session-search`; `sessionTitle()` uses the list summary title
+  (`packages/client/ui-workspace/src/client/tree.ts:297-299,412`) rendered directly (`Rows.tsx:471-472,575-582`); cold
+  rows read `session_projcache` (`packages/api/session-controller/src/list.ts:130-143,228-234`,
+  `client/sessions/manager.ts:436-438,653-663,753-767`), whose file is
+  `<DSH_HOME>/storages/session_projcache/sessions/<id>.json`
+  (`packages/session/session-projection-cache/README.md:38,67`); opening clears cached rows and seeds live projections
+  (`projection-store.ts:153-162`), recomputing title from `session/title`
+  (`packages/session/session-title/src/index.ts:296-306`). Suggested checking `rows.title.val` in that file and
+  relaunching with third-party `dsh-better-sidebar` disabled; search-index title is only a search-result fallback
+  (`tree.ts:698-703`). No Windows repro.
+- #16750 (`#discussioncomment-20821687`, Chinese, Linux compositor close exits app): `bindLinuxClose()` close handler
+  does `preventDefault()` then `app.quit()` (`apps/desktop/src/main.ts:1510-1516`), unlike titlebar dismiss via
+  `dismissLinuxWindow()` (`:1489-1508,1526`) and non-Linux close hide (`:1539-1548`); git history shows the divergence
+  introduced by `25f9a123d1` (2026-12-15), replacing the earlier hide/minimize behavior from `88b12de1c3`. Workarounds
+  are titlebar × / Close Page and tray Quit; UX decision left to maintainers; no Arch/Wayland repro.
+
+**Legacy style fix:** backlog complete; no English comment remains on the tracked Chinese threads. Follow-up threads
+#15978/#16300/#16207 had no new maintainer replies.
+
+**Bug fix — #16713 (`ResolutionRouter.routeScoped` crashes on `require("punycode/")` from jsdom-dependent plugins).**
+Fixed on **`fix/resolver-builtin-subpath-crash` @ `4bb72395fa`** (off master `a27af8b272`):
+`barePackageName("punycode/")` returns `"punycode"` (`packages/boot/app-boot/src/profile-resolution/resolver.ts:164-168`) and
+`createRequire(parent).resolve.paths("punycode")` returns `null` for core-module names, so `routeScoped`'s
+`as string[]` loop threw before any profile-local package could resolve. The loop now looks up search paths with the
+original request (`packages/boot/app-boot/src/profile-resolution/resolver.ts:593`); `resolve.paths("punycode/")`
+returns normal node_modules lookup paths so profile-local packages and native fallback resolve. New regression test at
+`packages/boot/app-boot/tests/profile-resolution.spec.ts:868-878` requires a profile-local `punycode` package and
+failed pre-fix with the reported `TypeError`. Verified: app-boot suite 23 files / 5808 tests, repository typecheck 5/5,
+focused oxlint 0; coverage run showed 99.8% on resolver.ts with only unrelated pre-existing root-termination branch at
+`:314` uncovered (workspace TMPDIR has an ancestor manifest). Commented `#discussioncomment-20821901` in English with
+citations, verification split, and branch last. Limits: no real `jsdom` plugin import end-to-end; existing
+plugin-side shim still noted as removable once host fix lands.
+
+**Patch queue (#15491):** updated to 30 rows — three on current master `a27af8b272` (`fix/pi-ai-replay-usage`,
+`fix/timeline-tools-independent-host`, `fix/resolver-builtin-subpath-crash`), 16 rc.1–rc.4, one `c6539ebc89`, six fix
+branches plus the `feat/native-subprocess-exec` feature branch on `e018ed8b99`, and three on `22f5e5ba5f`; narrative
+leads with #16713.
+
+**Status:** merged upstream = 0.
+
+**Next:** retarget older queue branches to `a27af8b272`; fix #16728 NaN image-budget guard in a run with headroom;
+continue source-verified Q&A drain and check follow-up threads.
+
 ## Active contributions
 
 | # | Item | Type | Status | Proof / link | Next action |
