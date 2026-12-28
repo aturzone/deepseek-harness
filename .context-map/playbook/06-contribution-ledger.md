@@ -2104,6 +2104,41 @@ GIF was tested.
 **Next:** retarget older queue branches to `a27af8b272`; continue source-verified Q&A drain and check follow-up
 threads.
 
+### 2026-12-28 22:00 — scheduled drain: #16702 HTTP 402 classification fix; no new Q&A
+
+**Rules.** Re-read `CONTRIBUTING.md`, `.github/issue-management/README.md`, `STYLE.md`, `DRAIN.md` and the latest
+needs list. Upstream master is still `a27af8b272` (local, fork, and remote match). PR access probe unchanged: REST
+`permissions.push=false`, GraphQL `viewerPermission=READ`, CONTRIBUTING blob equals local `9f30e23a6d` with the
+no-external-PR text unchanged; no PR submitted.
+
+**Q&A drain (0).** No new answerable Q&A since the 18:00 run. New activity was corroboration or updates on already
+answered threads (#16801 community answer confirming the dsh-v0.2.2-rc.1 diagnosis, #15702 rc.1 reproduction added to
+the answered thread, #16069 rc.1 static analysis update on the answered circuit-breaker thread, #16538 asker reply);
+#16819/#12982 already have source-backed answers, #15498 is self-resolved by the asker, and older open threads are
+already answered or not source-answerable. Legacy rewrite backlog complete; follow-up threads #15978/#16300/#16207
+had no new maintainer replies.
+
+**Bug fix — #16702 (`classifyPiAiError` bare HTTP 402 billing rejections become `PI_AI_ERROR`).** Fixed on
+**`fix/pi-ai-http-402-quota` @ `24021a7067`** (off master `a27af8b272`): `packages/llm/llm-pi-ai/src/stream.ts:41-43,86-92`
+adds `IN_FLIGHT_BUDGET` (`in_flight_budget_exhausted` / `in-flight requests`) checked before the quota rules as
+retryable `RATE_LIMIT` (also covers #4431), then classifies any HTTP 402 status as terminal `QUOTA` like the
+first-party adapter (`packages/llm/llm-deepseek/src/transport.ts:68`). README EN/ZH and the pairing record now
+describe the 402 and in-flight rules. Regressions in `convert.spec.ts:908-923,1018-1020` and `adapter.spec.ts:501`
+(4 new cases failed pre-fix with `PI_AI_ERROR`) pass. Verified: llm-pi-ai 26 files / 637 tests with `stream.ts` 100%
+coverage; pre-push typecheck 5/5; focused oxlint 0; `test:docs` 22/22. Commented `#discussioncomment-20844646` in
+Chinese with citations, verification split, limits, and branch last. Limits: no live mock OpenAI-compatible provider
+or `dsh-llm-fallbacks` chain was tested end-to-end.
+
+**Patch queue (#15491):** updated to 33 rows — six on current master `a27af8b272` (`fix/pi-ai-replay-usage`,
+`fix/timeline-tools-independent-host`, `fix/resolver-builtin-subpath-crash`, `fix/image-budget-nan-guard`,
+`fix/large-base64-image-stack`, `fix/pi-ai-http-402-quota`), 16 rc.1–rc.4, one `c6539ebc89`, six fix branches plus the
+`feat/native-subprocess-exec` feature branch on `e018ed8b99`, and three on `22f5e5ba5f`; narrative leads with #16702.
+
+**Status:** merged upstream = 0.
+
+**Next:** retarget older queue branches to `a27af8b272`; continue source-verified Q&A drain and check follow-up
+threads.
+
 ## Active contributions
 
 | # | Item | Type | Status | Proof / link | Next action |
