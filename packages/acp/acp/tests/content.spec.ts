@@ -109,6 +109,20 @@ describe('ACP rich content codec', () => {
     expect(fixture.saveImages).not.toHaveBeenCalled()
   })
 
+  it('decodes a multi-megabyte canonical base64 image without regex stack overflow', async () => {
+    const bytes = 5 * 1024 * 1024
+    const data = Buffer.alloc(bytes, 0x41).toString('base64')
+    const fixture = admissionFixture()
+
+    const admitted = await admitAcpPrompt(fixture.ctx, fixture.route, [
+      { type: 'image', data, mimeType: 'image/png' },
+    ], true, new AbortController().signal)
+
+    expect(admitted).toHaveLength(1)
+    expect(fixture.saveImages).toHaveBeenCalledOnce()
+    expect(fixture.saveImages.mock.calls[0]?.[0][0]?.data.byteLength).toBe(bytes)
+  })
+
   it('requires the advertised capability, store, and exact image-capable route', async () => {
     const prompt = [{ type: 'image', data: 'AQ==', mimeType: 'image/png' }] as const
     const capable = admissionFixture()

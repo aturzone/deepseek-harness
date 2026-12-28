@@ -79,6 +79,12 @@ const IMAGE_LIMITS: ImageAttachmentLimits = {
   mediaTypes: ['image/png', 'image/jpeg', 'image/webp', 'image/gif'],
 }
 
+const LARGE_IMAGE_LIMITS: ImageAttachmentLimits = {
+  ...IMAGE_LIMITS,
+  maxImageBytes: 8 * 1024 * 1024,
+  maxMessageImageBytes: 8 * 1024 * 1024,
+}
+
 /** Attachment fake that records exact decoded batches while using the real batch contract. */
 class RecordingAttachmentStore extends AttachmentStore {
   readonly imageLimits = IMAGE_LIMITS
@@ -106,6 +112,10 @@ class RecordingAttachmentStore extends AttachmentStore {
   }
 }
 
+class LargeRecordingAttachmentStore extends RecordingAttachmentStore {
+  override readonly imageLimits = LARGE_IMAGE_LIMITS
+}
+
 /** Exact-route fake used only for image-capability admission. */
 class ImageCatalogAdapter extends LlmAdapter {
   override resolveModel(provider: string, model: string): Promise<LlmResolvedModelInfo> {
@@ -122,9 +132,11 @@ class ImageCatalogAdapter extends LlmAdapter {
   }
 }
 
-async function mountRichRegistry(): Promise<{ ctx: Context; attachments: RecordingAttachmentStore }> {
+async function mountRichRegistry(
+  Store: typeof RecordingAttachmentStore = RecordingAttachmentStore,
+): Promise<{ ctx: Context; attachments: RecordingAttachmentStore }> {
   const ctx = await mountRegistry()
-  await ctx.plugin(RecordingAttachmentStore)
+  await ctx.plugin(Store)
   await ctx.plugin(LlmRuntime)
   ctx.llm.registerAdapter(['visual'], new ImageCatalogAdapter())
   return { ctx, attachments: ctx.attachments as RecordingAttachmentStore }
@@ -473,6 +485,32 @@ describe('tool execution', () => {
       blocks[0], { ...blocks[1], attachment: firstImage.attachment },
       blocks[2], { ...blocks[3], attachment: secondImage.attachment }, blocks[4],
     ] })
+  })
+
+  it('admits a multi-megabyte canonical base64 image without regex stack overflow', async () => {
+    const bytes = 5 * 1024 * 1024
+    const data = Buffer.alloc(bytes, 0x41).toString('base64')
+    const rich = await mountRichRegistry(LargeRecordingAttachmentStore)
+    const client = createMockClient(
+      [{ name: 'img', inputSchema: { type: 'object' } }],
+      { content: [{ type: 'image', mimeType: 'image/png', data }] },
+    )
+
+    await syncTools(client as never, rich.ctx, defaultOpts, new Map())
+    const result = await executeToolFixture(rich.ctx, {
+      signal: testToolSignal,
+      callId: brandString<ToolCallId>('large-image'),
+      name: 'mcp__srv__img',
+      arguments: {},
+      agent: agentOn() as never,
+    })
+
+    expect(result.isError).not.toBe(true)
+    expect(result.content).toHaveLength(1)
+    expect(result.content[0]?.type).toBe('image')
+    expect(rich.attachments.saved).toHaveLength(1)
+    expect(rich.attachments.saved[0]?.data.byteLength).toBe(bytes)
+    expect(Buffer.from(rich.attachments.saved[0]?.data ?? []).toString('base64')).toBe(data)
   })
 
   it('keeps a valid raw image result while explicitly refusing it without a durable route', async () => {
