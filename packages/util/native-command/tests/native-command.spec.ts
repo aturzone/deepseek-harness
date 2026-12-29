@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { runNativeCommand } from '@deepseek-ai/dsh-native-command'
 
 const node = process.execPath
@@ -39,5 +39,28 @@ describe('runNativeCommand', () => {
     const failure = await pending.then(() => { throw new Error('unexpected resolve') }, (error: unknown) => error)
     expect(failure).toBeInstanceOf(Error)
     expect((failure as { code?: unknown }).code).toBe('ABORT_ERR')
+  })
+
+  it('removes inherited ELECTRON_RUN_AS_NODE from the child environment', async ({ onTestFinished }) => {
+    vi.stubEnv('ELECTRON_RUN_AS_NODE', '1')
+    vi.stubEnv('NATIVE_COMMAND_FIXTURE', 'kept')
+    onTestFinished(() => { vi.unstubAllEnvs() })
+    const result = await runNativeCommand(
+      node,
+      ['-e', 'process.stdout.write(JSON.stringify([process.env.NATIVE_COMMAND_FIXTURE, ...Object.keys(process.env).filter(name => name.toUpperCase() === "ELECTRON_RUN_AS_NODE")]))'],
+      new AbortController().signal, 'hidden',
+    )
+    expect(JSON.parse(result.stdout)).toEqual(['kept'])
+  })
+
+  it('removes ELECTRON_RUN_AS_NODE entries in any case', async ({ onTestFinished }) => {
+    vi.stubEnv('Electron_Run_As_Node', '1')
+    onTestFinished(() => { vi.unstubAllEnvs() })
+    const result = await runNativeCommand(
+      node,
+      ['-e', 'process.stdout.write(JSON.stringify(Object.keys(process.env).filter(name => name.toUpperCase() === "ELECTRON_RUN_AS_NODE")))'],
+      new AbortController().signal, 'hidden',
+    )
+    expect(JSON.parse(result.stdout)).toEqual([])
   })
 })

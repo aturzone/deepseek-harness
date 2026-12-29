@@ -3,6 +3,7 @@
  * @module @deepseek-ai/dsh-native-command/detached
  */
 import { spawn } from 'node:child_process'
+import { withoutRunAsNode } from './runner.ts'
 
 /** Process options for one {@link launchDetached} call. */
 export interface DetachedLaunchOptions {
@@ -27,10 +28,7 @@ export interface DetachedLaunchOptions {
  */
 export function launchDetached(command: string, args: readonly string[], options: DetachedLaunchOptions): Promise<void> {
   return new Promise((resolve, reject) => {
-    // Desktop runs the Host with ELECTRON_RUN_AS_NODE=1; inheriting it starts Electron apps such as VS Code in Node mode.
-    // Windows environment names are case-insensitive.
-    const base = Object.fromEntries(Object.entries(options.baseEnv)
-      .filter(([name]) => name.toUpperCase() !== 'ELECTRON_RUN_AS_NODE'))
+    const base = withoutRunAsNode(options.baseEnv)
     const child = spawn(command, [...args], {
       detached: true,
       stdio: 'ignore',
