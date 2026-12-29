@@ -2287,6 +2287,47 @@ narrative leads with #16941 and #16711 is marked as on previous master.
 **Next:** retarget older queue branches to `c66d095128`; continue source-verified Q&A drain and check follow-up
 threads.
 
+### 2026-12-29 22:00 — scheduled drain: no new Q&A; #16956 CUA diagnostic log path fix
+
+**Rules.** Re-read `CONTRIBUTING.md`, `.github/issue-management/README.md`, `STYLE.md`, `DRAIN.md` and the latest
+needs list. Upstream master remains `c66d095128` (`0.4.1-alpha.1`). PR access probe unchanged: REST
+`permissions.push=false`, GraphQL `viewerPermission=READ`, CONTRIBUTING blob equals local `9f30e23a6d` with the
+no-external-PR text unchanged; no PR submitted.
+
+**Q&A drain (0 new).** #16960 (`npm软件供应链风险`) already has kimnamu's source-backed answer citing
+`packages/subagent/subagent-claude-code/package.json:51-52`, `pnpm-lock.yaml`, `pnpm-workspace.yaml:33-38,105-115`,
+`.gitlab-ci.yml:38`, `THIRD_PARTY_NOTICES.md:239` and `SAFETY.md:7`; #14045's new 0.4.0-rc.1→rc.2 update-failure
+reproduction requires Windows logs/handle inspection and maintainer direction; other open Q&A threads already have
+source-backed, community or maintainer answers or need private context. Legacy rewrite backlog complete; follow-up
+threads #15978/#16300/#16207 had no new maintainer replies.
+
+**Bug fix — #16956 (`pnpm build:native-cua` rejects a helper generation after shared-server diagnostics write into it).**
+Fixed on new branch **`fix/cua-windows-log-outside-helper` @ `2a85439e10`** (off master `c66d095128`):
+`NativeExceptionLog` in `packages/computer-use/cua-windows/native/entry/NativeExceptionLog.cs:17-18,39` now writes
+`%LOCALAPPDATA%\DeepSeekHarness\cua\dsh-cua-windows.log` (creating the directory) instead of `AppContext.BaseDirectory`,
+which was the content-addressed generation directory hashed by `cuaApplicationDigest()`
+(`scripts/cua-helper/payload.ts:45-60`, `scripts/build-native-cua.ts:70-73`). The provider resolves the same per-user
+path for native Windows and WSL: `windowsLocalApplicationData()` and `windowsCuaLogPath()` at
+`packages/computer-use/cua-windows/src/windows-host.ts:21-35`, WSL `cacheDirectory` in `src/index.ts:90-122`, and
+`WindowsNativeRuntime` carries that path into diagnostic tails (`src/native-runtime.ts:109-111,136,219-221,380-383`).
+README EN/ZH pair and pairing record updated, plus `apps/desktop/tests/windows-update-cua-helper.md:71`. Tests in
+`windows-host.spec.ts:15-22`, `native-runtime.spec.ts:244-252` and `provider-lifecycle.spec.ts:51-52,138-139` failed
+pre-fix (custom log path not read; no log path passed) and pass. Verified: cua-windows 8 files / 119 passed with 8
+Windows-only skipped, 100% coverage on `index.ts`, `native-runtime.ts`, `windows-host.ts`, repository typecheck 5/5
+(pre-push hook 5/5), focused oxlint 0, `verify-export-jsdoc`, `test:docs` 22/22. Commented #16956
+(`#discussioncomment-20881353`, English) with citations, workaround, verification split, limits, and branch last.
+Limits: no .NET SDK on this host, so the C# edit was not compiled; no Windows `build:native-cua` or helper startup run.
+
+**Patch queue (#15491):** updated to 37 rows — two on current master `c66d095128`
+(`fix/native-command-run-as-node-env`, `fix/cua-windows-log-outside-helper`), eight on previous master `a27af8b272`,
+three on `22f5e5ba5f`, six fix branches plus the `feat/native-subprocess-exec` feature branch on `e018ed8b99`, one on
+`c6539ebc89`, and 16 rc.1–rc.4; narrative leads with #16956 and #16941 follows.
+
+**Status:** merged upstream = 0.
+
+**Next:** retarget older queue branches to `c66d095128`; continue source-verified Q&A drain and check follow-up
+threads.
+
 ## Active contributions
 
 | # | Item | Type | Status | Proof / link | Next action |
