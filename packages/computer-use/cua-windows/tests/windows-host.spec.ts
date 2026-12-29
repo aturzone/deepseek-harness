@@ -4,12 +4,22 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, it, onTestFinished, vi } from 'vitest'
 import type { SubprocessHandle, SubprocessSpawnSpec } from '@deepseek-ai/dsh-subprocess'
-import { prepareWsl, retainWslHelper, windowsHost } from '../src/windows-host.ts'
+import { prepareWsl, retainWslHelper, windowsCuaLogPath, windowsHost, windowsLocalApplicationData } from '../src/windows-host.ts'
 
 it('distinguishes Windows Node, WSL Linux Node, and ordinary Linux', () => {
   expect(windowsHost({ platform: 'win32', env: { WSL_DISTRO_NAME: 'Ubuntu' } })).toBe('windows')
   expect(windowsHost({ platform: 'linux', env: {}, osRelease: '6.6.87-microsoft-standard-WSL2' })).toBe('wsl')
   expect(() => windowsHost({ platform: 'linux', env: {}, osRelease: '6.8.0-generic' })).toThrow('ordinary Linux')
+})
+
+it('resolves the shared-server diagnostic log outside the helper directory', () => {
+  expect(windowsCuaLogPath('windows', 'C:\\Users\\test\\AppData\\Local'))
+    .toBe('C:\\Users\\test\\AppData\\Local\\DeepSeekHarness\\cua\\dsh-cua-windows.log')
+  expect(windowsCuaLogPath('wsl', '/mnt/c/Users/test/AppData/Local/DeepSeekHarness/cua'))
+    .toBe('/mnt/c/Users/test/AppData/Local/DeepSeekHarness/cua/dsh-cua-windows.log')
+  expect(windowsLocalApplicationData({ LOCALAPPDATA: 'C:\\Users\\test\\AppData\\Local' }, 'C:\\Users\\test'))
+    .toBe('C:\\Users\\test\\AppData\\Local')
+  expect(windowsLocalApplicationData({}, 'C:\\Users\\test')).toBe('C:\\Users\\test\\AppData\\Local')
 })
 
 function fixture(output = '{"architecture":"arm64","cache":"C:\\\\Users\\\\test user\\\\AppData\\\\Local\\\\DeepSeekHarness\\\\cua"}', exitCode = 0, translated = '/mnt/c/Users/test user/AppData/Local/DeepSeekHarness/cua\n') {

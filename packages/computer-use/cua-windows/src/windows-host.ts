@@ -13,6 +13,28 @@ import type { NativeArchitecture } from './native-build.ts'
 export type WindowsHost = 'windows' | 'wsl'
 
 /**
+ * Resolve the Windows LocalApplicationData directory from the process environment.
+ * @param environment Host environment with optional LOCALAPPDATA.
+ * @param home User profile directory used when LOCALAPPDATA is absent.
+ * @returns Absolute Windows LocalApplicationData directory.
+ */
+export function windowsLocalApplicationData(environment: NodeJS.ProcessEnv, home: string): string {
+  return environment.LOCALAPPDATA ?? win32.join(home, 'AppData', 'Local')
+}
+
+/**
+ * Resolve the shared-server diagnostic log path used by the Windows helper and provider.
+ * @param host Native Windows or WSL execution host.
+ * @param root Windows LocalApplicationData directory for windows, or the WSL-visible helper cache directory for wsl.
+ * @returns Absolute diagnostic log path in the host's path syntax.
+ */
+export function windowsCuaLogPath(host: WindowsHost, root: string): string {
+  return host === 'wsl'
+    ? join(root, 'dsh-cua-windows.log')
+    : win32.join(root, 'DeepSeekHarness', 'cua', 'dsh-cua-windows.log')
+}
+
+/**
  * Resolve the Host before compiling or launching native code.
  * @param facts Process and kernel facts; omitted fields use the current Host.
  * @returns Native Windows or WSL; ordinary Linux has no Windows desktop provider.

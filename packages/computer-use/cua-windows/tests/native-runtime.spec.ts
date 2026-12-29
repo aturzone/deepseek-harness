@@ -15,6 +15,7 @@ import { InputGapConfig } from '../src/input-gap.ts'
 interface Frame { type?: string; id?: string; method?: string; runtimeKey?: string; config?: Record<string, unknown> }
 interface FixtureOptions {
   transport?: 'pipe' | 'stdio'
+  logPath?: string
   bridgeExitJoined?: boolean
   startupDiagnostic?: string
   startup?: 'wrong-runtime' | 'wrong-instance' | 'extra' | 'malformed' | 'oversized' | 'invalid-utf8' | 'exit' | 'silent' | 'stdout-error' | 'stdout-close'
@@ -146,7 +147,7 @@ async function fixture(options: FixtureOptions = {}) {
       terminate: () => { void stop() }, waitForExit: async () => { await exited.promise; await options.cleanupGate; if (options.processCleanup === 'reject') throw new Error('cleanup failed'); return options.processCleanup !== false } }
   })
   const owner = { subprocess: { spawn } }
-  const runtime = new WindowsNativeRuntime(owner, 25, options.transport)
+  const runtime = new WindowsNativeRuntime(owner, 25, options.transport, options.logPath)
   resources.runtime = runtime
   const activeRuntime = runtime
   const config = { inputGap: InputGapConfig({}), helperPath, cwd: directory, timeoutMs: 30_000, connectTimeoutMs: 5000,
@@ -236,6 +237,17 @@ it('reports the helper exit diagnostic when stdout ends before process settlemen
   await expect(pending).rejects.toMatchObject({ code: 'NATIVE_EXITED' })
   await expect(pending).rejects.toThrow('Application-control policy refused the executable')
   expect(f.generations[0]!.received).toEqual([])
+  await f.runtime.dispose()
+})
+
+it('attaches shared-server diagnostics from the configured per-user log path', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'cua-windows-log-'))
+  onTestFinished(() => rm(directory, { recursive: true, force: true }))
+  const logPath = join(directory, 'dsh-cua-windows.log')
+  await writeFile(logPath, 'shared service startup failure')
+  const f = await fixture({ startup: 'exit', logPath })
+  await expect(f.client().request('input', {}, new AbortController().signal))
+    .rejects.toThrow(`Windows CUA exception log (${logPath}):\nshared service startup failure`)
   await f.runtime.dispose()
 })
 

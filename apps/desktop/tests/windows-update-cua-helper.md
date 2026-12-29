@@ -68,7 +68,7 @@ foreach ($helper in $helpers) {
 
 收集两版按 PID 区分的 JSONL journal，包括 `download-requested`、目标版本和状态变化、`install-confirmed`、`quit-requested`、`started` 记录的 `version` 字段及 `workspace-ready` 或失败事件。若 B 由 Explorer 启动，在交互测试账户设置用户级 journal 目录并广播环境变更，测后还原。保留 feed 请求、UI 时间和错误详情。用 PML 的 Process Create 和 Process Exit 对齐旧 Desktop、Host、两个 helper、实际启动的 NSIS 及其 worker 的 PID、路径、命令行、时间和 Exit Status。也可在点击前启动独立观察程序，发现来自本轮 updater cache 的目标安装器时立即持有其进程句柄，等待退出并读取 ExitCode。若准备阶段已报错且没有安装器创建事件，记录“未启动”；若漏采，记录“未知”。
 
-收集本轮在 `%LOCALAPPDATA%\<本包 updater cache>\installer-logs\` 生成的 `directory-failure-*.log`、`extract-failure-*.log`，以及 helper 旁的 `dsh-cua-windows.log`（如有）。将失败操作、源路径、目标、系统返回值与恢复结果对应到同一条时间线。要归因于 helper，需把被占用的具体文件或句柄关联到当时存活的 A 服务；只看到安装器退出码 2 或一次 sharing violation 不足以归因。
+收集本轮在 `%LOCALAPPDATA%\<本包 updater cache>\installer-logs\` 生成的 `directory-failure-*.log`、`extract-failure-*.log`，以及 `%LOCALAPPDATA%\DeepSeekHarness\cua\dsh-cua-windows.log`（如有）。将失败操作、源路径、目标、系统返回值与恢复结果对应到同一条时间线。要归因于 helper，需把被占用的具体文件或句柄关联到当时存活的 A 服务；只看到安装器退出码 2 或一次 sharing violation 不足以归因。
 
 ## 核对重启及第一次实际 CUA 调用
 

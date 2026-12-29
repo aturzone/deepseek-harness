@@ -35,6 +35,8 @@ The shared service joins a named kill-on-close Job before accepting connections,
 
 The provider accepts `buildTimeoutMs` for compatibility but ignores it. `connectTimeoutMs` defaults to 600000 and `pollIntervalMs` to 25. Accessibility reads default to 2000 nodes and depth 25. Pass `maxElements` and `maxDepth` to override either limit for one read. The bundle loads this provider only on native Windows. If you configure it explicitly in a WSL source checkout, supply `helperPath`; `windowsPowerShellPath` defaults to `powershell.exe`. The WSL cache copies only the exe, so a multi-file publish cannot start from that cache.
 
+The shared service writes startup and unhandled-exception diagnostics to `%LOCALAPPDATA%\DeepSeekHarness\cua\dsh-cua-windows.log`, outside the helper and installation directories.
+
 <a id="interface-semantics"></a>
 ## Interface semantics
 

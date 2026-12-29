@@ -1,5 +1,6 @@
 /** Windows C# provider for the shared Computer Use application and window API. */
 import { existsSync } from 'node:fs'
+import { homedir } from 'node:os'
 import { isAbsolute, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { Context } from '@deepseek-ai/cordis'
@@ -11,7 +12,7 @@ import { WindowsNativeRuntime } from './native-runtime.ts'
 import { windowsGuidance } from './guidance.ts'
 import { InputGapConfig } from './input-gap.ts'
 import { watchWindowActivity } from './recent-activity.ts'
-import { windowsHost, prepareWsl, retainWslHelper } from './windows-host.ts'
+import { windowsCuaLogPath, windowsHost, windowsLocalApplicationData, prepareWsl, retainWslHelper } from './windows-host.ts'
 
 const CAPABILITIES: CuaStartupCapabilities = {
   platform: 'windows',
@@ -82,6 +83,7 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
     packageRoot, architecture, logger: ctx.logger,
   })
   let helperPath = config.helperPath
+  let logPath: string
   if (host === 'wsl') {
     const controller = new AbortController()
     const prepare = async () => {
@@ -89,7 +91,10 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
         timeoutMs: config.timeoutMs, graceMs: config.graceMs, powershellPath: config.windowsPowerShellPath })
       const executable = config.helperPath ?? await locate(wsl.architecture)
       if (executable === undefined) return undefined
-      return retainWslHelper(executable, wsl.cacheDirectory, controller.signal)
+      return {
+        helperPath: await retainWslHelper(executable, wsl.cacheDirectory, controller.signal),
+        logPath: windowsCuaLogPath('wsl', wsl.cacheDirectory),
+      }
     }
     const prepared = prepare()
     ctx.effect(() => async () => {
@@ -97,18 +102,24 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
       // Activation owns preparation failures; disposal joins the same operation.
       await prepared.catch(() => {})
     }, 'cua-windows.wsl-preparation')
-    helperPath = await prepared
+    const retained = await prepared
     controller.signal.throwIfAborted()
-  } else if (helperPath === undefined) {
-    helperPath = await locate(nativeHostArchitecture(process.platform, process.arch))
-    ctx.fiber.assertLive()
+    if (retained === undefined) return
+    helperPath = retained.helperPath
+    logPath = retained.logPath
+  } else {
+    if (helperPath === undefined) {
+      helperPath = await locate(nativeHostArchitecture(process.platform, process.arch))
+      ctx.fiber.assertLive()
+    }
+    if (helperPath === undefined) return
+    logPath = windowsCuaLogPath('windows', windowsLocalApplicationData(process.env, homedir()))
   }
-  if (helperPath === undefined) return
   if (host === 'windows' && (process.arch === 'x64' || process.arch === 'arm64')) {
     const candidate = appCastExecutablePath(packageRoot, process.arch)
     if (existsSync(candidate)) ctx.provide('cuaAppCastHelperPath', candidate)
   }
-  const runtime = new WindowsNativeRuntime(ctx, config.pollIntervalMs, host === 'wsl' ? 'stdio' : 'pipe')
+  const runtime = new WindowsNativeRuntime(ctx, config.pollIntervalMs, host === 'wsl' ? 'stdio' : 'pipe', logPath)
   installCua(ctx, config, {
     helperPath,
     ...config.recentActivityWindowMs === 'off'

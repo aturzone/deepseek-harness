@@ -1,9 +1,9 @@
 /** Provider preparation must finish before installation and join cancellation on unload. */
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { homedir, tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { Context } from '@deepseek-ai/cordis'
-import type { WslPreparation } from '../src/windows-host.ts'
+import { windowsCuaLogPath, windowsLocalApplicationData, type WslPreparation } from '../src/windows-host.ts'
 import type { installCua } from '@deepseek-ai/dsh-cua'
 import { beforeEach, expect, it, onTestFinished, vi } from 'vitest'
 import { apply, Config } from '../src/index.ts'
@@ -19,7 +19,10 @@ const native = vi.hoisted(() => ({
     join(packageRoot, 'native', 'bin', `win-${architecture}`, 'dsh-app-cast-helper.exe')),
   install: vi.fn<typeof installCua>(), connect: vi.fn(), dispose: vi.fn(), construct: vi.fn(),
 }))
-vi.mock('../src/windows-host.ts', () => ({ windowsHost: native.host, prepareWsl: native.wsl, retainWslHelper: native.retain }))
+vi.mock('../src/windows-host.ts', async original => ({
+  ...await original<typeof import('../src/windows-host.ts')>(),
+  windowsHost: native.host, prepareWsl: native.wsl, retainWslHelper: native.retain,
+}))
 vi.mock('../src/native-build.ts', async original => ({
   ...await original<typeof import('../src/native-build.ts')>(),
   resolveNativeExecutable: native.prepare, nativeHostArchitecture: native.architecture,
@@ -44,7 +47,8 @@ it('provides the Host runtime cleanup to CUA when using an absolute helper overr
   const ctx = owner(), config = Config({ helperPath: resolve('fixture.exe'), pollIntervalMs: 13, maxDiffNotifications: 7 })
   await apply(ctx, config)
   expect(native.prepare).not.toHaveBeenCalled()
-  expect(native.construct).toHaveBeenCalledWith(ctx, 13, 'pipe')
+  expect(native.construct).toHaveBeenCalledWith(ctx, 13, 'pipe',
+    windowsCuaLogPath('windows', windowsLocalApplicationData(process.env, homedir())))
   const backend = native.install.mock.calls[0]![2]
   expect(backend.helperPath).toBe(config.helperPath)
   expect(native.architecture).not.toHaveBeenCalled()
@@ -131,7 +135,7 @@ it('prepares the Windows architecture and stdio transport for WSL', async () => 
   expect(native.prepare.mock.calls[0]![0].architecture).toBe('arm64')
   expect(native.architecture).not.toHaveBeenCalled()
   expect(native.appCastPath).not.toHaveBeenCalled()
-  expect(native.construct).toHaveBeenCalledWith(ctx, 25, 'stdio')
+  expect(native.construct).toHaveBeenCalledWith(ctx, 25, 'stdio', '/mnt/c/cache/dsh-cua-windows.log')
   expect(native.install.mock.calls[0]![2].helperPath).toBe('/mnt/c/cache/helper.exe')
 })
 

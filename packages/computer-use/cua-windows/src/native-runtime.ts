@@ -107,8 +107,8 @@ class WindowsHelper {
   private error: Error | undefined
 
   constructor(private readonly owner: Owner, private readonly config: NativeClientConfig,
-    private readonly transport: WindowsTransport) {
-    this.logPath = join(dirname(config.helperPath), 'dsh-cua-windows.log')
+    private readonly transport: WindowsTransport, private readonly logPathOverride?: string) {
+    this.logPath = logPathOverride ?? join(dirname(config.helperPath), 'dsh-cua-windows.log')
     this.ready = this.readiness.promise
     void this.ready.catch(() => {})
     this.done = this.run()
@@ -133,7 +133,7 @@ class WindowsHelper {
     }, this.config.connectTimeoutMs)
     try {
       const helperPath = await realpath(this.config.helperPath)
-      this.logPath = join(dirname(helperPath), 'dsh-cua-windows.log')
+      this.logPath = this.logPathOverride ?? join(dirname(helperPath), 'dsh-cua-windows.log')
       const digest = createHash('sha256')
       for await (const chunk of createReadStream(helperPath, { signal: this.startup.signal })) digest.update(chunk as Buffer)
       const runtimeKey = digest.digest('hex')
@@ -217,8 +217,8 @@ class WindowsChannel implements NativeChannel {
   private closeTimer: ReturnType<typeof setTimeout> | undefined
 
   constructor(helper: Promise<WindowsHelper>, config: WindowsClientConfig, pollIntervalMs: number,
-    owner: Owner, transport: WindowsTransport) {
-    this.logPath = join(dirname(config.helperPath), 'dsh-cua-windows.log')
+    owner: Owner, transport: WindowsTransport, logPathOverride?: string) {
+    this.logPath = logPathOverride ?? join(dirname(config.helperPath), 'dsh-cua-windows.log')
     this.stdin = new Writable({
       write: (chunk: Buffer, _encoding, callback) => {
         void this.readiness.promise.then((socket) => {
@@ -377,9 +377,10 @@ export class WindowsNativeRuntime {
    * @param owner Managed subprocess provider.
    * @param pollIntervalMs Clipboard and application-readiness polling interval.
    * @param transport Resolved native Windows or WSL connection method.
+   * @param logPath Shared per-user diagnostic log path; omitted in local tests that read helper-adjacent logs.
    */
   constructor(private readonly owner: Owner, private readonly pollIntervalMs: number,
-    private readonly transport: WindowsTransport = 'pipe') {}
+    private readonly transport: WindowsTransport = 'pipe', private readonly logPath?: string) {}
 
   /**
    * Connect one Agent without transferring process ownership to that Agent.
@@ -391,10 +392,10 @@ export class WindowsNativeRuntime {
     const acquire = async () => {
       if (this.helper?.ended) await this.helper.done
       if (this.disposal) throw new NativeError('NATIVE_CLOSED', 'Windows Computer Use is disposed')
-      if (!this.helper || this.helper.ended) this.helper = new WindowsHelper(this.owner, config, this.transport)
+      if (!this.helper || this.helper.ended) this.helper = new WindowsHelper(this.owner, config, this.transport, this.logPath)
       return this.helper
     }
-    const channel = new WindowsChannel(acquire(), config, this.pollIntervalMs, this.owner, this.transport)
+    const channel = new WindowsChannel(acquire(), config, this.pollIntervalMs, this.owner, this.transport, this.logPath)
     this.channels.add(channel)
     void channel.done.then(() => this.channels.delete(channel), () => this.channels.delete(channel))
     return channel

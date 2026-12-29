@@ -1,4 +1,4 @@
-// Shared-server exception diagnostics remain readable beside the helper executable.
+// Shared-server exception diagnostics remain readable in the per-user cache directory.
 using System.Runtime.ExceptionServices;
 using System.Text;
 
@@ -6,13 +6,16 @@ namespace DeepSeek.Cua.Windows;
 
 internal sealed class NativeExceptionLog : IDisposable
 {
-    private readonly string path = Path.Combine(AppContext.BaseDirectory, "dsh-cua-windows.log");
+    private readonly string directory;
+    private readonly string path;
     private readonly object gate = new();
     private bool writing;
     private bool disposed;
 
     internal NativeExceptionLog()
     {
+        directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DeepSeekHarness", "cua");
+        path = Path.Combine(directory, "dsh-cua-windows.log");
         AppDomain.CurrentDomain.FirstChanceException += FirstChance;
         AppDomain.CurrentDomain.UnhandledException += Unhandled;
         Write("Startup", $"Shared server PID {Environment.ProcessId}");
@@ -33,6 +36,7 @@ internal sealed class NativeExceptionLog : IDisposable
             writing = true;
             try
             {
+                Directory.CreateDirectory(directory);
                 var entry = $"[{DateTimeOffset.UtcNow:O}] {kind} PID={Environment.ProcessId} Thread={Environment.CurrentManagedThreadId}{Environment.NewLine}{value.ToString()}{Environment.NewLine}";
                 File.AppendAllText(path, entry, Encoding.UTF8);
             }

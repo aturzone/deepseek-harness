@@ -35,6 +35,8 @@ Windows x64 的 Desktop 和 npm 安装包在 `native/bin/win-x64` 下自带 help
 
 提供方仍接受 `buildTimeoutMs` 以兼容旧配置，但该字段不再生效。`connectTimeoutMs` 默认 600000，`pollIntervalMs` 默认 25。辅助功能树默认最多读取 2000 个节点、深度 25。一次读取可传入 `maxElements` 和 `maxDepth`。组合包仅在原生 Windows 上加载此提供方。在 WSL 的源码仓库中显式配置提供方时，请指定 `helperPath`；`windowsPowerShellPath` 默认是 `powershell.exe`。WSL 缓存只复制 exe，多文件发布目录不能直接从该缓存启动。
 
+共享服务把启动与未处理异常诊断写入 `%LOCALAPPDATA%\DeepSeekHarness\cua\dsh-cua-windows.log`，不写入 helper 或安装目录。
+
 <a id="interface-semantics"></a>
 ## 接口语义
 
