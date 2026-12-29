@@ -1,10 +1,11 @@
 /** Live/persisted logical-corpus resolution for session-query. */
 
 import type { Context, Fiber } from '@deepseek-ai/cordis'
-import type { Session, SessionEvent, SessionHeader, SessionId , SessionLogOffset } from '@deepseek-ai/dsh-session'
+import { SessionLogOffset, SessionSeq, snapshotSessionEvent } from '@deepseek-ai/dsh-session'
+import type { Session, SessionEvent, SessionHeader, SessionId } from '@deepseek-ai/dsh-session'
 import type SessionPersistence from '@deepseek-ai/dsh-session-persistence'
 import type { SessionPersistenceSnapshot } from '@deepseek-ai/dsh-session-persistence'
-import type { SessionRecord } from './types.ts'
+import type { SessionEventWindow, SessionRecord } from './types.ts'
 import { SessionQueryError } from './config.ts'
 import { readColdSessionLog, type ColdSessionLog } from './cold-read.ts'
 import { assertSessionHeadersCompatible } from './sources.ts'
@@ -127,6 +128,57 @@ export class SessionCorpus {
     }
     signal?.throwIfAborted()
     return snapshot
+  }
+
+  /**
+   * Load one detached raw event window around an exact sequence number.
+   *
+   * A known live target reads only the requested bounded range; a durable
+   * target loads through {@link load} and slices the stored log.
+   * @param sessionId - session to resolve.
+   * @param seq - target event sequence number.
+   * @param before - number of preceding raw events to include.
+   * @param after - number of following raw events to include.
+   * @param signal - optional cancellation for persisted source resolution.
+   * @returns detached header, target snapshot, and bounded raw window.
+   * @throws when the source is absent or has no event at `seq`.
+   */
+  async loadEventWindow(
+    sessionId: SessionId,
+    seq: SessionSeq,
+    before: number,
+    after: number,
+    signal?: AbortSignal,
+  ): Promise<SessionEventWindow> {
+    signal?.throwIfAborted()
+    const live = this._ctx.sessions.get(sessionId)
+    if (live !== undefined) {
+      const startSeq = SessionSeq(Math.max(0, seq - before))
+      const events = await live.readEvents(
+        SessionLogOffset(startSeq),
+        SessionLogOffset(seq + after + 1),
+      )
+      signal?.throwIfAborted()
+      return snapshotEventWindow(
+        sessionId,
+        live.header,
+        live.inheritedEventCount,
+        seq,
+        startSeq,
+        events,
+      )
+    }
+    const loaded = await this.load(sessionId, signal)
+    signal?.throwIfAborted()
+    const startSeq = SessionSeq(Math.max(0, seq - before))
+    return snapshotEventWindow(
+      sessionId,
+      loaded.header,
+      loaded.inheritedEventCount,
+      seq,
+      startSeq,
+      loaded.events.slice(startSeq, seq + after + 1),
+    )
   }
 
   /**
@@ -323,6 +375,33 @@ function snapshotLive(session: Session): LogicalSession {
     inheritedEventCount: session.inheritedEventCount,
     // oxlint-disable-next-line typescript/no-deprecated -- Existing Session history read; migration deferred.
     events: session.snapshotEvents().map(event => structuredClone(event)),
+  }
+}
+
+function snapshotEventWindow(
+  sessionId: SessionId,
+  header: SessionHeader,
+  inheritedEventCount: SessionLogOffset,
+  seq: SessionSeq,
+  startSeq: SessionSeq,
+  events: readonly SessionEvent[],
+): SessionEventWindow {
+  const target = events.find(event => event.seq === seq)
+  const last = events.at(-1)
+  if (target === undefined || last === undefined) {
+    throw new SessionQueryError(
+      `session "${sessionId}" has no event at seq ${seq}`,
+      'SESSION_QUERY_EVENT_NOT_FOUND',
+    )
+  }
+  const targetSnapshot = snapshotSessionEvent(target)
+  return {
+    session: structuredClone(header),
+    inheritedEventCount,
+    target: targetSnapshot,
+    events: events.map(event => event === target ? targetSnapshot : snapshotSessionEvent(event)),
+    startSeq,
+    endSeq: last.seq,
   }
 }
 

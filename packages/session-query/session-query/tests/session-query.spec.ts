@@ -1168,6 +1168,34 @@ describe('session-query exact reads', () => {
     }
   })
 
+  it('reads a live event window without snapshotting the complete live log', async () => {
+    const ctx = await liveContext({ readWindowMax: 1 })
+    const session = await createLiveSession(ctx, { id: brandString<SessionId>('live-window') })
+    session.append('turn/start', { turn: 1 })
+    for (const text of ['one', 'two', 'three', 'four']) {
+      session.append(
+        'user/message',
+        createUserMessage({
+          content: [{ type: 'text', text }], source: { kind: 'user' },
+        }),
+        { surfaceOp: 'append' },
+      )
+    }
+
+    const readSpy = vi.spyOn(session, 'readEvents')
+    const snapshotSpy = vi.spyOn(session, 'snapshotEvents')
+    const result = await ctx.sessionQuery.readEvent({ sessionId: session.id, seq: SessionSeq(2), before: 1, after: 1 })
+
+    expect(readSpy).toHaveBeenCalledTimes(1)
+    expect(readSpy).toHaveBeenCalledWith(SessionLogOffset(1), SessionLogOffset(4))
+    expect(snapshotSpy).not.toHaveBeenCalled()
+    expect([result.startSeq, result.endSeq, result.target.seq]).toEqual([1, 3, 2])
+    expect(result.events.map(event => event.seq)).toEqual([1, 2, 3])
+    expect(result.events[1]).toBe(result.target)
+    readSpy.mockRestore()
+    snapshotSpy.mockRestore()
+  })
+
   it('merges authoritative persistence with live precedence and detects conflicts', async () => {
     const shared = header('shared', 3, { cwd: '/same' })
     const durable = header('durable', 2)

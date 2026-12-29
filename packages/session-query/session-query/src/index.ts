@@ -8,10 +8,8 @@ import { currentSessionMessageProjections } from '@deepseek-ai/dsh-session-forma
 import { Context, Service } from '@deepseek-ai/cordis'
 import {
   type Session,
-  SessionSeq,
   snapshotSessionEvent,
   type SessionId,
-  type SessionSeq as SessionSeqType,
 } from '@deepseek-ai/dsh-session'
 import { validateSessionLog } from '@deepseek-ai/dsh-session-store'
 import type { ProjectionHandle } from '@deepseek-ai/dsh-session-projection'
@@ -378,40 +376,7 @@ export abstract class SessionQueryEngine extends Service {
     const after = this._readWindow('after', request.after)
     const sessionId = request.sessionId
     const seq = request.seq
-    return this._readEvent(sessionId, seq, before, after, signal)
-  }
-
-  private async _readEvent(
-    sessionId: SessionId,
-    seq: SessionSeqType,
-    before: number,
-    after: number,
-    signal?: AbortSignal,
-  ): Promise<SessionEventWindow> {
-    const loaded = await this._corpus.load(sessionId, signal)
-    signal?.throwIfAborted()
-    const target = loaded.events[seq]
-    if (target === undefined || target.seq !== seq) {
-      throw new SessionQueryError(
-        `session "${sessionId}" has no event at seq ${seq}`,
-        'SESSION_QUERY_EVENT_NOT_FOUND',
-      )
-    }
-    const startSeq = SessionSeq(Math.max(0, seq - before))
-    const endSeq = SessionSeq(Math.min(loaded.events.length - 1, seq + after))
-    const targetSnapshot = snapshotSessionEvent(target)
-    const events = loaded.events.slice(startSeq, endSeq + 1)
-      .map(event => event === target
-        ? targetSnapshot
-        : snapshotSessionEvent(event))
-    return {
-      session: structuredClone(loaded.header),
-      inheritedEventCount: loaded.inheritedEventCount,
-      target: targetSnapshot,
-      events,
-      startSeq,
-      endSeq,
-    }
+    return this._corpus.loadEventWindow(sessionId, seq, before, after, signal)
   }
 
   private _readWindow(name: 'before' | 'after', value: number | undefined): number {
