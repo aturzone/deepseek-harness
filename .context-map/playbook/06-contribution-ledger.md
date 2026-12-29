@@ -2139,6 +2139,62 @@ or `dsh-llm-fallbacks` chain was tested end-to-end.
 **Next:** retarget older queue branches to `a27af8b272`; continue source-verified Q&A drain and check follow-up
 threads.
 
+### 2026-12-29 10:00 — scheduled drain: #16886/#16883 Q&A; #16888/#16875 Electron env fix
+
+**Rules.** Re-read `CONTRIBUTING.md`, `.github/issue-management/README.md`, `STYLE.md`, `DRAIN.md` and the latest
+needs list. Upstream master is still `a27af8b272` (local, fork, and remote match). PR access probe unchanged: REST
+`permissions.push=false`, GraphQL `viewerPermission=READ`, CONTRIBUTING blob equals local `9f30e23a6d` with the
+no-external-PR text unchanged; no PR submitted.
+
+**Q&A drain (2).** Answered #16886 (`#discussioncomment-20862077`, Chinese): Desktop's built-in `dsh` command uses
+its installed runtime and the ordinary CLI (`apps/desktop/README.md:66`), while the shipped headless profile disables
+the managed credential store, authorization, and DeepSeek account consumers
+(`packages/bundle/headless/cordis.patch.yml:42-50`), so GUI account login is not reused by default; default model
+resolution reads `agentDefaultModel` (`packages/bundle/headless/src/index.ts:299,337`) whose base default is
+`deepseek-official`/`deepseek-flash` (`packages/bundle/base/cordis.patch.yml:102-106`), while GUI `saveSelection()`
+writes the active profile patch (`packages/core/agent-default-model/src/index.ts:83-95`); restoring stored auth is
+documented at `packages/bundle/headless/README.md:54-73` and using the account model also needs provider
+`deepseek-account`; source-verified on tags `dsh-v0.4.0-rc.1` and master `a27af8b272`, no Windows headless run,
+mark-as-answer invited. Answered #16883 (`#discussioncomment-20862078`, Chinese): the official Harness page carries
+`macIntelUnsupported: "Intel 芯片暂不支持"` and `platformmacOS: "macOS (Apple芯片)"` and links only
+`dsh-latest-macos-arm64.dmg`; the fixed `dsh-latest-macos-x64.dmg` URL still returned HTTP 200 with `Last-Modified:
+2026-10-17` versus arm64 `2026-12-26` and Linux `2026-12-28`; source still declares `mac-x64` packaging
+(`apps/desktop/scripts/package-target.ts:72-75`), a manual Intel workflow (`.github/workflows/macos-intel-package.yml:4-9`)
+with 14-day artifact retention (`:223-251`), the `upload:latest:mac:x64` command
+(`apps/desktop/publishing/README.md:76`), and the publisher target
+(`apps/desktop-publisher/src/desktop-publish-targets.ts:7,14`); product/release choice left to maintainers, no Intel
+Mac run, mark-as-answer invited. Also commented #16832 (`#discussioncomment-20862228`, Chinese) that its zero-usage
+replay clamping matches the existing verified `fix/pi-ai-replay-usage` branch (same root cause as
+#16124/#16187/#16720), with read-only source citations and the limit that old messages without recorded usage remain
+at zero until a later response records usage. Other open Q&A threads were already answered or not source-answerable.
+Legacy rewrite backlog complete; follow-up threads #15978/#16300/#16207 had no new maintainer replies.
+
+**Bug fix — #16888 / #16875 (`ELECTRON_RUN_AS_NODE=1` inherited by Desktop child processes).** Fixed on new branch
+**`fix/target-env-electron-run-as-node` @ `8ecead2f4f`** (off master `a27af8b272`):
+`targetEnvironment()` in `packages/subprocess/subprocess-local/src/runner-launch.ts:300-311` now passes
+`ELECTRON_RUN_AS_NODE: undefined` to `childEnv()` before merging `spec.env`, so ordinary commands and terminals no
+longer inherit the Desktop Host's Electron Node-mode switch; `runnerEnvironment()` still keeps the ambient value so
+the private runner starts as Node, and explicit caller overrides remain (for example `exec-host-local` explicitly
+passes `ELECTRON_RUN_AS_NODE: '1'` for its daemon). Regressions in
+`packages/subprocess/subprocess-local/tests/spawn-runner.spec.ts:327-350` (uppercase plus Windows case-insensitive
+matching) failed when the source change was reverted and pass with it. README EN/ZH and the pairing record updated.
+Verified: `spawn-runner.spec.ts` 41/41 with `runner-launch.ts` at 100% coverage, full subprocess-local suite 390
+passed / 17 skipped (native Windows/containment tests skipped on Linux), pre-push typecheck 5/5, focused oxlint 0,
+`test:docs` 22/22. Commented #16888 (`#discussioncomment-20862192`, Chinese) and #16875 (`#discussioncomment-20862194`,
+English) with citations, verification split, limits, workaround, and branch last. Limits: no live Windows/macOS
+Desktop Electron launch tested.
+
+**Patch queue (#15491):** updated to 34 rows — seven on current master `a27af8b272` (`fix/pi-ai-replay-usage`,
+`fix/timeline-tools-independent-host`, `fix/resolver-builtin-subpath-crash`, `fix/image-budget-nan-guard`,
+`fix/large-base64-image-stack`, `fix/pi-ai-http-402-quota`, `fix/target-env-electron-run-as-node`), 16 rc.1–rc.4,
+one `c6539ebc89`, six fix branches plus the `feat/native-subprocess-exec` feature branch on `e018ed8b99`, and three on
+`22f5e5ba5f`; narrative leads with #16888/#16875.
+
+**Status:** merged upstream = 0.
+
+**Next:** retarget older queue branches to `a27af8b272`; continue source-verified Q&A drain and check follow-up
+threads.
+
 ## Active contributions
 
 | # | Item | Type | Status | Proof / link | Next action |
