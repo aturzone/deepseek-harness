@@ -2240,6 +2240,53 @@ leads with #16711, #12982 row also lists #16924.
 **Next:** retarget older queue branches to `a27af8b272`; continue source-verified Q&A drain and check follow-up
 threads.
 
+### 2026-12-29 18:00 — scheduled drain: #16948 creator-mode Q&A; #16941 native-command environment scrub
+
+**Rules.** Re-read `CONTRIBUTING.md`, `.github/issue-management/README.md`, `STYLE.md`, `DRAIN.md` and the latest
+needs list. Upstream master moved from `a27af8b272` to `c66d095128` (`0.4.1-alpha.1`, +356 commits; local and fork
+`master` fast-forwarded). PR access probe unchanged: REST `permissions.push=false`, GraphQL `viewerPermission=READ`,
+CONTRIBUTING blob equals local `9f30e23a6d` with the no-external-PR text unchanged; no PR submitted.
+
+**Q&A drain (1).** Answered #16948 (`#discussioncomment-20874028`, Chinese): 0.4.1-alpha.1 intentionally removed the
+built-in Creator preset (`cordis`); the release note line simplifies five session modes to Agent Mode, and the
+upgrade guide `docs/upgrade-guide/v0.4.1-alpha.1/session-modes/guide.zh.md` documents the removal and migration.
+Source on tag `dsh-v0.4.1-alpha.1` (`c66d095128`): `packages/bundle/web-app/presets/cordis.patch.yml` is deleted and
+only `ptc`/`chat`/`standard`/`minimal` ship (`packages/bundle/web-app/README.zh.md:143`), default is `ptc`
+(`packages/bundle/web-app/cordis.patch.yml:721-724`), `ptc` displays as Agent Mode and `standard` as Legacy
+(`packages/preset/agent-preset-registry/src/display.ts:20-25`,
+`packages/client/ui-agent-preset/src/client/locales.ts:124,129`). Agent Mode retains `dsh-doc`, `cordis_inspect`
+and `plugin_manager` (`packages/bundle/web-app/README.zh.md:105`), and the create-session-mode / create-plugin
+entries start `ptc` drafts (`packages/client/ui-agent-preset/src/client/index.ts:198-205`, `locales.ts:94-95`).
+Existing Creator sessions and schedules run as Legacy; `cordis` aliases `standard` unless declared
+(`packages/preset/agent-preset-registry/src/index.ts:120-123`). Read-only source/tag verification; no Desktop/Web
+run; mark-as-answer invited. Other open Q&A already answered or not source-answerable; legacy rewrite backlog
+complete; follow-up threads #15978/#16300/#16207 had no new maintainer replies.
+
+**Bug fix — #16941 (Desktop "Open with VS Code" silently fails on Windows).** Fixed on new branch
+**`fix/native-command-run-as-node-env` @ `87760770a1`** (off master `c66d095128`): `runNativeCommand` in
+`packages/util/native-command/src/runner.ts` now passes `execFile` a copy of the Host environment without inherited
+`ELECTRON_RUN_AS_NODE` entries (matched case-insensitively by `withoutRunAsNode()`, shared with `launchDetached()`),
+so PowerShell/Shell-handler native launches from the file menu no longer start Electron applications such as VS
+Code in Node mode while `desktopFiles.open` reports success. Explicit `env` overrides in `launchDetached` still
+apply. Two new tests in `packages/util/native-command/tests/native-command.spec.ts` failed pre-fix (the child saw
+the variable) and pass; native-command suite 106 passed / 1 skipped, `runner.ts` and `detached.ts` 100% coverage,
+package `tsc -b` 0, pre-push typecheck 5/5, focused oxlint 0, `verify-export-jsdoc`, `test:docs` 22/22, README
+EN/ZH pair updated. Commented #16941 (`#discussioncomment-20874161`, English) with citations, verification split,
+limits, and branch last. Limits: no Windows Desktop build run.
+
+**Patch queue (#15491):** updated to 36 rows — one on current master `c66d095128`
+(`fix/native-command-run-as-node-env`), eight on previous master `a27af8b272`
+(`fix/pi-ai-replay-usage`, `fix/timeline-tools-independent-host`, `fix/resolver-builtin-subpath-crash`,
+`fix/image-budget-nan-guard`, `fix/large-base64-image-stack`, `fix/pi-ai-http-402-quota`,
+`fix/target-env-electron-run-as-node`, `fix/session-query-live-read-event`), three on `22f5e5ba5f`, six fix branches
+plus the `feat/native-subprocess-exec` feature branch on `e018ed8b99`, one on `c6539ebc89`, and 16 rc.1–rc.4;
+narrative leads with #16941 and #16711 is marked as on previous master.
+
+**Status:** merged upstream = 0.
+
+**Next:** retarget older queue branches to `c66d095128`; continue source-verified Q&A drain and check follow-up
+threads.
+
 ## Active contributions
 
 | # | Item | Type | Status | Proof / link | Next action |
