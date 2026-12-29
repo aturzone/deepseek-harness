@@ -2195,6 +2195,51 @@ one `c6539ebc89`, six fix branches plus the `feat/native-subprocess-exec` featur
 **Next:** retarget older queue branches to `a27af8b272`; continue source-verified Q&A drain and check follow-up
 threads.
 
+### 2026-12-29 14:00 — scheduled drain: #16711 session-query live window fix; #16924 duplicate commented; no separate Q&A
+
+**Rules.** Re-read `CONTRIBUTING.md`, `.github/issue-management/README.md`, `STYLE.md`, `DRAIN.md` and the latest
+needs list. Upstream master is still `a27af8b272` (local, fork, and remote match). PR access probe unchanged: REST
+`permissions.push=false`, GraphQL `viewerPermission=READ`, CONTRIBUTING blob equals local `9f30e23a6d` with the
+no-external-PR text unchanged; no PR submitted.
+
+**Q&A drain (0 new).** No new source-answerable Q&A thread: #16921 (new, WSL `dsh web` OOM at ~2 GiB) already has a
+community heap-limit diagnosis and needs the reporter's session/log data; #9949 has existing source-backed answers
+and a new "never fixed" comment; #8722 was already answered with `fix/websocket-close-transport-codes`; #14132 has
+maintainer/community root-cause analysis. Legacy rewrite backlog complete; follow-up threads #15978/#16300/#16207
+had no new maintainer replies.
+
+**Bug fix — #16711 (`session-query` `readEvent` cloned the full live log).** Fixed on new branch
+**`fix/session-query-live-read-event` @ `457b4f4d7d`** (off master `a27af8b272`): `SessionQueryEngine.readEvent` now
+delegates to new `SessionCorpus.loadEventWindow()` (`packages/session-query/session-query/src/corpus.ts:146-177`,
+`packages/session-query/session-query/src/index.ts:374-379`), which for a known live session calls
+`live.readEvents(SessionLogOffset(startSeq), SessionLogOffset(seq + after + 1))` and snapshots only that bounded
+window, while cold sessions still load through `load()` and slice the persisted log; the helper
+`snapshotEventWindow()` (`corpus.ts:381-406`) preserves the shared target snapshot, `endSeq` from the last returned
+event, abort checks, and `SESSION_QUERY_EVENT_NOT_FOUND`. Regression
+`reads a live event window without snapshotting the complete live log`
+(`packages/session-query/session-query/tests/session-query.spec.ts:1171-1197`) asserts one bounded `readEvents(1, 4)`
+call and no `snapshotEvents()` call; it failed on master (`readEvents` called 0 times) and passes. Verified:
+session-query suite 5 files 112/112, `corpus.ts` and `index.ts` 100% coverage, package `tsc -b` 0, pre-push typecheck
+5/5, focused oxlint 0, `test:docs` 22/22; README EN/ZH and pairing updated. Commented #16711
+(`#discussioncomment-20868099`, English) with citations, verification split, limits, and branch last. Limits: no
+407,792-event live session or browser latency measurement; no Windows reproduction.
+
+**Duplicate report.** Commented #16924 (`#discussioncomment-20868113`, Chinese) with the existing verified
+`fix/large-base64-image-stack` branch @ `605a1c4395` (same `CANONICAL_BASE64` regex stack overflow as #12982; 5 MiB
+tests in `mcp-client.spec.ts:490` and `content.spec.ts:112`; branch unchanged, prior checks not rerun).
+
+**Patch queue (#15491):** updated to 35 rows — eight on current master `a27af8b272`
+(`fix/pi-ai-replay-usage`, `fix/timeline-tools-independent-host`, `fix/resolver-builtin-subpath-crash`,
+`fix/image-budget-nan-guard`, `fix/large-base64-image-stack`, `fix/pi-ai-http-402-quota`,
+`fix/target-env-electron-run-as-node`, `fix/session-query-live-read-event`), 16 rc.1–rc.4, one `c6539ebc89`, six fix
+branches plus the `feat/native-subprocess-exec` feature branch on `e018ed8b99`, and three on `22f5e5ba5f`; narrative
+leads with #16711, #12982 row also lists #16924.
+
+**Status:** merged upstream = 0.
+
+**Next:** retarget older queue branches to `a27af8b272`; continue source-verified Q&A drain and check follow-up
+threads.
+
 ## Active contributions
 
 | # | Item | Type | Status | Proof / link | Next action |
