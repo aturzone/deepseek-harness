@@ -36,6 +36,8 @@ Load the provider in the same composition as its consumers. It has no config fie
 - name: '@deepseek-ai/dsh-bash-local'
 ```
 
+Children start from the scrubbed parent environment. An inherited `ELECTRON_RUN_AS_NODE` mode switch is removed from target commands and terminals: Desktop runs the Host under that switch, and leaving it in starts Electron programs launched from a shell as Node. An explicit caller `env` can still set the switch for a target, and the private runner keeps the ambient value so an Electron-hosted Host starts it in Node mode.
+
 ### Resolving executables
 
 Absolute executable paths are verified; bare names resolve against the scrubbed PATH with platform-aware executable extensions (`.COM`/`.EXE`/`.BAT`/`.CMD` on Windows). Relative paths containing separators are rejected — provide an absolute path or a bare PATH name — and relative PATH entries resolve from the host process cwd.

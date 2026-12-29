@@ -324,6 +324,31 @@ describe('runner launch inputs', () => {
     }
   })
 
+  it('removes an inherited Electron Node-mode switch from targets but keeps explicit overrides and the runner bootstrap', () => {
+    vi.stubEnv('ELECTRON_RUN_AS_NODE', '1')
+    try {
+      expect(Object.hasOwn(targetEnvironment(spec), 'ELECTRON_RUN_AS_NODE')).toBe(false)
+      expect(runnerEnvironment('/tmp/request').ELECTRON_RUN_AS_NODE).toBe('1')
+      expect(targetEnvironment({ ...spec, env: { ELECTRON_RUN_AS_NODE: '1' } }))
+        .toMatchObject({ ELECTRON_RUN_AS_NODE: '1' })
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+
+  it('removes an inherited Electron Node-mode switch case-insensitively on Windows hosts', () => {
+    vi.stubEnv('electron_run_as_node', '1')
+    const platform = vi.spyOn(process, 'platform', 'get').mockReturnValue('win32')
+    try {
+      expect(Object.keys(targetEnvironment(spec)).filter(key => key.toUpperCase() === 'ELECTRON_RUN_AS_NODE')).toEqual([])
+      expect(targetEnvironment({ ...spec, env: { electron_run_as_node: '1' } }))
+        .toMatchObject({ electron_run_as_node: '1' })
+    } finally {
+      platform.mockRestore()
+      vi.unstubAllEnvs()
+    }
+  })
+
   it('validates every Node-baseline NUL location before launch', () => {
     expect(targetEnvironment(spec)).toMatchObject({ EXPLICIT: 'yes' })
     expect(targetEnvironment({ ...spec, env: { '=C:': 'C:\\target' } }))

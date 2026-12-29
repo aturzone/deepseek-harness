@@ -36,6 +36,8 @@ kind: "package-reference"
 - name: '@deepseek-ai/dsh-bash-local'
 ```
 
+子进程从清理后的父环境启动。继承来的 `ELECTRON_RUN_AS_NODE` 模式开关会从目标命令与终端中移除：Desktop 在该开关下运行 Host，如果它继续留在子进程里，从 shell 启动的 Electron 程序会以 Node 模式启动。调用方显式传入的 `env` 仍可为某个目标设置该开关；私有 runner 保留环境中的该值，使 Electron 宿主中的 Host 能以 Node 模式启动它。
+
 ### 解析可执行文件
 
 绝对可执行文件路径会被验证；裸名称根据清理后的 PATH 并以平台感知的可执行文件扩展名（Windows 上为 `.COM`/`.EXE`/`.BAT`/`.CMD`）解析。含分隔符的相对路径会被拒绝——请提供绝对路径或裸 PATH 名称——相对 PATH 条目从宿主进程 cwd 解析。

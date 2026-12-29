@@ -304,8 +304,11 @@ export function targetEnvironment(
     validateNoNullByte(index === 0 ? 'file' : `args[${String(index - 1)}]`, value, true)
   })
   validateNoNullByte('options.cwd', spec.cwd)
+  // Desktop runs the Host under ELECTRON_RUN_AS_NODE=1; remove that inherited
+  // mode from targets while preserving an explicit caller override.
   const env = Object.fromEntries(
-    Object.entries(childEnv(spec.env)).filter((entry): entry is [string, string] => entry[1] !== undefined),
+    Object.entries(childEnv({ ELECTRON_RUN_AS_NODE: undefined, ...spec.env }))
+      .filter((entry): entry is [string, string] => entry[1] !== undefined),
   )
   for (const [key, value] of Object.entries(env)) {
     validateNoNullByte(`options.env['${key}']`, key)
