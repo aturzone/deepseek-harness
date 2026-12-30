@@ -2365,6 +2365,53 @@ three on `22f5e5ba5f`, six fix branches plus the `feat/native-subprocess-exec` f
 **Next:** retarget older queue branches to `c66d095128`; continue source-verified Q&A drain and check follow-up
 threads (recheck #16964/#16975 for maintainer direction).
 
+### 2026-12-30 14:00 — scheduled drain: #8368 PTC wait-time Q&A; #17046 session-disposal list fix
+
+**Rules.** Re-read `CONTRIBUTING.md`, `.github/issue-management/README.md`, `STYLE.md`, `DRAIN.md` and the latest
+needs list. Upstream master remains `c66d095128` (`0.4.1-alpha.1`). PR access probe unchanged: REST
+`permissions.push=false`, GraphQL `viewerPermission=READ`, CONTRIBUTING blob equals local `9f30e23a6d` with the
+no-external-PR text unchanged; no PR submitted.
+
+**Q&A drain (1 new).** Answered #8368 (`#discussioncomment-20907090`, Chinese): the PTC `run_code` elapsed deadline
+counts nested `ask_user_question` waits; defaults are `timeoutMs: 120000` / `maxTimeoutMs: 600000`
+(`packages/ptc-runtime/ptc-runtime-node/src/config.ts:47-48`), the deadline explicitly includes nested tool and
+approval waits (`packages/ptc-runtime/ptc-runtime-node/README.md:52,109`), expiry formats
+`execution timed out during execution (120000ms)` (`src/worker.ts:128-131`) and the root program result becomes
+`CodeRunFailedError` at `packages/core/tool-registry-ptc/src/ptc.ts:908` while the nested ask ends `ASK_ABORTED`
+(`packages/interaction/user-questions/src/index.ts:70-74,336-338`); whether human waits consume the program budget is
+an open design item (`.agents/notes/implemented/architecture/2026-09-11-sandboxed-node-ptc-runtime.md:54-58`,
+`packages/ptc-runtime/ptc-runtime-node/README.md:237`). Workarounds: raise `timeoutMs` to 600000, configure
+`tool-ask-user` `mode: timed` and use `timeout: -1`
+(`packages/interaction/tool-ask-user/src/timed.ts:196-208`, `README.md:40,44`), or ask as a top-level tool call.
+Read-only source verification on `c66d095128`, no Desktop repro, mark-as-answer invited. Other open Q&A already
+answered or not source-answerable (#17016 community answer correctly traces `writableRoots` appending `/tmp` and
+`tmpdir()`; #17023 screenshot-only settings menu gating; #17024 TCC permission storm needs logs, same family as
+#15737; #13010 maintainer-answered). Legacy rewrite backlog complete; follow-up threads #15978/#16300/#16207 had no
+new maintainer replies.
+
+**Bug fix.** Fixed #17046 on new branch `fix/session-disposed-list-row` @ `9f41f2e867` (off master `c66d095128`):
+`session/disposed` no longer emits `api-session/removed` for stored Sessions; it republishes the summary through
+`api-session/added` with `agentAvailable: false` and `running: false`
+(`packages/api/session-controller/src/index.ts:172-183`), so the Client keeps sidebar rows when the Host list still
+returns the cold Session; in-memory Sessions without `ctx.get('sessionPersistence')` still emit `api-session/removed`.
+The old path emitted `removed` (`index.ts:172-174` on master) and the Client dropped non-subagent rows
+(`packages/api/session-controller/src/client/sessions/manager.ts:673-680,833-834`) even though `list()` still returned
+persisted cold Sessions (`packages/api/session-controller/src/list.ts:95-127`). New `session-disposal.host.spec.ts`
+(2 tests) failed pre-fix on the durable case and passes; session-controller suite 54 files 1178/1178 passes,
+repository typecheck 5/5, focused oxlint 0, changed-file branch coverage 100% (single-file coverage filter leaves only
+pre-existing uncovered `index.ts:316`). Commented #17046 (`#discussioncomment-20907167`, Chinese); no Windows Desktop
+or third-party-plugin session was reproduced.
+
+**Patch queue (#15491):** updated to 38 rows — three on current master `c66d095128`
+(`fix/native-command-run-as-node-env`, `fix/cua-windows-log-outside-helper`, `fix/session-disposed-list-row`), eight
+on previous master `a27af8b272`, three on `22f5e5ba5f`, six fix branches plus the `feat/native-subprocess-exec`
+feature branch on `e018ed8b99`, one on `c6539ebc89`, and 16 rc.1–rc.4; narrative leads with #17046.
+
+**Status:** merged upstream = 0.
+
+**Next:** retarget older queue branches to `c66d095128`; continue source-verified Q&A drain and check follow-up
+threads.
+
 ## Active contributions
 
 | # | Item | Type | Status | Proof / link | Next action |
