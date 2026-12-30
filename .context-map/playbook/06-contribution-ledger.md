@@ -2412,6 +2412,43 @@ feature branch on `e018ed8b99`, one on `c6539ebc89`, and 16 rc.1–rc.4; narrati
 **Next:** retarget older queue branches to `c66d095128`; continue source-verified Q&A drain and check follow-up
 threads.
 
+### 2026-12-30 18:00 — scheduled drain: #17067 auto-review empty-placeholder fix; no new answerable Q&A
+
+**Rules.** Re-read `CONTRIBUTING.md`, `.github/issue-management/README.md`, `STYLE.md`, `DRAIN.md` and the latest
+needs list. Upstream master remains `c66d095128` (`0.4.1-alpha.1`; live GitHub commit matches local and fork master).
+PR access probe unchanged: REST `permissions.push=false`, GraphQL `viewerPermission=READ`, CONTRIBUTING blob equals
+local `9f30e23a6d` with the no-external-PR text unchanged; no PR submitted.
+
+**Q&A drain (0 new).** No open unanswered Q&A was newly answerable from source: #17067 is a bug report (fixed below);
+#16974 is a security contract proposal with its own PoC patch and no question (maintainer call); #16964, #16855,
+#16921, #17023, #17016, and #14674 already have source-backed community/maintainer answers; #17024 needs macOS logs;
+#17059 asks admins to delete a retracted post; older open threads were already answered or need maintainer decisions.
+Legacy rewrite backlog complete; follow-up threads #15978/#16300/#16207 had no new maintainer replies.
+
+**Bug fix.** Fixed #17067 on new branch `fix/auto-review-empty-system-event` @ `949653d3e9` (off master `c66d095128`):
+`resolveTranscriptNodes()` and `resolveCompactionSpan()` now skip empty `system/message`, `developer/message`, and
+`assistant/message` placeholder events that intentionally derive no message (`deriveEventMessage()` returns `null` at
+`packages/core/session/src/surface.ts:138-142`; system-prompt admission reserves/clears such nodes at
+`packages/core/system-prompt/src/index.ts:876-888`; auto-review facts tracks them in `activeNodes` at
+`packages/experimental/auto-review/src/facts.ts:505`), while absent or non-message events still fail closed with
+`MISSING_TRANSCRIPT_EVENT` (`packages/experimental/auto-review/src/context.ts:182-187,222-229`). Regressions in
+`packages/experimental/auto-review/tests/context.spec.ts:307-334,369-382` and
+`packages/experimental/auto-review/tests/auto-review.spec.ts:868-884` failed pre-fix (`produced no message` / tool
+error) and pass after; auto-review suite 14 files / 195 tests pass, `context.ts` 100% coverage, repository typecheck
+5/5, focused oxlint 0, `test:docs` 22/22, README EN/ZH pair and pairing record updated. Commented #17067
+(`#discussioncomment-20913999`, Chinese). No Windows Desktop or reporter session log was reproduced.
+
+**Patch queue (#15491):** updated to 39 rows — four on current master `c66d095128`
+(`fix/native-command-run-as-node-env`, `fix/cua-windows-log-outside-helper`, `fix/session-disposed-list-row`,
+`fix/auto-review-empty-system-event`), eight on previous master `a27af8b272`, three on `22f5e5ba5f`, six fix branches
+plus the `feat/native-subprocess-exec` feature branch on `e018ed8b99`, one on `c6539ebc89`, and 16 rc.1–rc.4;
+narrative leads with #17067.
+
+**Status:** merged upstream = 0.
+
+**Next:** retarget older queue branches to `c66d095128`; continue source-verified Q&A drain and check follow-up
+threads.
+
 ## Active contributions
 
 | # | Item | Type | Status | Proof / link | Next action |
