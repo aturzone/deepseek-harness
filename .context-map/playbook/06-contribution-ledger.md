@@ -2328,6 +2328,43 @@ three on `22f5e5ba5f`, six fix branches plus the `feat/native-subprocess-exec` f
 **Next:** retarget older queue branches to `c66d095128`; continue source-verified Q&A drain and check follow-up
 threads.
 
+### 2026-12-30 10:00 — scheduled drain: #16976 eager whole-log restore Q&A; no bug fix (memory guard)
+
+**Rules.** Re-read `CONTRIBUTING.md`, `.github/issue-management/README.md`, `STYLE.md`, `DRAIN.md` and the latest
+needs list. Upstream master remains `c66d095128` (`0.4.1-alpha.1`). PR access probe unchanged: REST
+`permissions.push=false`, GraphQL `viewerPermission=READ`, CONTRIBUTING blob equals local `9f30e23a6d` with the
+no-external-PR text unchanged; no PR submitted.
+
+**Q&A drain (1 new).** Answered #16976 (`#discussioncomment-20900394`, English) with a source-backed explanation of
+Desktop host OOM on very large sessions: cold JSONL reads decode the whole file and every zstd frame
+(`packages/session/session-persistence-jsonl/src/index.ts:1043,1052,1256-1275`), events live in one array
+(`packages/core/session-data/src/data-array.ts:31,43`; `packages/session/session-data-persisted/src/data.ts:2`),
+restore replays the full log through surface validation (`packages/core/session-store/src/index.ts:242-266`), and
+the live Agent remains in `ctx.agents` (`packages/api/session-controller/src/agent.ts:278-280,315-320`) with no idle
+eviction found; `preparedSessionCacheSize` (default 5) bounds only the cold observation cache
+(`packages/session-query/session-query/src/config.ts:12,25`, `src/index.ts:127-136`, `README.md:62`); the Desktop
+Host child spawn argv/env show no `--max-old-space-size` mapping (`apps/desktop/src/host-process.ts:261-274`,
+`apps/desktop/src/node-environment.ts:12-17`); archiving huge session directories stays the confirmed workaround,
+windowed loading/idle disposal left to maintainers; read-only source verification on `c66d095` and tag
+`dsh-v0.4.0-rc.1` (identical paths/lines; only one unrelated line differs in the JSONL file), no 117 MB zstd repro
+or Windows Desktop run, mark-as-answer invited. #16975 already has Kebabist's source-backed answer with the
+`maxSpillBytes: 1` workaround; #16964 already has Im-Hsn's source-backed update-coordinator diagnosis; other open
+Q&A already answered or not source-answerable. Legacy rewrite backlog complete; follow-up threads
+#15978/#16300/#16207 had no new maintainer replies.
+
+**Bug fix — skipped (memory guard).** `free -m` swap used stayed 8.7–10.1 GB (>8 GB guard; available 4.5–9.3 GB)
+throughout the run, so no heavy test/build command ran and no unverified branch was pushed. No queue change.
+
+**Patch queue (#15491):** unchanged at 37 rows — two on current master `c66d095128`
+(`fix/native-command-run-as-node-env`, `fix/cua-windows-log-outside-helper`), eight on previous master `a27af8b272`,
+three on `22f5e5ba5f`, six fix branches plus the `feat/native-subprocess-exec` feature branch on `e018ed8b99`, one on
+`c6539ebc89`, and 16 rc.1–rc.4.
+
+**Status:** merged upstream = 0.
+
+**Next:** retarget older queue branches to `c66d095128`; continue source-verified Q&A drain and check follow-up
+threads (recheck #16964/#16975 for maintainer direction).
+
 ## Active contributions
 
 | # | Item | Type | Status | Proof / link | Next action |
