@@ -215,6 +215,45 @@ describe('snapshots and diffs', () => {
     expect(run.mock.calls.every(([args]) => args[0] === 'config')).toBe(true)
   })
 
+  it('removes incomplete loose objects left by a failed snapshot and keeps completed ones', async () => {
+    const cwd = await scratchDir('dsh-git-partial-', cleanups)
+    git(cwd, 'init', '-q', '-b', 'main')
+    const { git: runnerGit } = await runner()
+    const workspace = (await locateGitWorkspace(runnerGit, cwd, objectsIn(await scratchDir('dsh-git-store-', cleanups)), signal))!
+    const objects = workspace.env.GIT_OBJECT_DIRECTORY as string
+    await mkdir(join(objects, 'ab'))
+    const complete = join(objects, 'ab', 'complete')
+    await writeFile(complete, 'object')
+    const passThrough = runnerGit.run.bind(runnerGit)
+    vi.spyOn(runnerGit, 'run').mockImplementation(async (args, options) => {
+      if (args.includes('add')) {
+        await writeFile(join(objects, 'tmp_obj_partial'), 'incomplete')
+        throw new Error('git add timed out after 30ms')
+      }
+      return passThrough(args, options)
+    })
+    await expect(snapshotTree(runnerGit, workspace, signal)).rejects.toThrow('timed out after 30ms')
+    expect((await readdir(objects)).sort()).toEqual(['ab'])
+    expect(await readFile(complete, 'utf8')).toBe('object')
+  })
+
+  it('reports the snapshot failure when incomplete-object cleanup cannot run', async () => {
+    const cwd = await scratchDir('dsh-git-cleanup-failed-', cleanups)
+    git(cwd, 'init', '-q', '-b', 'main')
+    const { git: runnerGit } = await runner()
+    const store = await scratchDir('dsh-git-store-', cleanups)
+    const workspace = (await locateGitWorkspace(runnerGit, cwd, objectsIn(store), signal))!
+    const blocked = join(store, 'blocked')
+    await writeFile(blocked, 'not a directory')
+    const passThrough = runnerGit.run.bind(runnerGit)
+    vi.spyOn(runnerGit, 'run').mockImplementation(async (args, options) => {
+      if (args.includes('add')) throw new Error('git add failed')
+      return passThrough(args, options)
+    })
+    await expect(snapshotTree(runnerGit, { ...workspace, env: { ...workspace.env, GIT_OBJECT_DIRECTORY: blocked } }, signal))
+      .rejects.toThrow('git add failed')
+  })
+
   it('snapshots a repository whose index holds unmerged entries without touching that index', async () => {
     const cwd = await scratchDir('dsh-git-conflict-', cleanups)
     git(cwd, 'init', '-q', '-b', 'main')

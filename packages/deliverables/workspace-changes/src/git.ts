@@ -1,5 +1,5 @@
 /** Git working-tree snapshots, tree diffs, and ignore checks through the subprocess capability. */
-import { copyFile, mkdir, mkdtemp, rm } from 'node:fs/promises'
+import { copyFile, mkdir, mkdtemp, readdir, rm } from 'node:fs/promises'
 import { join, relative, resolve } from 'node:path'
 import type { SubprocessRuntime } from '@deepseek-ai/dsh-subprocess'
 import { parseNumstat, type NumstatEntry } from './numstat.ts'
@@ -111,6 +111,15 @@ export interface GitWorkspace {
 /** Whether a filesystem error names a missing path. */
 function isMissing(error: unknown): boolean {
   return typeof error === 'object' && error !== null && (error as { code?: unknown }).code === 'ENOENT'
+}
+
+/** Remove incomplete loose-object files a terminated or failed git write left in the private object store. */
+async function discardIncompleteObjects(directory: string | undefined): Promise<void> {
+  if (directory === undefined) return
+  const entries = await readdir(directory)
+  await Promise.all(entries
+    .filter(name => name.startsWith('tmp_obj_'))
+    .map(name => rm(join(directory, name), { force: true })))
 }
 
 /**
@@ -241,6 +250,14 @@ export async function snapshotTree(git: GitRunner, workspace: GitWorkspace, sign
     if (drivers.size > 0 && !(await renormalize(git, options, overrides, drivers))) return null
     // write-tree can recheck file content when index timestamps are ambiguous.
     return ok(await git.run([...overrides, 'write-tree'], options), 'git write-tree').stdout.trim()
+  } catch (error: unknown) {
+    try {
+      await discardIncompleteObjects(workspace.env.GIT_OBJECT_DIRECTORY)
+    } catch (cleanupError: unknown) {
+      // The snapshot failure is the actionable error; incomplete-object cleanup is best effort.
+      void cleanupError
+    }
+    throw error
   } finally {
     await rm(scratch, { recursive: true, force: true })
   }
