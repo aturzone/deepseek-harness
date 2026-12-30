@@ -7,6 +7,7 @@ import { liveConfig } from '../../../settings/settings/tests/live-config.ts'
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import {
   createAssistantMessage,
+  createSystemMessage,
   createUserMessage,
   ToolCallId,
   type GenerateOptions,
@@ -862,6 +863,24 @@ describe('Auto mode gate', () => {
         })
       })
       expect(failure?.message).toContain('adapter crashed')
+    })
+
+    it('reviews normally when active transcript nodes include an empty system message placeholder', async () => {
+      const h = await mount()
+      const agent = await h.agent('empty-system-placeholder', { never: true })
+      agent.session.append('system/message', { turn: 0, step: 0, message: createSystemMessage('') }, { surfaceOp: 'append' })
+      appendResponse(agent.session, 'c1')
+      h.adapter.reviews.push(verdictChunks({ index: 1, ...ALLOW }))
+      const result = await executeToolFixture(h.ctx, {
+        callId: ToolCallId('c1'),
+        name: 'probe',
+        arguments: {},
+        agent,
+        signal: new AbortController().signal,
+      })
+      expect(result.isError).toBe(false)
+      expect(h.runs.get('probe')).toBe(1)
+      expect(reviewRecords(events(agent))).toMatchObject([{ kind: 'reviewed' }])
     })
 
     it('fails closed with MISSING_TRANSCRIPT_EVENT when a referenced event cannot be resolved', async () => {

@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import { HarnessError } from '@deepseek-ai/dsh-error'
 import {
+  createAssistantMessage,
   createDeveloperMessage,
   createSystemMessage,
   createUserMessage,
@@ -302,6 +303,35 @@ describe('resolveTranscriptNodes & resolveCompactionSpan', () => {
       expect((nodes[0]!.message.content[1] as { offloaded?: boolean }).offloaded).toBeUndefined()
       expect(nodes[0]!.message.content[2]).toMatchObject({ type: 'image', offloaded: true })
 
+      // Empty message placeholders produce no transcript node; non-empty nodes remain in order.
+      const emptySys = session.append('system/message', { turn: 0, step: 0, message: createSystemMessage('') }, { surfaceOp: 'append' })
+      const emptyDev = session.append('developer/message', {
+        turn: 1,
+        step: 1,
+        message: createDeveloperMessage({ content: [], source: { kind: 'tool-registry' } }),
+      }, { surfaceOp: 'append' })
+      const emptyAssistant = session.append('assistant/message', {
+        turn: 1,
+        step: 1,
+        stream: [],
+        message: createAssistantMessage({ content: [], source: { provider: 'test', model: 'm' } }),
+      }, { surfaceOp: 'append' })
+      events.set(emptySys.seq, emptySys)
+      events.set(emptyDev.seq, emptyDev)
+      events.set(emptyAssistant.seq, emptyAssistant)
+      const withoutPlaceholders = resolveTranscriptNodes(
+        [
+          { kind: 'system', seq: emptySys.seq },
+          { kind: 'developer', seq: emptyDev.seq },
+          { kind: 'user', seq: u1.seq, id: imgMsg.id, speaker: 'user' },
+          { kind: 'assistant', seq: emptyAssistant.seq, id: emptyAssistant.data.message.id },
+        ],
+        events,
+        {},
+      )
+      expect(withoutPlaceholders).toHaveLength(1)
+      expect(withoutPlaceholders[0]!.message).toMatchObject({ role: 'user' })
+
       // Missing event and non-message event fail loud with MISSING_TRANSCRIPT_EVENT.
       const missingRef: ActiveNodeRef[] = [{ kind: 'system', seq: SessionSeq(999) }]
       expect(() => resolveTranscriptNodes(missingRef, events, {})).toThrow(
@@ -335,6 +365,20 @@ describe('resolveTranscriptNodes & resolveCompactionSpan', () => {
         hasTrusted: false,
       }, events, {})
       expect(spanWithSys.system?.role).toBe('system')
+
+      // An empty system placeholder resolves to no system message rather than failing.
+      const emptySpanSystem = session.append('system/message', { turn: 0, step: 0, message: createSystemMessage('') }, { surfaceOp: 'append' })
+      events.set(emptySpanSystem.seq, emptySpanSystem)
+      const spanEmptySys = resolveCompactionSpan({
+        compactionId: 'c1-empty-sys',
+        prevCompactionId: null,
+        summarySeq: SessionSeq(10),
+        headerSeqs: [],
+        systemSeq: emptySpanSystem.seq,
+        nodes: [],
+        hasTrusted: false,
+      }, events, {})
+      expect(spanEmptySys.system).toBeUndefined()
 
       // Missing or non-message systemSeq fails loud with MISSING_TRANSCRIPT_EVENT.
       expect(() => resolveCompactionSpan({

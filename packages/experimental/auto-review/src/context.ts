@@ -27,6 +27,14 @@ const CACHED_EVENT_TYPES: ReadonlySet<string> = new Set([
   'assistant/message',
 ])
 
+/** Message events whose empty payloads retain a surface position without a wire message. */
+const MESSAGE_EVENT_TYPES: ReadonlySet<string> = new Set([
+  'system/message',
+  'developer/message',
+  'user/message',
+  'assistant/message',
+])
+
 /** Mark depth-first image indexes as offloaded, matching `image/offload` projection semantics. */
 function offloadImages(content: readonly ContentBlock[], indexes: readonly number[]): ContentBlock[] {
   let image = 0
@@ -151,8 +159,9 @@ export function resolveToolHistory(
 /**
  * Resolve lightweight node references into transcript nodes using cached or
  * asynchronously fetched events, applying any recorded `image/offload` state.
- * Fails loudly with {@link MISSING_TRANSCRIPT_EVENT} if any referenced event
- * is absent or produces no message.
+ * Empty message placeholders produce no transcript node and are skipped; fails
+ * loudly with {@link MISSING_TRANSCRIPT_EVENT} if any referenced event is absent
+ * or is not a message event.
  * @param refs - ordered node references.
  * @param events - resolved session events by seq.
  * @param imageOffloads - offloaded image indexes by stringified seq.
@@ -171,6 +180,7 @@ export function resolveTranscriptNodes(
     }
     const derived = deriveEventMessage(event)
     if (derived === null) {
+      if (MESSAGE_EVENT_TYPES.has(event.type)) continue
       throw new HarnessError(
         `auto-review: transcript event at seq ${ref.seq} (${event.type}) produced no message`,
         MISSING_TRANSCRIPT_EVENT,
@@ -209,13 +219,14 @@ export function resolveCompactionSpan(
       throw new HarnessError(`auto-review: system event at seq ${block.systemSeq} could not be resolved`, MISSING_TRANSCRIPT_EVENT)
     }
     const derived = deriveEventMessage(systemEvent)
-    if (derived === null) {
+    if (derived !== null) {
+      system = derived
+    } else if (!MESSAGE_EVENT_TYPES.has(systemEvent.type)) {
       throw new HarnessError(
         `auto-review: system event at seq ${block.systemSeq} (${systemEvent.type}) produced no message`,
         MISSING_TRANSCRIPT_EVENT,
       )
     }
-    system = derived
   }
   const tools = resolveToolHistory(block.headerSeqs, block.nodes, events)
   const nodes = resolveTranscriptNodes(block.nodes, events, imageOffloads)
