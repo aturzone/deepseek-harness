@@ -170,7 +170,16 @@ export class SessionController extends TypertRemoteService {
       ctx.emit('api-session/added', this.listState.summaryFor(session))
     })
     ctx.on('session/disposed', (session) => {
-      ctx.emit('api-session/removed', session.id)
+      // A stored Session stays listable as an unavailable row; an in-memory Session leaves the list.
+      if (ctx.get('sessionPersistence') === undefined) {
+        ctx.emit('api-session/removed', session.id)
+        return
+      }
+      ctx.emit('api-session/added', {
+        ...this.listState.summaryFor(session),
+        agentAvailable: false,
+        running: false,
+      })
     })
     const publishAgentAvailability = ({ agent }: { agent: Agent }): undefined => {
       if (ctx.sessions.get(agent.id) === agent.session) {
