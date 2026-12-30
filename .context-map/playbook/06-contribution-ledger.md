@@ -2449,6 +2449,41 @@ narrative leads with #17067.
 **Next:** retarget older queue branches to `c66d095128`; continue source-verified Q&A drain and check follow-up
 threads.
 
+### 2026-12-30 22:00 — scheduled drain: #17061 workspace-changes partial-object cleanup
+
+**Rules.** Re-read `CONTRIBUTING.md`, `.github/issue-management/README.md`, `STYLE.md`, `DRAIN.md` and the latest
+needs list. Upstream master remains `c66d095128` (`0.4.1-alpha.1`; live GitHub commit matches local and fork master).
+PR access probe unchanged: REST `permissions.push=false`, GraphQL `viewerPermission=READ`, CONTRIBUTING blob equals
+local `9f30e23a6d` with the no-external-PR text unchanged; no PR submitted.
+
+**Q&A drain (0 new).** No open unanswered Q&A was newly answerable from source: #8368 was already answered by us at
+14:00 and the asker's later follow-up reproduced on 0.4.1-alpha.1; #17059 is a retracted report asking admins to
+delete the thread; #17023, #17016, #14674, and #13010 already have source-backed community/maintainer answers; #17024
+needs macOS logs; #16974 is a security contract proposal for maintainers; older open threads already answered or not
+source-answerable. Legacy rewrite backlog complete; follow-up threads #15978/#16300/#16207 had no new maintainer
+replies.
+
+**Bug fix.** Fixed #17061 on new branch `fix/workspace-changes-partial-objects` @ `03217f1d85` (off master `c66d095128`):
+`snapshotTree()` now removes incomplete `tmp_obj_*` loose-object files that a terminated or failed git write left in
+the Session's private object directory while keeping completed objects, and preserves the original snapshot error if
+cleanup cannot run (`packages/deliverables/workspace-changes/src/git.ts:116-124,253-262`); new regressions in
+`packages/deliverables/workspace-changes/tests/git.spec.ts:218,240` (the first fails pre-fix on master with the
+leftover `tmp_obj_partial`); workspace-changes suite 74/74, `git.ts` 100% coverage, repository typecheck 5/5, focused
+oxlint 0, `test:docs` 22/22, README EN/ZH pair and pairing record updated. Commented #17061
+(`#discussioncomment-20920522`, English). No Windows reproduction with the 309 MiB file was run; bounding `git add`
+by `maxFileBytes` and cleaning stale Session temp directories were left to maintainers.
+
+**Patch queue (#15491):** updated to 40 rows — five on current master `c66d095128`
+(`fix/native-command-run-as-node-env`, `fix/cua-windows-log-outside-helper`, `fix/session-disposed-list-row`,
+`fix/auto-review-empty-system-event`, `fix/workspace-changes-partial-objects`), eight on previous master `a27af8b272`,
+three on `22f5e5ba5f`, six fix branches plus the `feat/native-subprocess-exec` feature branch on `e018ed8b99`, one on
+`c6539ebc89`, and 16 rc.1–rc.4; narrative leads with #17061.
+
+**Status:** merged upstream = 0.
+
+**Next:** retarget older queue branches to `c66d095128`; continue source-verified Q&A drain and check follow-up
+threads.
+
 ## Active contributions
 
 | # | Item | Type | Status | Proof / link | Next action |
