@@ -2529,6 +2529,58 @@ narrative updated with the late-attachment fix. Queue still 40 rows.
 **Next:** retarget older queue branches to `c66d095128`; continue source-verified Q&A drain and check follow-up
 threads.
 
+### 2026-12-31 14:00 — scheduled drain: #17094/#17122 Q&A; #15998 consecutive blocked-rounds fix
+
+**Rules.** Re-read `CONTRIBUTING.md`, `.github/issue-management/README.md`, `STYLE.md`, `DRAIN.md` and the latest
+needs list. Upstream master remains `c66d095128` (`0.4.1-alpha.1`; live GitHub commit matches local and fork master).
+PR access probe unchanged: REST `permissions.push=false`, GraphQL `viewerPermission=READ`, CONTRIBUTING blob equals
+local `9f30e23a6d` with the no-external-PR text unchanged; no PR submitted.
+
+**Q&A drain (2).** Answered #17094 (`#discussioncomment-20944879`) in Chinese: the reported stall is on the
+provider stream, and DSH waits the default 300,000 ms `streamIdleTimeoutMs` (`packages/llm/llm-deepseek/README.md:63`)
+before `MESSAGES_IDLE`/`TIMEOUT` (`packages/llm/llm-deepseek/src/adapter.ts:79,91`); default `retryPolicy` is normal
+with five retries and 500 ms–10 s backoff (`packages/llm/llm-deepseek/README.md:77`,
+`packages/llm/llm-retry/README.md:50`). Workaround: lower `streamIdleTimeoutMs` (e.g. 60000) on the `llm-deepseek` or
+`llm-deepseek-account` row in `$DSH_HOME/profiles/<profile>/cordis.patch.yml`, restating the whole entry config because
+patches replace the block (`packages/bundle/base/README.md:138`); noted tradeoff that slow thinking/first-token gaps are
+also aborted and retried. Read-only source on `c66d095128`, no Windows/network repro, mark-as-answer invited. Answered
+#17122 (`#discussioncomment-20944881`) in English: confirmed `SessionStore` has no max/LRU/idle eviction
+(`packages/core/session-store/src/index.ts:619,710-718`), `prepare()`/`Session.fromData` replays the full log
+(`:666,265`), derived messages cache at `:577`, restore marker `session/end-seed {}` at `:278-280`, and
+`preparedSessionCacheSize` (default 5) bounds only the session-query cold observation cache
+(`packages/session-query/session-query/README.md:62,117`, `src/config.ts:25`); windowed loading, size guard, idle
+eviction and tuning remain maintainer design work; archive-session-dir workaround is the only shipped mitigation;
+linked the #16976 answer (`#discussioncomment-20900394`); no 300 MB Windows repro, mark-as-answer invited. #17119 is a
+vague readability question and #17118 is feedback/design; left for maintainers. Legacy rewrite backlog complete;
+follow-up threads #15978/#16300/#16207 had no new maintainer replies (last comments Dec 25 / ours).
+
+**Bug fix — #15998 (`blockedAfterConsecutiveRounds` counts lifetime `roundsStarted` and loses protection after resume).**
+Branch `fix/goal-consecutive-blocked-rounds` @ **`2c5017037f`** (off current master `c66d095128`, pushed to fork). The
+autonomous `blocked` guard compared lifetime `roundsStarted` against `blockedAfterConsecutiveRounds`
+(`packages/goal/tool-goal/src/index.ts:301-308`), so one new autonomous round after a human resume could mark the goal
+blocked again immediately. `goal` projection state version 7 now tracks `consecutiveRoundBase`
+(`packages/goal/goal/src/index.ts:87-108,156-172`): `create`/`clear` reset it to 0, `resume` sets it to the preserved
+`roundsStarted`, and a direct human `user/message` restarts it at the current count; `GoalService.consecutiveGoalRounds(agent)`
+returns `roundsStarted - consecutiveRoundBase` (`:328-336`) and `update_goal` checks that value
+(`packages/goal/tool-goal/src/index.ts:301-310`). Regressions in `packages/goal/tool-goal/tests/tool-goal.spec.ts:930-1029`
+and `packages/goal/goal/tests/projection.spec.ts:174-250` failed on master (round 4 after resume accepted with no error)
+and pass with the fix; all six goal-package suites 162/162, changed source files (`goal/src/index.ts`,
+`tool-goal/src/index.ts`) at 100% coverage, pre-push typecheck 5/5, focused oxlint 0, `verify-export-jsdoc`,
+`test:docs` 22/22, README EN/ZH + pairing updated. Commented #15998 (`#discussioncomment-20945154`, English, citations +
+verification split + limits + branch last). No reporter session log or Windows Desktop reproduction run; no merge
+claimed.
+
+**Patch queue (#15491):** updated to 41 rows — seven on current master `c66d095128` (adds
+`fix/goal-consecutive-blocked-rounds`; also `fix/native-command-run-as-node-env`, `fix/cua-windows-log-outside-helper`,
+`fix/session-disposed-list-row`, `fix/auto-review-empty-system-event`, `fix/workspace-changes-partial-objects`,
+`fix/session-query-live-read-event`), seven on `a27af8b272`, three on `22f5e5ba5f`, six fix branches plus
+`feat/native-subprocess-exec` on `e018ed8b99`, one on `c6539ebc89`, and 16 rc.1–rc.4; narrative leads with #15998.
+
+**Status:** merged upstream = 0.
+
+**Next:** retarget older queue branches to `c66d095128`; continue source-verified Q&A drain and check follow-up
+threads.
+
 ## Active contributions
 
 | # | Item | Type | Status | Proof / link | Next action |
