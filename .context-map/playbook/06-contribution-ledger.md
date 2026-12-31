@@ -2484,6 +2484,51 @@ three on `22f5e5ba5f`, six fix branches plus the `feat/native-subprocess-exec` f
 **Next:** retarget older queue branches to `c66d095128`; continue source-verified Q&A drain and check follow-up
 threads.
 
+### 2026-12-31 10:00 — scheduled drain: #17106/#17093 Q&A; #16711 late-attachment bounded live read
+
+**Rules.** Re-read `CONTRIBUTING.md`, `.github/issue-management/README.md`, `STYLE.md`, `DRAIN.md` and the latest
+needs list. Upstream master remains `c66d095128` (`0.4.1-alpha.1`; live GitHub commit matches local and fork master).
+PR access probe unchanged: REST `permissions.push=false`, GraphQL `viewerPermission=READ`, CONTRIBUTING blob equals
+local `9f30e23a6d` with the no-external-PR text unchanged; no PR submitted.
+
+**Q&A drain (2).** Answered #17106 (`#discussioncomment-20937749`) in English: empty `system/message` placeholders
+after compaction are intentional (`packages/core/session/src/surface.ts:138-142`; system-prompt head
+`packages/core/system-prompt/src/index.ts:876-886`), auto-review tracks them (`facts.ts:505-506`) and throws
+`MISSING_TRANSCRIPT_EVENT` (`context.ts:161-178,200-220`); same root cause as fixed #17067 on
+`fix/auto-review-empty-system-event` @ `949653d3e9`; workaround switch off Auto/approve manually; read-only source,
+no Windows repro, mark-as-answer invited. Answered #17093 (`#discussioncomment-20937750`) in Chinese: 0.3.0-rc.4
+workspace spec `version: 2` (`dsh-v0.3.0-rc.4` `packages/workspace/workspace/src/spec.ts:76-79`) cannot open the
+0.4.0-rc.2 `version: 3` unit with `compatibleVersions: [2]` (`:130-133`); storage-sqlite throws `version-mismatch`
+(`packages/storage/storage-sqlite/src/index.ts:110-115`); keep 0.4.0-rc.2 on the upgraded home or use a separate
+`DSH_HOME` with an upgrade-time backup (`packages/util/home-paths/src/index.ts:125-136`); explicit UX prompts left to
+maintainers; read-only source on both tags and master, no Windows repro, mark-as-answer invited. Legacy rewrite
+backlog complete; follow-up threads #15978/#16300/#16207 had no new maintainer replies.
+
+**Bug fix / branch update.** Addressed cagdasinalaof's review finding on #16711 (comment
+`#discussioncomment-20924693`): retargeted `fix/session-query-live-read-event` onto current master `c66d095128`
+and added commit `9b0605df3a` (plus rebased original `d20b5e9d7c`). `SessionCorpus.loadEventWindow()`
+(`packages/session-query/session-query/src/corpus.ts:148-181`) no longer falls through to `load()` for a cold target:
+it lists, inspects persisted, and if a live owner attached during inspection uses the bounded `readLiveEventWindow()`
+helper (`:371-392`) instead of a full `snapshotLive()`; header compatibility, abort checks, and
+`SESSION_QUERY_EVENT_NOT_FOUND` are preserved. New regression
+`keeps the bounded live read when a live owner attaches during persisted inspection`
+(`packages/session-query/session-query/tests/session-query.spec.ts:1199`) uses `TestPersistence.readEffect` and
+fails pre-fix with `readCalls` empty and passes after; existing live-window regression still covers the known-live
+path. Verified: session-query 5 files 113/113, `corpus.ts`/`index.ts` 100% coverage, focused oxlint 0, `test:docs`
+22/22, pre-push typecheck 5/5 (push lease `457b4f4d7d` -> `9b0605df3a`); README EN/ZH + pairing updated. Replied
+#16711 `#discussioncomment-20937853` (English). No real Desktop/407k-event benchmark run; no merge claimed.
+
+**Patch queue (#15491):** updated row for `fix/session-query-live-read-event` to `9b0605df3a` and current master
+`c66d095128`; intro now lists six branches on current master (`fix/native-command-run-as-node-env`,
+`fix/cua-windows-log-outside-helper`, `fix/session-disposed-list-row`, `fix/auto-review-empty-system-event`,
+`fix/workspace-changes-partial-objects`, `fix/session-query-live-read-event`) and seven on `a27af8b272`; #16711
+narrative updated with the late-attachment fix. Queue still 40 rows.
+
+**Status:** merged upstream = 0.
+
+**Next:** retarget older queue branches to `c66d095128`; continue source-verified Q&A drain and check follow-up
+threads.
+
 ## Active contributions
 
 | # | Item | Type | Status | Proof / link | Next action |
