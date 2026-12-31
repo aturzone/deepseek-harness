@@ -8,23 +8,28 @@ function defaults(system: string): readonly string[] {
   return [...new Set([system, 'UTC'])]
 }
 
+/** Read the persisted recent zones, or null when storage is unavailable or holds no usable list. */
+function storedTimeZones(): readonly string[] | null {
+  if (typeof localStorage === 'undefined') return null
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY)
+    if (raw === null) return null
+    const parsed: unknown = JSON.parse(raw)
+    if (!Array.isArray(parsed)) return null
+    const zones = [...new Set(parsed.filter((value): value is string => typeof value === 'string' && value !== ''))]
+    return zones.length === 0 ? null : zones.slice(0, LIMIT)
+  } catch (_storageUnavailable) {
+    return null
+  }
+}
+
 /**
  * Load up to five recent zones, or the system-zone/UTC first-run seed.
  * @param system - the host's current IANA zone.
  * @returns recent IANA zones in most-recent-first order.
  */
 export function loadRecentTimeZones(system: string): readonly string[] {
-  if (typeof localStorage === 'undefined') return defaults(system)
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    if (raw === null) return defaults(system)
-    const parsed: unknown = JSON.parse(raw)
-    if (!Array.isArray(parsed)) return defaults(system)
-    const zones = [...new Set(parsed.filter((value): value is string => typeof value === 'string' && value !== ''))]
-    return zones.length === 0 ? defaults(system) : zones.slice(0, LIMIT)
-  } catch {
-    return defaults(system)
-  }
+  return storedTimeZones() ?? defaults(system)
 }
 
 /**
@@ -34,7 +39,7 @@ export function loadRecentTimeZones(system: string): readonly string[] {
  * @returns the updated bounded most-recent-first list.
  */
 export function rememberTimeZone(recent: readonly string[], zone: string): readonly string[] {
-  const next = [zone, ...recent.filter(value => value !== zone)].slice(0, LIMIT)
+  const next = [zone, ...(storedTimeZones() ?? recent).filter(value => value !== zone)].slice(0, LIMIT)
   if (typeof localStorage !== 'undefined') {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(next))

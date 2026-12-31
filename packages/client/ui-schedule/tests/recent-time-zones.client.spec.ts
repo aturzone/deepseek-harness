@@ -43,4 +43,13 @@ describe('recent time zones', () => {
       vi.unstubAllGlobals()
     }
   })
+
+  it('merges into the latest persisted list instead of a stale caller snapshot', () => {
+    // Another tab persisted Asia/Tokyo while this tab still holds its mount-time list.
+    localStorage.setItem('dsh.schedule.recent-time-zones.v1', JSON.stringify(['Asia/Tokyo', 'Europe/Berlin', 'UTC']))
+    expect(rememberTimeZone(['Europe/Berlin', 'UTC'], 'America/New_York'))
+      .toEqual(['America/New_York', 'Asia/Tokyo', 'Europe/Berlin', 'UTC'])
+    expect(loadRecentTimeZones('Asia/Shanghai'))
+      .toEqual(['America/New_York', 'Asia/Tokyo', 'Europe/Berlin', 'UTC'])
+  })
 })
