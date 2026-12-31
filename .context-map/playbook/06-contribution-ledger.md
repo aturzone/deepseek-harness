@@ -2581,6 +2581,51 @@ claimed.
 **Next:** retarget older queue branches to `c66d095128`; continue source-verified Q&A drain and check follow-up
 threads.
 
+### 2026-12-31 18:00 — scheduled drain: #17119 Q&A; #17135 schedule recent time-zone merge
+
+**Rules.** Re-read `CONTRIBUTING.md`, `.github/issue-management/README.md`, `STYLE.md`, `DRAIN.md` and the latest
+needs list. Upstream master remains `c66d095128` (`0.4.1-alpha.1`; live GitHub commit matches local and fork master).
+PR access probe unchanged: REST `permissions.push=false`, GraphQL `viewerPermission=READ`, CONTRIBUTING blob equals
+local `9f30e23a6d` with the no-external-PR text unchanged; no PR submitted.
+
+**Q&A drain (1).** Answered #17119 (`#discussioncomment-20951527`) in Chinese: the perceived readability drop after
+0.4.1-alpha.1 is the Markdown typography change merged in #10953 (commits `107e46acc1` and `dc3895dffa`), which is in
+`dsh-v0.4.1-alpha.1` but not `dsh-v0.4.0-rc.2`. In
+`packages/client/ui-primitives/src/client/markdown/MarkdownText.module.css`, the default paragraph gap
+`--dsl-markdown-paragraph-gap` went from 16px to 12px (`dsh-v0.4.0-rc.2` `:13` vs `dsh-v0.4.1-alpha.1` `:18`),
+heading weights dropped from 600 to 500 (`:27-51`), links changed from brand-blue dotted underlines to inherited
+text color with a thin solid underline (`:78-88`), and list indent went from 18px to 24px with reworked loose/tight
+spacing (`:126-131` etc.). No user setting to restore the old style was found; older history also changes appearance,
+which distinguishes UI style from a model switch. Read-only source on both tags, no Desktop reproduction, mark-as-answer
+invited. #17118 is a Pi-vs-DSH performance/feedback report and #16974 proposes a security API contract; both left to
+maintainers. Legacy rewrite backlog complete; follow-up threads #15978/#16300/#16207 had no new maintainer replies.
+
+**Bug fix — #17135 (ui-schedule recent time-zone list overwritten across tabs).** Branch
+`fix/schedule-recent-time-zone-merge` @ **`460354f80c`** (off current master `c66d095128`, pushed to fork).
+`rememberTimeZone()` built its next list from the caller's in-memory snapshot and wrote `localStorage` directly
+(`packages/client/ui-schedule/src/client/recent-time-zones.ts:36-45`), while `RuleZoneRow` reads the stored list once
+on mount (`packages/client/ui-schedule/src/client/RuleSelectRow.tsx:48,83-86`), so selecting a zone in a stale tab
+dropped zones saved by another tab. The shared `storedTimeZones()` reader now validates the latest persisted list for
+both `loadRecentTimeZones()` and `rememberTimeZone()`; promotion merges into that list and falls back to the passed
+in-memory list when storage is absent or unreadable. The regression in
+`packages/client/ui-schedule/tests/recent-time-zones.client.spec.ts` reproduces the two-tab sequence, fails on master,
+and passes with the fix. Focused test 6/6, ui-schedule suite 24 files / 791 tests pass, pre-push repository typecheck
+5/5, focused oxlint 0, `git diff --check` clean. Commented #17135 (`#discussioncomment-20951613`, English, citations +
+verification split + limits + branch last). No real two-tab browser run or built Web client was tested; no merge
+claimed.
+
+**Patch queue (#15491):** updated to 42 rows — eight on current master `c66d095128` (adds
+`fix/schedule-recent-time-zone-merge` alongside `fix/goal-consecutive-blocked-rounds`,
+`fix/native-command-run-as-node-env`, `fix/cua-windows-log-outside-helper`, `fix/session-disposed-list-row`,
+`fix/auto-review-empty-system-event`, `fix/workspace-changes-partial-objects`, `fix/session-query-live-read-event`),
+seven on `a27af8b272`, three on `22f5e5ba5f`, six fix branches plus `feat/native-subprocess-exec` on `e018ed8b99`,
+one on `c6539ebc89`, and 16 rc.1–rc.4; narrative leads with #17135.
+
+**Status:** merged upstream = 0.
+
+**Next:** retarget older queue branches to `c66d095128`; continue source-verified Q&A drain and check follow-up
+threads.
+
 ## Active contributions
 
 | # | Item | Type | Status | Proof / link | Next action |
