@@ -84,8 +84,14 @@ const goalProjectionStateSchema: ZodType<GoalProjectionState> = zod.object({
     { message: 'seen goal ids must be unique' },
   ),
   failure: zod.string().min(1).nullable(),
+  consecutiveRoundBase: zod.number().int().nonnegative(),
 }).strict().superRefine((state, context) => {
-  if (state.current === null) return
+  if (state.current === null) {
+    if (state.consecutiveRoundBase !== 0) {
+      context.addIssue({ code: 'custom', message: 'consecutive round baseline must be zero without a current goal' })
+    }
+    return
+  }
   if (!state.seenGoalIds.includes(state.current.goal.id)) {
     context.addIssue({ code: 'custom', message: 'current goal id must be retained among seen goal ids' })
   }
@@ -94,6 +100,9 @@ const goalProjectionStateSchema: ZodType<GoalProjectionState> = zod.object({
   }
   if (state.current.roundsStarted > state.current.goal.maxGoalRounds) {
     context.addIssue({ code: 'custom', message: 'current goal rounds cannot exceed its configured limit' })
+  }
+  if (state.consecutiveRoundBase > state.current.roundsStarted) {
+    context.addIssue({ code: 'custom', message: 'consecutive round baseline cannot exceed rounds started' })
   }
 }) as unknown as ZodType<GoalProjectionState>
 
@@ -110,7 +119,7 @@ function goalFoldState(state: GoalProjectionState): GoalFoldState {
 }
 
 /** Convert strict fold state into checkpoint-safe projection state. */
-function goalProjectionState(state: GoalFoldState): GoalProjectionState {
+function goalProjectionState(state: GoalFoldState, consecutiveRoundBase: number): GoalProjectionState {
   let current: GoalProjection | null = null
   if (state.goal !== undefined) {
     const { createdAt, updatedAt } = state
@@ -128,6 +137,7 @@ function goalProjectionState(state: GoalFoldState): GoalProjectionState {
     current,
     seenGoalIds: [...state.seenGoalIds],
     failure: null,
+    consecutiveRoundBase,
   }
 }
 
@@ -142,12 +152,21 @@ function goalProjectionState(state: GoalFoldState): GoalProjectionState {
  */
 export function applyGoalProjection(state: GoalProjectionState, event: SessionEvent): GoalProjectionState {
   if (state.failure !== null) return state
-  if (event.type !== 'goal/change'
-    && (event.type !== 'user/message' || event.data.source.kind !== 'goal')) return state
+  const isGoalChange = event.type === 'goal/change'
+  const messageSource = event.type === 'user/message' ? event.data.source.kind : undefined
+  if (!isGoalChange && messageSource !== 'goal' && messageSource !== 'user') return state
   const folded = goalFoldState(state)
   try {
     applyGoalEvent(folded, event)
-    return goalProjectionState(folded)
+    let consecutiveRoundBase = state.consecutiveRoundBase
+    if (isGoalChange) {
+      if (event.data.operation === 'create' || event.data.operation === 'clear') consecutiveRoundBase = 0
+      else if (event.data.operation === 'resume') consecutiveRoundBase = event.data.roundsStarted
+    } else if (messageSource === 'user') {
+      consecutiveRoundBase = folded.roundsStarted
+      if (consecutiveRoundBase === state.consecutiveRoundBase) return state
+    }
+    return goalProjectionState(folded, consecutiveRoundBase)
   } catch (error: unknown) {
     /* v8 ignore next -- the strict goal fold throws Error instances. */
     const message = error instanceof Error ? error.message : String(error)
@@ -159,10 +178,15 @@ export function applyGoalProjection(state: GoalProjectionState, event: SessionEv
 export const goalProjectionDefinition = {
   key: 'goal',
   stateSchema: goalProjectionStateSchema,
-  init: (): GoalProjectionState => ({ current: null, seenGoalIds: [], failure: null }),
+  init: (): GoalProjectionState => ({
+    current: null,
+    seenGoalIds: [],
+    failure: null,
+    consecutiveRoundBase: 0,
+  }),
   apply: applyGoalProjection,
   wire: { viewSchema: goalProjectionSchema, view: state => state.current },
-  stateVersion: 6,
+  stateVersion: 7,
 } satisfies ProjectionDefinition<'goal', GoalProjectionState>
 
 /** Deployment defaults for goal creation. */
@@ -294,6 +318,21 @@ export class GoalService extends TypertRemoteService {
     this.setActivation(agent.session, 'disarmed')
     const runtime = this.runtimeState(agent.session)
     return this.view(this.state(agent.session), runtime)
+  }
+
+  /**
+   * Count admitted goal rounds since the current consecutive-round sequence
+   * began. The baseline resets on create, resume, and direct human messages.
+   * @param agent - owning live agent.
+   * @returns consecutive admitted goal rounds for the current goal, zero without one.
+   * @throws {@link GoalError} when the agent is not live or goal replay retained a failure.
+   */
+  consecutiveGoalRounds(agent: Agent): number {
+    this.assertLive(agent)
+    const state = this.goalProjectionHandle.stateOf(agent.session)
+    if (state.failure !== null) throw new GoalError(state.failure, 'GOAL_STATE_CORRUPT')
+    if (state.current === null) return 0
+    return state.current.roundsStarted - state.consecutiveRoundBase
   }
 
   /**

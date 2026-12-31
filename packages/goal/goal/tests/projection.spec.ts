@@ -93,6 +93,7 @@ describe('goal projection unit', () => {
     const bench = await harness(true)
     seedMessage(bench.session)
     expect(bench.tailValues().goal).toBeNull()
+    expect(bench.ctx.goals.consecutiveGoalRounds(bench.agent)).toBe(0)
     expect(bench.tailAsOfSeq()).toBe(bench.session.seq - 1)
   })
 
@@ -170,9 +171,17 @@ describe('goal projection unit', () => {
       current,
       seenGoalIds: [current.goal.id],
       failure: null,
+      consecutiveRoundBase: 0,
     }
     expect(goalProjectionDefinition.stateSchema.parse(state)).toEqual(state)
     expect(goalProjectionDefinition.stateSchema.safeParse({ ...state, seenGoalIds: [] }).success).toBe(false)
+    expect(goalProjectionDefinition.stateSchema.safeParse({ ...state, consecutiveRoundBase: 1 }).success).toBe(false)
+    expect(goalProjectionDefinition.stateSchema.safeParse({
+      current: null,
+      seenGoalIds: [],
+      failure: null,
+      consecutiveRoundBase: 1,
+    }).success).toBe(false)
     expect(goalProjectionDefinition.stateSchema.safeParse({
       ...state,
       current: { ...current, createdAt: 2, updatedAt: 1 },
@@ -195,6 +204,49 @@ describe('goal projection unit', () => {
       ...state,
       current: { ...current, roundsStarted: 1 },
     })
+    const afterRounds: GoalProjectionState = { ...state, current: { ...current, roundsStarted: 2 } }
+    const directHuman = {
+      type: 'user/message', seq: 2, time: 3,
+      data: createUserMessage({
+        content: [{ type: 'text', text: 'human follow-up' }],
+        source: { kind: 'user' },
+      }),
+    } as never
+    expect(applyGoalProjection(afterRounds, directHuman)).toEqual({
+      ...afterRounds,
+      consecutiveRoundBase: 2,
+    })
+    const resumed = applyGoalProjection(afterRounds, {
+      type: 'goal/change', seq: 3, time: 4,
+      data: {
+        kind: 'goal/change', version: 1, operation: 'resume',
+        goal: { ...current.goal, revision: 2 },
+        roundsStarted: 2, createdAt: 1, updatedAt: 2,
+      },
+    } as never)
+    expect(resumed).toMatchObject({
+      current: { goal: { revision: 2 }, roundsStarted: 2 },
+      consecutiveRoundBase: 2,
+    })
+    const nextRound = applyGoalProjection(resumed, {
+      type: 'user/message', seq: 4, time: 5,
+      data: createUserMessage({
+        content: [{ type: 'text', text: 'continue' }],
+        source: { kind: 'goal', goalId: 'g1', revision: 2, round: 3 } as never,
+      }),
+    } as never)
+    expect(nextRound).toMatchObject({
+      current: { roundsStarted: 3 },
+      consecutiveRoundBase: 2,
+    })
+    const cleared = applyGoalProjection(nextRound, {
+      type: 'goal/change', seq: 5, time: 6,
+      data: {
+        kind: 'goal/change', version: 1, operation: 'clear',
+        cleared: { id: 'g1', revision: 3 }, clearedAt: 3,
+      },
+    } as never)
+    expect(cleared).toMatchObject({ current: null, consecutiveRoundBase: 0 })
     const queuedUser = {
       type: 'agent/inbox/spliced', seq: 1, time: 2,
       data: { target: 'next-step', start: 0, inserted: [plainUser] },
@@ -249,6 +301,8 @@ describe('goal projection unit', () => {
     await expect(agentEvents(bench.ctx, bench.agent).serial('agent/created', { source: 'resume' }))
       .resolves.toBeUndefined()
     expect(() => bench.ctx.goals.get(bench.agent))
+      .toThrow(expect.objectContaining({ name: 'GoalError', code: 'GOAL_STATE_CORRUPT', message: failure }))
+    expect(() => bench.ctx.goals.consecutiveGoalRounds(bench.agent))
       .toThrow(expect.objectContaining({ name: 'GoalError', code: 'GOAL_STATE_CORRUPT', message: failure }))
     expect(bench.tailValues().goal).toMatchObject({ goal: { objective: 'poisoned replay' } })
   })

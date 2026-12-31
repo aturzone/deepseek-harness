@@ -298,13 +298,15 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
         && (args.blocked_reason === undefined || args.blocked_reason.trim().length === 0)) {
         throw new HarnessError('blocked_reason is required with action blocked', 'GOAL_TOOL_INVALID_UPDATE')
       }
-      if (args.action === 'blocked' && authority.kind === 'goal-round'
-        && authority.goal.roundsStarted < resolved.blockedAfterConsecutiveRounds) {
-        throw new HarnessError(
-          `blocked requires at least ${resolved.blockedAfterConsecutiveRounds} consecutive goal rounds; `
-          + `current round is ${authority.goal.roundsStarted}`,
-          'GOAL_TOOL_BLOCK_THRESHOLD',
-        )
+      if (args.action === 'blocked' && authority.kind === 'goal-round') {
+        const consecutiveRounds = ctx.goals.consecutiveGoalRounds(execution.agent)
+        if (consecutiveRounds < resolved.blockedAfterConsecutiveRounds) {
+          throw new HarnessError(
+            `blocked requires at least ${resolved.blockedAfterConsecutiveRounds} consecutive goal rounds; `
+            + `only ${consecutiveRounds} consecutive goal round${consecutiveRounds === 1 ? '' : 's'} completed`,
+            'GOAL_TOOL_BLOCK_THRESHOLD',
+          )
+        }
       }
       const goal = args.action === 'complete'
         ? ctx.goals.complete(execution.agent, ref)

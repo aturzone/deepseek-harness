@@ -123,6 +123,12 @@ export interface GoalProjectionState {
   readonly seenGoalIds: GoalId[]
   /** First strict replay failure, or null while the durable stream is valid. */
   readonly failure: string | null
+  /**
+   * Admitted-round count where the current consecutive-round sequence began.
+   * Reset to zero on create and clear, and to the preserved round count on
+   * resume or a direct human message.
+   */
+  readonly consecutiveRoundBase: number
 }
 
 declare module '@deepseek-ai/dsh-session-projection/types' {

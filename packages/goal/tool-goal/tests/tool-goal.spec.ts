@@ -926,4 +926,99 @@ describe('goal tool state transitions', () => {
     expect(blocked.concludesTurn).toBeUndefined()
     expect(blocked.additionalContexts).toBeUndefined()
   })
+
+  it('requires fresh consecutive goal rounds after a human resume', async () => {
+    const { ctx, root } = await harness({ blockedAfterConsecutiveRounds: 3 })
+    let turn = openTurn(root, { kind: 'user' })
+    const created = ctx.goals.create(root.agent, { objective: 'resume resets the threshold' })
+    closeTurn(root, turn)
+    let ref: GoalRef = { id: brandString<GoalId>(created.id), revision: created.revision }
+
+    for (let round = 1; round <= 2; round += 1) {
+      turn = openTurn(root, { kind: 'goal', goalId: ref.id, revision: ref.revision, round })
+      const result = await execute(ctx, 'update_goal', {
+        goal_id: ref.id,
+        revision: ref.revision,
+        action: 'blocked',
+        blocked_reason: 'The required credential is still unavailable.',
+      }, root.agent)
+      expect(result.error?.info?.code).toBe('GOAL_TOOL_BLOCK_THRESHOLD')
+      closeTurn(root, turn)
+    }
+    turn = openTurn(root, { kind: 'goal', goalId: ref.id, revision: ref.revision, round: 3 })
+    const blocked = await execute(ctx, 'update_goal', {
+      goal_id: ref.id,
+      revision: ref.revision,
+      action: 'blocked',
+      blocked_reason: 'The required credential is still unavailable.',
+    }, root.agent)
+    expect(resultGoal(blocked)).toMatchObject({ phase: 'blocked', roundsStarted: 3 })
+    closeTurn(root, turn)
+
+    turn = openTurn(root, { kind: 'user' })
+    const resumed = await execute(ctx, 'update_goal', {
+      goal_id: ref.id,
+      revision: resultGoal(blocked)['revision'],
+      action: 'resume',
+    }, root.agent)
+    expect(resultGoal(resumed)).toMatchObject({ phase: 'active', roundsStarted: 3 })
+    ref = { id: ref.id, revision: resultGoal(resumed)['revision'] as number }
+    closeTurn(root, turn)
+
+    for (let round = 4; round <= 5; round += 1) {
+      turn = openTurn(root, { kind: 'goal', goalId: ref.id, revision: ref.revision, round })
+      const result = await execute(ctx, 'update_goal', {
+        goal_id: ref.id,
+        revision: ref.revision,
+        action: 'blocked',
+        blocked_reason: 'The required credential is still unavailable.',
+      }, root.agent)
+      expect(result.error?.info?.code).toBe('GOAL_TOOL_BLOCK_THRESHOLD')
+      closeTurn(root, turn)
+    }
+    turn = openTurn(root, { kind: 'goal', goalId: ref.id, revision: ref.revision, round: 6 })
+    const blockedAgain = await execute(ctx, 'update_goal', {
+      goal_id: ref.id,
+      revision: ref.revision,
+      action: 'blocked',
+      blocked_reason: 'The required credential is still unavailable.',
+    }, root.agent)
+    expect(resultGoal(blockedAgain)).toMatchObject({ phase: 'blocked', roundsStarted: 6 })
+    closeTurn(root, turn)
+  })
+
+  it('restarts the consecutive blocker threshold after a direct human message', async () => {
+    const { ctx, root } = await harness({ blockedAfterConsecutiveRounds: 3 })
+    let turn = openTurn(root, { kind: 'user' })
+    const created = ctx.goals.create(root.agent, { objective: 'human intervention resets the threshold' })
+    closeTurn(root, turn)
+    const ref: GoalRef = { id: brandString<GoalId>(created.id), revision: created.revision }
+
+    for (let round = 1; round <= 2; round += 1) {
+      turn = openTurn(root, { kind: 'goal', goalId: ref.id, revision: ref.revision, round })
+      closeTurn(root, turn)
+    }
+    turn = openTurn(root, { kind: 'user' })
+    closeTurn(root, turn)
+    for (let round = 3; round <= 4; round += 1) {
+      turn = openTurn(root, { kind: 'goal', goalId: ref.id, revision: ref.revision, round })
+      const result = await execute(ctx, 'update_goal', {
+        goal_id: ref.id,
+        revision: ref.revision,
+        action: 'blocked',
+        blocked_reason: 'The same blocker persists.',
+      }, root.agent)
+      expect(result.error?.info?.code).toBe('GOAL_TOOL_BLOCK_THRESHOLD')
+      closeTurn(root, turn)
+    }
+    turn = openTurn(root, { kind: 'goal', goalId: ref.id, revision: ref.revision, round: 5 })
+    const blocked = await execute(ctx, 'update_goal', {
+      goal_id: ref.id,
+      revision: ref.revision,
+      action: 'blocked',
+      blocked_reason: 'The same blocker persists.',
+    }, root.agent)
+    expect(resultGoal(blocked)).toMatchObject({ phase: 'blocked', roundsStarted: 5 })
+    closeTurn(root, turn)
+  })
 })
