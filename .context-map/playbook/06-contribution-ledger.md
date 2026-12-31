@@ -2626,6 +2626,38 @@ one on `c6539ebc89`, and 16 rc.1–rc.4; narrative leads with #17135.
 **Next:** retarget older queue branches to `c66d095128`; continue source-verified Q&A drain and check follow-up
 threads.
 
+### 2026-12-31 22:00 — scheduled drain: no new answerable Q&A; bug fix blocked by memory guard
+
+**Rules.** Re-read `CONTRIBUTING.md`, `.github/issue-management/README.md`, `STYLE.md`, `DRAIN.md` and the latest
+needs list. Upstream, local, and fork master remain `c66d095128` (`0.4.1-alpha.1`). PR access probe unchanged: REST
+`permissions.push=false`, GraphQL `viewerPermission=READ`, CONTRIBUTING blob equals local `9f30e23a6d` with the
+no-external-PR text unchanged; no PR submitted.
+
+**Q&A drain (0).** No new answerable Q&A: #17119 and #17122 were answered by us at 18:00/14:00; #16821 received a
+reporter update that 0.4.1-alpha.1 includes the Windows Graphics Capture fix, no reply needed; #13616 already has
+PerryLink's source-backed `electron-updater` answer and a new non-ESET Defender reproduction comment from
+TQSY114514 (not a question). New reports #17150 (approval/systemPrompt init race), #17153 (Edge `/api/file` image
+viewer CSP), #17146 (uncapped inline image fallback), #17152 (stale subagent panel description), and #17147
+(legacy-to-ptc migration) are General/Ideas reports, not Q&A. Legacy rewrite backlog complete; follow-up threads
+#15978/#16300/#16207 had no new maintainer replies.
+
+**Bug fix skipped — memory guard.** `free -m` swap used stayed 9.95-10.03 GB (>8 GB guard; available 5.9-6.5 GB)
+throughout the run, so no heavy test/build command ran and no unverified branch was pushed. Source-verified
+candidates for a run with headroom: #17150 `ApprovalService` declares `static inject = ['sessionProjections']` at
+`packages/interaction/user-approval/src/index.ts:169` and awaits `this.ctx.inject(['systemPrompt'], ...)` in
+`[Service.init]` at `:190`, while `packages/bundle/base/cordis.patch.yml:299` lists `approval` before
+`system-prompt` at `:566`; the reporter's `@deepseek-ai/cordis` 4.3.1-alpha.2 pending-fiber behavior needs a repro
+against that version because repo vendor is 4.3.1-alpha.1 where `use()` awaits `fiber.await()`
+(`vendor/cordis/src/registry.ts:343-348`). #17153 `/api/file` responses share the `BASE_HEADERS` CSP
+`sandbox; default-src 'none'` in `packages/api/session-controller/src/media-references.ts`; header/browser
+reproduction not done.
+
+**Patch queue (#15491):** unchanged at 42 rows (eight on current master `c66d095128`).
+
+**Status:** merged upstream = 0.
+
+**Next:** retry #17150/#17153 in a run with swap under 8 GB; retarget older queue branches to `c66d095128`.
+
 ## Active contributions
 
 | # | Item | Type | Status | Proof / link | Next action |
