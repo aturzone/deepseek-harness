@@ -134,7 +134,9 @@ export class SessionCorpus {
    * Load one detached raw event window around an exact sequence number.
    *
    * A known live target reads only the requested bounded range; a durable
-   * target loads through {@link load} and slices the stored log.
+   * target loads through {@link load} and slices the stored log, unless a live
+   * owner attaches during persisted inspection, in which case that owner also
+   * uses the bounded live range.
    * @param sessionId - session to resolve.
    * @param seq - target event sequence number.
    * @param before - number of preceding raw events to include.
@@ -151,26 +153,23 @@ export class SessionCorpus {
     signal?: AbortSignal,
   ): Promise<SessionEventWindow> {
     signal?.throwIfAborted()
+    const startSeq = SessionSeq(Math.max(0, seq - before))
     const live = this._ctx.sessions.get(sessionId)
     if (live !== undefined) {
-      const startSeq = SessionSeq(Math.max(0, seq - before))
-      const events = await live.readEvents(
-        SessionLogOffset(startSeq),
-        SessionLogOffset(seq + after + 1),
-      )
-      signal?.throwIfAborted()
-      return snapshotEventWindow(
-        sessionId,
-        live.header,
-        live.inheritedEventCount,
-        seq,
-        startSeq,
-        events,
-      )
+      return readLiveEventWindow(sessionId, live, seq, startSeq, after, signal)
     }
-    const loaded = await this.load(sessionId, signal)
+    const persistence = this._persistence
+    if (persistence === undefined) throw notFound(sessionId)
+    const listed = (await listPersisted(persistence, signal)).find(snapshot => snapshot.header.id === sessionId)
     signal?.throwIfAborted()
-    const startSeq = SessionSeq(Math.max(0, seq - before))
+    if (listed === undefined) throw notFound(sessionId)
+    const loaded = await inspectPersisted(persistence, sessionId, signal)
+    signal?.throwIfAborted()
+    const attached = this._ctx.sessions.get(sessionId)
+    if (attached !== undefined) {
+      return readLiveEventWindow(sessionId, attached, seq, startSeq, after, signal)
+    }
+    assertSessionHeadersCompatible(loaded.header, listed.header)
     return snapshotEventWindow(
       sessionId,
       loaded.header,
@@ -367,6 +366,29 @@ async function inspectPersisted(
       { cause: error },
     )
   }
+}
+
+async function readLiveEventWindow(
+  sessionId: SessionId,
+  session: Session,
+  seq: SessionSeq,
+  startSeq: SessionSeq,
+  after: number,
+  signal: AbortSignal | undefined,
+): Promise<SessionEventWindow> {
+  const events = await session.readEvents(
+    SessionLogOffset(startSeq),
+    SessionLogOffset(seq + after + 1),
+  )
+  signal?.throwIfAborted()
+  return snapshotEventWindow(
+    sessionId,
+    session.header,
+    session.inheritedEventCount,
+    seq,
+    startSeq,
+    events,
+  )
 }
 
 function snapshotLive(session: Session): LogicalSession {

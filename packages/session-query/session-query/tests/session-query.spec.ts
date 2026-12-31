@@ -1196,6 +1196,49 @@ describe('session-query exact reads', () => {
     snapshotSpy.mockRestore()
   })
 
+  it('keeps the bounded live read when a live owner attaches during persisted inspection', async () => {
+    const persisted = header('late-live-window', 2)
+    TestPersistence.reset([{ meta: persisted, events: eventLog('persisted') }])
+    const ctx = await liveContext({ readWindowMax: 1 })
+    await ctx.use(TestPersistence)
+    const readCalls: [SessionLogOffset, SessionLogOffset][] = []
+    let snapshotCalls = 0
+    TestPersistence.readEffect = async () => {
+      const live = await createLiveSession(ctx, {
+        id: persisted.id,
+        meta: { createdAt: persisted.createdAt },
+      })
+      live.append('turn/start', { turn: 1 })
+      for (const text of ['one', 'two', 'three']) {
+        live.append(
+          'user/message',
+          createUserMessage({
+            content: [{ type: 'text', text }], source: { kind: 'user' },
+          }),
+          { surfaceOp: 'append' },
+        )
+      }
+      const read = live.readEvents.bind(live)
+      const snapshot = live.snapshotEvents.bind(live)
+      vi.spyOn(live, 'readEvents').mockImplementation((...args) => {
+        readCalls.push([args[0]!, args[1]!])
+        return read(...args)
+      })
+      vi.spyOn(live, 'snapshotEvents').mockImplementation((...args) => {
+        snapshotCalls += 1
+        return snapshot(...args)
+      })
+    }
+
+    const result = await ctx.sessionQuery.readEvent({
+      sessionId: persisted.id, seq: SessionSeq(2), before: 1, after: 1,
+    })
+    expect(readCalls).toEqual([[SessionLogOffset(1), SessionLogOffset(4)]])
+    expect(snapshotCalls).toBe(0)
+    expect([result.startSeq, result.endSeq, result.target.seq]).toEqual([1, 3, 2])
+    expect(result.events.map(event => event.seq)).toEqual([1, 2, 3])
+  })
+
   it('merges authoritative persistence with live precedence and detects conflicts', async () => {
     const shared = header('shared', 3, { cwd: '/same' })
     const durable = header('durable', 2)
@@ -1291,10 +1334,15 @@ describe('session-query exact reads', () => {
     const durable = header('durable')
     TestPersistence.reset([{ meta: durable, events: eventLog() }])
     const ctx = await liveContext()
-    await expect(ctx.sessionQuery.listEvents(brandString<SessionId>('absent')))
+    const absent = brandString<SessionId>('absent')
+    await expect(ctx.sessionQuery.listEvents(absent))
+      .rejects.toThrow(expectCode('SESSION_QUERY_SESSION_NOT_FOUND'))
+    await expect(ctx.sessionQuery.readEvent({ sessionId: absent, seq: SessionSeq(0) }))
       .rejects.toThrow(expectCode('SESSION_QUERY_SESSION_NOT_FOUND'))
     await ctx.use(TestPersistence)
-    await expect(ctx.sessionQuery.listEvents(brandString<SessionId>('absent')))
+    await expect(ctx.sessionQuery.listEvents(absent))
+      .rejects.toThrow(expectCode('SESSION_QUERY_SESSION_NOT_FOUND'))
+    await expect(ctx.sessionQuery.readEvent({ sessionId: absent, seq: SessionSeq(0) }))
       .rejects.toThrow(expectCode('SESSION_QUERY_SESSION_NOT_FOUND'))
 
     TestPersistence.readFailure = 'raw failure'
