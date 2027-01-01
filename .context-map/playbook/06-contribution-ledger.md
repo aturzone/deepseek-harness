@@ -2658,6 +2658,48 @@ reproduction not done.
 
 **Next:** retry #17150/#17153 in a run with swap under 8 GB; retarget older queue branches to `c66d095128`.
 
+### 2027-01-01 10:00 — scheduled drain: retarget #17165 surrogate tool-result fix; no new answerable Q&A
+
+**Rules.** Re-read `CONTRIBUTING.md`, `.github/issue-management/README.md`, `STYLE.md`, `DRAIN.md` and the latest
+needs list. Upstream, local, and fork master remain `c66d095128` (`0.4.1-alpha.1`). PR access probe unchanged: REST
+`permissions.push=false`, GraphQL `viewerPermission=READ`, CONTRIBUTING blob equals local `9f30e23a6d` with the
+no-external-PR text unchanged; no PR submitted.
+
+**Q&A drain (0).** No new answerable Q&A: #16974 is a security-contract proposal with its own PoC patch (maintainer
+decision, no question); #17118 is Pi-vs-DSH product feedback; #13616 already has PerryLink's source-backed
+`electron-updater` answer plus a new non-ESET Defender reproduction from TQSY114514; #14636/#15525/#13279/#12733
+already have source-backed community answers; #17119/#17122/#17094/#17093/#17106 were answered by us earlier; #17024
+needs macOS logs and #17059 is retracted. Legacy rewrite backlog complete; follow-up threads #15978/#16300/#16207
+had no new maintainer replies.
+
+**Bug fix — #17165 (PTC `run_code` UTF-16LE output persists a lone surrogate and bricks the session).** New report
+(Jan 1) reproduces the durable `tool/result` surrogate poisoning carrier; retargeted the existing verified branch
+`fix/tool-result-well-formed` onto current master `c66d095128` at **`a4f3fab35d`** (pushed to fork with exact lease,
+was `2b131006fa` on `e018ed8b99`). The three `tool/result` writers pass payloads through `wellFormedToolResult()`
+(`packages/core/session/src/index.ts:139-172`), which replaces lone UTF-16 surrogate halves in `text`/`reasoning`
+blocks and `error.reason` with U+FFFD while returning already-clean payloads by identity and leaving tool-private
+`meta` untouched: tool batch (`packages/core/tools/src/batch.ts:252`), agent-loop failed-step recovery
+(`packages/core/agent-loop/src/agent.ts:369`), and compaction result pruner
+(`packages/compaction/compaction-tool-result-pruner/src/index.ts:172`). The new agent-loop regression test was
+updated from the removed `AgentLoop.create` to the current `createTestAgent` helper
+(`packages/core/agent-loop/tests/contract-regressions.spec.ts:100`); helper regression at
+`packages/core/session-store/tests/session.spec.ts:35`. Focused tests 303/303 across those two files plus
+`tools/tests/tools.spec.ts` and `compaction-tool-result-pruner/tests/tool-result-pruner.spec.ts`;
+`packages/core/session/src/index.ts` 100% coverage; pre-push repository typecheck 5/5; focused oxlint 0;
+`test:docs` 22/22; `verify-export-jsdoc` pass. Commented #17165 (`#discussioncomment-20973694`, English, citations +
+verification split + workaround + limits + branch last). No Windows Desktop session was run; an already-poisoned log
+is not repaired by the branch.
+
+**Patch queue (#15491):** 42 rows, now nine on current master `c66d095128` (moves `fix/tool-result-well-formed` from
+the `e018ed8b99` group to current master, tip `a4f3fab35d`, row links #16532 / #17165), seven on `a27af8b272`, three
+on `22f5e5ba5f`, five fix branches plus `feat/native-subprocess-exec` on `e018ed8b99`, one on `c6539ebc89`, and 16
+rc.1–rc.4; narrative leads with #17165.
+
+**Status:** merged upstream = 0.
+
+**Next:** retarget older queue branches to `c66d095128`; continue source-verified Q&A drain and check follow-up
+threads.
+
 ## Active contributions
 
 | # | Item | Type | Status | Proof / link | Next action |
