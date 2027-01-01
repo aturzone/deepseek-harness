@@ -8,7 +8,8 @@ import type { PatchHunk } from '@deepseek-ai/dsh-fs-patch'
 import { Context } from '@deepseek-ai/cordis'
 import { constants as bufferConstants } from 'node:buffer'
 import { once } from 'node:events'
-import { watch } from 'chokidar'
+import { watch as fsWatch } from 'node:fs'
+import { watch as chokidarWatch } from 'chokidar'
 import { dirname, isAbsolute, relative, resolve, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import z from '@deepseek-ai/schemastery'
@@ -61,14 +62,9 @@ export class LocalFileSystem extends FileSystem {
     const path = resolve(this.processPath(target))
     const directory = (await this.stat(target, signal))?.type === 'directory'
     signal.throwIfAborted()
-    const root = directory ? path : dirname(path)
-    const watcher = watch(root, {
-      ignoreInitial: true, depth: 0,
-      ignored: entry => !directory && resolve(entry) !== root && resolve(entry) !== path,
-    })
-    watcher.on('all', (_event, entry) => {
-      if (directory || resolve(entry) === path) changed()
-    })
+    if (!directory) return this.watchFile(path, changed)
+    const watcher = chokidarWatch(path, { ignoreInitial: true, depth: 0 })
+    watcher.on('all', () => { changed() })
     watcher.on('error', (error) => { changed(error instanceof Error ? error : new Error(String(error))) })
     try {
       await once(watcher, 'ready', { signal })
@@ -76,6 +72,26 @@ export class LocalFileSystem extends FileSystem {
     } catch (error) {
       await watcher.close()
       throw error
+    }
+  }
+
+  /** Observe one file target through a native parent-directory watch filtered by the target path. */
+  private watchFile(path: string, changed: (error?: Error) => void): () => Promise<void> {
+    const root = dirname(path)
+    let watcher: ReturnType<typeof fsWatch>
+    try {
+      watcher = fsWatch(root, (_event, filename) => {
+        if (filename === null || resolve(root, filename) === path) changed()
+      })
+    } catch (error) {
+      const failure = error instanceof Error ? error : new Error(String(error))
+      changed(failure)
+      throw failure
+    }
+    watcher.on('error', (error) => { changed(error instanceof Error ? error : new Error(String(error))) })
+    return () => {
+      watcher.close()
+      return Promise.resolve()
     }
   }
 

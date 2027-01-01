@@ -56,7 +56,7 @@ Patch and move text is LF-normalized internally and restored using the source li
 
 Read, listing, and mutation failures are typed `FsError`s with stable codes — `FS_NOT_FOUND`, `FS_NOT_TEXT` (binary content), `FS_STALE_VERSION` (changed since observation), `FS_EDIT_NOT_FOUND` or `FS_AMBIGUOUS_EDIT` (no unique literal match), and others — so callers branch on the code, never on message text. A missing target on an edit reports `FS_STALE_VERSION` whether or not the version guard is supplied.
 
-Chokidar observes one file or a directory's direct entries through OS events, without polling or recursive watching. Files use a filtered parent-directory watch, so readiness also covers creation of an initially missing file. File watches cover in-place writes, atomic replacement, deletion, and same-path recreation while the parent directory remains.
+OS file watches observe each target through native events, without polling or recursive watching. Files use a native `fs.watch` on the parent directory filtered by the target basename, so changes in a busy directory never scan or stat sibling entries; readiness also covers creation of an initially missing file. Directories use Chokidar to observe their direct entries. File watches cover in-place writes, atomic replacement, deletion, and same-path recreation while the parent directory remains.
 
 -----
 
@@ -95,7 +95,7 @@ Each edit probes, verifies the version guard before literal matching (so stale e
 
 ### Ownership and invariants
 
-The file rules — resolution, metadata, listing, reads, atomic publication, literal edits, line endings, deletes, and moves — come from [`dsh-util-file-operations`](../../util/file-operations/README.md). This backend runs them in its own process under per-target locks and passes the Win32 publication hooks and its staging names; chokidar watches, home-directory expansion, windowed reads, and the chunking of streamed reads stay here. `src/index.ts` stays thin wiring. `config.cwd` is a resolution default only — containment is the job of `fs-sandbox` or a `tools/execute` permission plugin. Cancellation is a best-effort `AbortSignal` checked before and after each asynchronous probe. For watches, the signal cancels initialization; after readiness, the caller must await the returned close function.
+The file rules — resolution, metadata, listing, reads, atomic publication, literal edits, line endings, deletes, and moves — come from [`dsh-util-file-operations`](../../util/file-operations/README.md). This backend runs them in its own process under per-target locks and passes the Win32 publication hooks and its staging names; local watchers, home-directory expansion, windowed reads, and the chunking of streamed reads stay here. `src/index.ts` stays thin wiring. `config.cwd` is a resolution default only — containment is the job of `fs-sandbox` or a `tools/execute` permission plugin. Cancellation is a best-effort `AbortSignal` checked before and after each asynchronous probe. For watches, the signal cancels initialization; after readiness, the caller must await the returned close function.
 
 </details>
 
@@ -134,6 +134,7 @@ These limits define when the local backend is a poor fit or needs special operat
 
 - **`config.cwd` is not a sandbox** — it is a resolution default, not containment: absolute paths and `..` escape it. Enforce containment with a stricter `ctx.fs` backend or a permission plugin on the `tools/execute` waterfall.
 - **Linux parent-directory recreation** — restoring observation after a parent directory is deleted and recreated is deferred; same-path file recreation while its parent remains is supported.
+- **File watches require the parent directory** — a file target whose parent directory is absent fails watcher initialization; observing a file created later requires the parent to exist.
 - **Version tokens depend on filesystem metadata** — they combine device, inode, size, nanosecond mtime, and nanosecond ctime; a storage layer that cannot update any of those facts for a rewrite can still defeat the stale guard.
 - **`editText` holds the whole file (plus the edited copy) in memory** — streaming exists only on the read path.
 - **A sub-limit overwrite still buffers a contextual basis** — `writeText` may retain up to just below `config.diffBasisMaxBytes` of prior text in addition to the caller-owned replacement; the bound does not cap the returned `after` value or the whole-file presentation fallback.
