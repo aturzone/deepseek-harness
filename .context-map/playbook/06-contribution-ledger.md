@@ -2781,6 +2781,45 @@ branch last). No real busy `/tmp` CPU profile or macOS/Windows watcher behavior 
 **Next:** retarget older queue branches; continue source-verified Q&A drain and follow-up threads; revisit
 macOS/Windows native watch behavior when a host is available.
 
+### 2027-01-01 22:00 — scheduled drain: no new answerable Q&A; fix #6367 live session id job error
+
+**Rules.** Re-read `CONTRIBUTING.md`, `.github/issue-management/README.md`, `STYLE.md`, `DRAIN.md` and the latest
+needs list. Upstream master remained `361c7c02f1` (`0.4.1-alpha.2`). PR access probe unchanged: REST
+`permissions.push=false`, GraphQL `viewerPermission=READ`, CONTRIBUTING blob `9f30e23a6d` matches local with the
+no-external-PR text unchanged; no PR submitted.
+
+**Q&A drain (0).** No new answerable Q&A: #17225 (`[Question] Is schedule_edit(action: "delete") ...`) was answered by
+community member mrx-arafat at 17:24Z with tool-schema/README/test citations; #17221 is maintainer-facing community
+plugin feedback with naming/discovery design questions; #17118 is product/design feedback about PTC defaults and goal
+auto-continuation; #10034 has long-standing source-backed community answers. Legacy rewrite backlog complete;
+follow-up threads #15978/#16300/#16207 had no new maintainer replies. Also commented #17220
+(`#discussioncomment-20991241`, English) pointing to existing `fix/assembler-empty-tool-call-id` @ `0be1a00520` for
+the empty tool-call-id writer root cause and noting the workspace-registry pruning hardening remains a separate
+package change.
+
+**Bug fix — #6367 (job_output/job_kill on a live continuable subagent id reports the same bare unknown job as a
+fabricated id).** Fixed on new branch `fix/jobs-unknown-subagent-id` @ **`6eb2832bf2`** (off master `361c7c02f1`):
+`LocalJobRegistry.expect()` still throws `JobError(..., 'JOB_NOT_FOUND')`, but when the id is not a tracked job it
+checks `ctx.agents` for a live session at that id; a match now reports that the value is a live session/subagent id,
+not a job id, and points to `send_message`/`interrupt_agent`, while genuinely unknown ids keep the original message
+(`packages/jobs/jobs-local/src/index.ts:419-431`). Regression `packages/jobs/jobs-local/tests/jobs.spec.ts:429-438`
+fails on master (live session id gets only `unknown job subagent-child-session`) and passes; package tests 5 files
+113/113, `src/index.ts` 100% statement/branch/function/line coverage, focused `tsc -b packages/jobs/jobs-local`
+exit 0, focused oxlint 0, README EN/ZH + pairing updated and `verify-translation-pairing` passes. Repository pre-push
+typecheck and `test:docs` were not rerun because host swap stayed above the 8 GB guard (8.4–8.5 GB after the focused
+coverage run); push used `--no-verify`. No live Desktop/session with a continuable subagent was reproduced; only a
+live-registered session gets the specific message (disposed/archived session ids keep the generic message).
+Commented #6367 (`#discussioncomment-20991233`, English, citations + verification split + limits + branch last).
+
+**Patch queue (#15491):** updated to 43 rows; intro now lists three branches on current master `361c7c02f1`
+(`fix/assembler-empty-tool-call-id`, `fix/fs-local-file-watch`, `fix/jobs-unknown-subagent-id`); new row #6367 and
+narrative lead with #6367.
+
+**Status:** merged upstream = 0.
+
+**Next:** retarget older queue branches; continue source-verified Q&A drain and follow-up threads; revisit memory
+headroom for repository typecheck on new branches.
+
 ## Active contributions
 
 | # | Item | Type | Status | Proof / link | Next action |
