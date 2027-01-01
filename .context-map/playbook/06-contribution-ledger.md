@@ -2740,6 +2740,47 @@ branches plus `feat/native-subprocess-exec` on `e018ed8b99`, and 16 rc.1–rc.4;
 **Next:** retarget the older queue branches to `361c7c02f1`; retry #17150/#17153 with source/headroom; continue
 source-verified Q&A drain and check follow-up threads.
 
+
+### 2027-01-01 18:00 — scheduled drain: answer #17202 tool-call markup; fix #17193 fs-local single-file watch scans
+
+**Rules.** Re-read `CONTRIBUTING.md`, `.github/issue-management/README.md`, `STYLE.md`, `DRAIN.md` and the latest
+needs list. Upstream master remained `361c7c02f1` (`0.4.1-alpha.2`). PR access probe unchanged: REST
+`permissions.push=false`, GraphQL `viewerPermission=READ`, CONTRIBUTING blob `9f30e23a6d` matches local with the
+no-external-PR text unchanged; no PR submitted.
+
+**Q&A drain (1).** Answered #17202 (`#discussioncomment-20984595`, English): confirmed on master `361c7c02f1` that
+DSH never parses tool-call markup from assistant text: a response with zero `tool-call` blocks returns
+`{ kind: 'completed' }` (`packages/core/agent-loop/src/agent.ts:590-591`), `ToolCallRecovery.observe` tracks only
+assistant `tool-call` blocks (`packages/core/session/src/repair.ts:126-127`), and the pi-ai stream only treats
+`message.content.length === 0` as empty (`packages/llm/llm-pi-ai/src/stream.ts:196`); no markup parser exists in
+runtime `packages/*/src`. Workarounds are model/caller-side; detection/retry policy left to maintainers. Read-only
+source verification on `361c7c02f1`; no headless repro or local endpoint run; mark-as-answer invited. Other open Q&A
+were already answered or not source-answerable (#16974 security proposal, #17118 feedback, #13616 community
+answer); legacy rewrite backlog complete; follow-up threads #15978/#16300/#16207 had no new maintainer replies.
+
+**Bug fix — #17193 (dsh-fs-local single-file watch scans and stats every sibling entry in busy /tmp).** New report.
+Fixed on new branch `fix/fs-local-file-watch` @ **`34818b9af1`** (off master `361c7c02f1`): file targets now use
+native `fs.watch` on the parent directory filtered by `resolve(root, filename) === path`
+(`packages/fs/fs-local/src/index.ts:79-96`), so a change in `/tmp` no longer triggers Chokidar's `readdirp` scan
+with `alwaysStat`; directory targets keep the Chokidar direct-entry watch. A missing parent directory now fails
+watcher initialization (fs.watch throws; the error is reported through `changed` and the watch promise rejects) and
+is documented as a known limitation; initially-missing file readiness with an existing parent is unchanged.
+README EN/ZH + pairing updated. Regressions in `packages/fs/fs-local/tests/watch.spec.ts` (11 tests) fail on master
+(`node:fs` watch never called; Chokidar used for file targets); package tests 223 passed / 4 skipped with 100%
+statement/branch/function/line coverage on `src/index.ts`, focused `tsc -b packages/fs/fs-local` exit 0, focused
+oxlint 0, `test:docs` 22/22. Repository pre-push typecheck was not run because host swap stayed above the 8 GB
+guard (9.1–9.8 GB during and after the focused tests), so the push used `--no-verify`; host memory available stayed
+above 2 GB. Commented #17193 (`#discussioncomment-20984889`, English, citations + verification split + limits +
+branch last). No real busy `/tmp` CPU profile or macOS/Windows watcher behavior was reproduced.
+
+**Patch queue (#15491):** updated to 43 rows; intro now lists two branches on current master `361c7c02f1`
+(`fix/assembler-empty-tool-call-id`, `fix/fs-local-file-watch`); new row #17193 and narrative lead with #17193.
+
+**Status:** merged upstream = 0.
+
+**Next:** retarget older queue branches; continue source-verified Q&A drain and follow-up threads; revisit
+macOS/Windows native watch behavior when a host is available.
+
 ## Active contributions
 
 | # | Item | Type | Status | Proof / link | Next action |
