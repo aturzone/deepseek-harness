@@ -426,6 +426,17 @@ describe('LocalJobRegistry reads and settlement', () => {
     expect(() => ctx.jobs.get(brandString<JobId>('bash-99'))).toThrow(expect.objectContaining(jobError('JOB_NOT_FOUND')))
   })
 
+  it('distinguishes a live session id from an unknown job id', async () => {
+    const ctx = await harness()
+    const child = await liveAgent(ctx, 'subagent-child-session')
+
+    expect(() => ctx.jobs.get(brandString<JobId>(child.id))).toThrow(
+      'unknown job subagent-child-session: this is a live session or subagent id, not a job id.',
+    )
+    expect(() => ctx.jobs.get(brandString<JobId>(child.id))).toThrow(expect.objectContaining(jobError('JOB_NOT_FOUND')))
+    expect(() => ctx.jobs.get(brandString<JobId>('subagent-0000000000000000'))).toThrow(/^unknown job subagent-0000000000000000$/)
+  })
+
   it('announces settlement once with containment across listeners', async () => {
     const ctx = await harness()
     const warn = vi.spyOn(ctx.logger, 'warn').mockImplementation(() => {})

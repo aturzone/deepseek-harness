@@ -418,7 +418,18 @@ export class LocalJobRegistry extends JobRegistry {
   /** Look up a job and enforce caller access. */
   private expect(id: JobId, caller?: SessionId): TrackedJob {
     const job = this.store.get(id)
-    if (job === undefined) throw new JobError(`unknown job ${id}`, 'JOB_NOT_FOUND')
+    if (job === undefined) {
+      const liveSession = this.selfCtx.get('agents')?.get(brandString<SessionId>(id))
+      if (liveSession !== undefined) {
+        throw new JobError(
+          `unknown job ${id}: this is a live session or subagent id, not a job id. `
+          + 'Background job ids come from run_in_background starts and job_list; '
+          + 'drive a continuable subagent with send_message or interrupt_agent.',
+          'JOB_NOT_FOUND',
+        )
+      }
+      throw new JobError(`unknown job ${id}`, 'JOB_NOT_FOUND')
+    }
     this.assertAccess(job, caller)
     return job
   }
