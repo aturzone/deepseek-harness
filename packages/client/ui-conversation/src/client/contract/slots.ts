@@ -588,7 +588,7 @@ export interface ConversationSessionInjected {
     readonly inspectCall: ObservableSnapshot<ConvViewOwnerProps['inspectCall']>
     readonly inspectRequest: ObservableSnapshot<ConvViewOwnerProps['inspectRequest']>
   }
-  /** Bind input draft persistence to the Session-owned store instance. */
+  /** Bind the mounted View's input draft persistence writer; an unbound View falls back to the Session scope writer. */
   bindDraftPersistence: (write: (draft: DraftSnapshot) => void) => () => void
   /** Select and activate one View while addressing one Session entity focus to it; ignored unless that View accepts the focus kind. */
   openView: (view: string, focus: ConversationFocus) => void

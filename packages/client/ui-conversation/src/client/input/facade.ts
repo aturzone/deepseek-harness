@@ -199,7 +199,9 @@ export class SessionInputShell implements SessionInput {
   private draftSnapshotCache: { revision: number; value: DraftSnapshot } | undefined
   private attachmentIds: readonly DraftAttachmentId[] = []
   private disposed = false
-  /** Conversation store writer for the current semantic document. */
+  /** Session-scope Conversation store writer; used when no View writer is bound. */
+  private persistScopeDraft: ((draft: DraftSnapshot) => void) | undefined
+  /** Mounted View Conversation store writer; preferred while its View is mounted. */
   private persistDraft: ((draft: DraftSnapshot) => void) | undefined
   /** A restored draft's command token waiting for the trigger pipeline, with the revision its restore produced. */
   private pendingCommand: { readonly token: string; readonly rev: number } | undefined
@@ -336,7 +338,7 @@ export class SessionInputShell implements SessionInput {
 
   /** Persist the latest document without changing the editor or binding a writer. */
   persistCurrentDraft(): void {
-    this.persistDraft?.(this.draftSnapshot)
+    this.writeDraft(this.draftSnapshot)
   }
 
   /**
@@ -708,7 +710,7 @@ export class SessionInputShell implements SessionInput {
   }
 
   /**
-   * Bind the Conversation store writer without importing or saving content.
+   * Bind the mounted View's Conversation store writer without importing or saving content.
    * @param write - semantic draft writer; persistCurrentDraft flushes the initial value.
    * @returns the unbind disposer.
    */
@@ -716,6 +718,20 @@ export class SessionInputShell implements SessionInput {
     this.persistDraft = write
     return () => {
       if (this.persistDraft === write) this.persistDraft = undefined
+    }
+  }
+
+  /**
+   * Bind the Session scope's Conversation store writer without importing or saving content.
+   * Writes fall back to this writer while no mounted View binding exists, so draft changes
+   * and clears outlive a View that unmounts while the Session scope stays retained.
+   * @param write - semantic draft writer.
+   * @returns the unbind disposer.
+   */
+  bindScopeDraftPersistence(write: (draft: DraftSnapshot) => void): () => void {
+    this.persistScopeDraft = write
+    return () => {
+      if (this.persistScopeDraft === write) this.persistScopeDraft = undefined
     }
   }
 
@@ -961,9 +977,16 @@ export class SessionInputShell implements SessionInput {
     const next = this.compose()
     this.state.set(next)
     const draft = this.draftSnapshot
-    if (draft !== this.lastPublishedDraft) {
+    if (draft !== this.lastPublishedDraft && this.writeDraft(draft)) {
       this.lastPublishedDraft = draft
-      this.persistDraft?.(draft)
     }
+  }
+
+  /** Write one semantic draft through the surviving writer; returns whether one was bound. */
+  private writeDraft(draft: DraftSnapshot): boolean {
+    const write = this.persistDraft ?? this.persistScopeDraft
+    if (write === undefined) return false
+    write(draft)
+    return true
   }
 }

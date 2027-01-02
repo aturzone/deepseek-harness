@@ -402,6 +402,10 @@ export function apply(ctx: Context, config: SyncedConfig<ConversationConfig>): v
     },
     store: conversationStore,
     inject: (sessionId: SessionId, actions: BoundActions<typeof conversationStore>): ConversationSessionInjected => {
+      const shell = inputHub.shell(sessionId)
+      // The Session scope outlives a mounted View; keep its draft writer bound so a clear
+      // accepted after View unmount still reaches storage before scope eviction.
+      shell.bindScopeDraftPersistence(actions.setDraft)
       const openView = (view: string, focus: ConversationFocus): void => {
         if (!viewTabs().some(tab => tab.id === view)) return
         const definition = uiConversation.views.entries().find(entry => entry.target === view)
@@ -436,7 +440,7 @@ export function apply(ctx: Context, config: SyncedConfig<ConversationConfig>): v
             subscribe: subscribeInspection,
           },
         },
-        bindDraftPersistence: write => inputHub.shell(sessionId).bindDraftPersistence(write),
+        bindDraftPersistence: write => shell.bindDraftPersistence(write),
         openView,
       }
     },

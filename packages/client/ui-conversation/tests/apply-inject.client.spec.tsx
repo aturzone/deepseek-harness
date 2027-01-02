@@ -596,6 +596,26 @@ describe('Conversation inject API', () => {
     await b.runtime.dispose()
   })
 
+  it('persists an accepted send clear after the view binding unbinds', async () => {
+    const b = await bench()
+    const { instance, injected } = b.conversationApi(ROOT)
+    const { state, actions } = b.inputApi(ROOT)
+    const pending = Promise.withResolvers<Awaited<ReturnType<ISession['prompt']>>>()
+    b.sessionFake.prompt.mockReturnValueOnce(pending.promise)
+    const unbindView = injected.bindDraftPersistence(instance.actions.setDraft)
+    actions.setDraft('sent before leaving')
+    expect(instance.store.getSnapshot().draft).toEqual({ text: 'sent before leaving', references: [] })
+    actions.submit()
+    await vi.waitFor(() => { expect(b.sessionFake.prompt).toHaveBeenCalledOnce() })
+    unbindView()
+    pending.resolve({ ok: true, value: { accepted: true } })
+    await vi.waitFor(() => { expect(state.getSnapshot().draft).toBe('') })
+    expect(instance.store.getSnapshot().draft).toEqual({ text: '', references: [] })
+    expect((JSON.parse(localStorage.getItem(`dsh.conversation.${ROOT}`)!) as { draft: unknown }).draft)
+      .toEqual({ text: '', references: [] })
+    await b.runtime.dispose()
+  })
+
   it('releases a draft attachment only after the input shell accepts its removal', async () => {
     const b = await bench()
     const composer = b.composerApi(ROOT)

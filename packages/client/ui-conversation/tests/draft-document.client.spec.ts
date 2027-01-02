@@ -456,6 +456,40 @@ describe('draft documents in the input shell', () => {
     expect(nextWrite).toHaveBeenLastCalledWith({ text: 'edited without a view', references: [] })
   })
 
+  it('falls back to the scope writer while the view binding is unbound', async () => {
+    const pending = Promise.withResolvers<SubmitOutcome>()
+    const sink = vi.fn<SessionInputDeps['defaultSink']>(() => pending.promise)
+    const shell = makeShell({ defaultSink: sink })
+    const scopeWrite = vi.fn<(draft: DraftSnapshot) => void>()
+    const viewWrite = vi.fn<(draft: DraftSnapshot) => void>()
+    const unbindScope = shell.bindScopeDraftPersistence(scopeWrite)
+    const unbindView = shell.bindDraftPersistence(viewWrite)
+    try {
+      shell.setDraft('sent before leaving')
+      expect(viewWrite).toHaveBeenLastCalledWith({ text: 'sent before leaving', references: [] })
+      expect(scopeWrite).not.toHaveBeenCalled()
+      shell.submit()
+      await vi.waitFor(() => { expect(sink).toHaveBeenCalledOnce() })
+      unbindView()
+      pending.resolve({ kind: 'success' })
+      await vi.waitFor(() => { expect(shell.draftSnapshot).toEqual({ text: '', references: [] }) })
+      expect(scopeWrite).toHaveBeenLastCalledWith({ text: '', references: [] })
+      expect(viewWrite).toHaveBeenCalledTimes(1)
+
+      shell.bindDraftPersistence(viewWrite)
+      unbindScope()
+      shell.setDraft('fallback after scope unbind')
+      expect(viewWrite).toHaveBeenLastCalledWith({
+        text: 'fallback after scope unbind', references: [],
+      })
+      expect(scopeWrite).toHaveBeenCalledTimes(1)
+    } finally {
+      pending.resolve({ kind: 'error', text: 'test cleanup' })
+      shell.dispose()
+      await setImmediate()
+    }
+  })
+
   it('keeps the replacement persistence writer when an earlier binding is disposed', () => {
     const shell = makeShell()
     const first = vi.fn<(draft: DraftSnapshot) => void>()
