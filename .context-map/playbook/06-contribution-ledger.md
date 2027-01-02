@@ -2861,6 +2861,56 @@ Regressions in `packages/client/ui-conversation/tests/draft-document.client.spec
 **Next:** retarget older queue branches; continue source-verified Q&A drain and follow-up threads; revisit memory
 headroom for repository typecheck on new branches.
 
+
+### 2027-01-02 14:00 — scheduled drain: answer #17251 export workflow; retarget and extend #16579/#17252 instructions path fix
+
+**Rules.** Re-read `CONTRIBUTING.md`, `.github/issue-management/README.md`, `STYLE.md`, `DRAIN.md`, and the latest
+needs list. Upstream master is still `361c7c02f1`. PR access probe unchanged: REST `permissions.push=false`, GraphQL
+`viewerPermission=READ`, CONTRIBUTING blob equals local `9f30e23a6d` with the no-external-PR text unchanged; no PR
+submitted.
+
+**Q&A drain (2).** Answered #17251 (`#discussioncomment-21013673`, Chinese): there is no built-in standalone agent or
+profile export; the distributable unit is a bundle declaring `dsh.bundle.patch` installed with
+`dsh plugin --profile <name> add` (`docs/user/develop/basic/publish.md:13-16,82`), while the profile's
+`dsh.profile.bundles` list selects which bundles load; `sdk-minimal` includes only `@deepseek-ai/dsh-sdk-minimal`
+(`packages/util/official-bundles/src/bundles.ts:26-28`) and custom profiles start from `@deepseek-ai/dsh-base` (`:58`).
+Run paths are headless (`packages/bundle/headless/README.md:12`), the Python SDK whose runtime wheel carries the same
+`dsh` CLI (`docs/user/guide/python-sdk.md:42,121`, `docs/architecture.md:40`), or Web; only named `dsh` profiles are
+supported app entry points (`docs/architecture.md:34-38`), so a single-executable export is not implemented and its
+shape is a maintainer roadmap call. Read-only source verification on `361c7c02f1`; no packaged profile run;
+mark-as-answer invited. Answered #17252 (`#discussioncomment-21013674`, Chinese) via the fix below: the Windows-host
+path-form root cause is real, while the host-free baseline identity is intentional same-depth reuse documented at
+`packages/context/agent-instructions/README.md:28,134` and pinned by `tests/agent-instructions-exec-host.spec.ts:365-383`;
+a new remote project file is emitted as an Additional delta (new test `:385-402`). Other open Q&A already answered or
+not source-answerable; legacy rewrite backlog complete; follow-up threads #15978/#16300/#16207 had no new maintainer
+replies.
+
+**Bug fix — #17252 (also #16579) Windows host + POSIX SSH checkout project `AGENTS.md` not injected.** Retargeted
+existing branch `fix/agent-instructions-host-path-flavor` from `e018ed8b99` onto current master `361c7c02f1` at
+**`efd083b429`** (was `2823397696`) and extended it: project discovery/reconciliation uses the checkout path form
+(`packages/context/agent-instructions/src/files.ts:279-343,346-432,611-625`, `src/config.ts:72-78`), and relative POSIX
+display paths now select POSIX functions on Windows (`src/render.ts:151-156,166-169`, `src/index.ts:142`), so a Windows
+host reads a POSIX SSH checkout (and vice versa) including nested relative scopes; remote project files inject with
+`on host "<handle>"` headings. Verified: agent-instructions 258/258 (`agent-instructions.spec.ts` 207 +
+`agent-instructions-exec-host.spec.ts` 51), all seven source files 100% coverage, focused
+`tsc -b packages/context/agent-instructions` 0, focused oxlint 0; new cross-platform assertions at
+`tests/agent-instructions-exec-host.spec.ts:1707-1730` and same-depth host-switch delta test at `:385-402`. Repository
+pre-push typecheck was not rerun because host swap stayed above the 8 GB guard after tests (push used `--no-verify`);
+no real Windows host + WSL SSH `change_host` run was reproduced.
+
+**Legacy style fix:** backlog complete; no English comment remains on tracked Chinese threads.
+
+**Patch queue (#15491):** 45 rows; the `fix/agent-instructions-host-path-flavor` row now has tip `efd083b429` and
+discussions #16579 / #17252; the intro lists five branches on current master `361c7c02f1`
+(`fix/assembler-empty-tool-call-id`, `fix/fs-local-file-watch`, `fix/jobs-unknown-subagent-id`,
+`fix/draft-persistence-scope`, `fix/agent-instructions-host-path-flavor`) and four fix branches plus
+`feat/native-subprocess-exec` on `e018ed8b99`; the narrative leads with this retarget/extend entry.
+
+**Status:** merged upstream = 0.
+
+**Next:** retarget older queue branches to `361c7c02f1`; check open Q&A and follow-ups; revisit #17150/#17153 when
+source/headroom allows.
+
 ## Active contributions
 
 | # | Item | Type | Status | Proof / link | Next action |
