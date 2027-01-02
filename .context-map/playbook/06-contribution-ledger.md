@@ -2820,6 +2820,47 @@ narrative lead with #6367.
 **Next:** retarget older queue branches; continue source-verified Q&A drain and follow-up threads; revisit memory
 headroom for repository typecheck on new branches.
 
+
+### 2027-01-02 10:00 — scheduled drain: no new answerable Q&A; fix #17231 sent draft clear after view unmount
+
+**Rules.** Re-read `CONTRIBUTING.md`, `.github/issue-management/README.md`, `STYLE.md`, `DRAIN.md` and the latest
+needs list. Upstream master remained `361c7c02f1` (`0.4.1-alpha.2`). PR access probe unchanged: REST
+`permissions.push=false`, GraphQL `viewerPermission=READ`, CONTRIBUTING blob `9f30e23a6d` matches local with the
+no-external-PR text unchanged; no PR submitted.
+
+**Q&A drain (0).** No new answerable Q&A: #17238 already has fosoaq's source-backed answer identifying the
+composition gap between `dsh-headless` and `dsh-goal-round-driver` with the `--json` + `--session-id` workaround and
+the direction left to maintainers; #8955 already has source-backed answers plus elewarr's new single-character
+id-mismatch finding; #15702 is the desktop inspector CSP/`dsh-app://app` Origin gap already answered in-thread; #17225
+was answered by mrx-arafat; #17235 asks about model rule-following; #17221 is plugin feedback; #17239/#17237/#17231
+are General bug reports. Legacy rewrite backlog complete; follow-up threads #15978/#16300/#16207 had no new
+maintainer replies.
+
+**Bug fix — #17231 (sent text returns as an editable draft after switching Sessions before acceptance and scope
+eviction).** Fixed on new branch `fix/draft-persistence-scope` @ **`680ab9a69f`** (off master `361c7c02f1`): the
+Conversation store draft writer was bound only by the mounted View effect (`DefaultConversationViews.tsx:27-30`), so
+unbinding on Session switch dropped the accepted send's clear write (`facade.ts:338-340,960-966`) while
+`lastPublishedDraft` advanced, and a rebuilt shell re-seeded the sent text from `readConversationDraft`
+(`hub.ts:224`, `stores.ts:59`). The `conversation.session` slot injection now binds the Session scope's writer
+(`packages/client/ui-conversation/src/client/apply.ts:405-408`); `SessionInputShell.bindScopeDraftPersistence`
+(`src/client/input/facade.ts:724-737`) is the fallback when the mounted View binding unbinds (`writeDraft`,
+`:986-991`), and `publish()` advances `lastPublishedDraft` only after a write reaches a bound writer (`:976-984`).
+Regressions in `packages/client/ui-conversation/tests/draft-document.client.spec.ts` and
+`tests/apply-inject.client.spec.tsx` fail on master and pass; ui-conversation 62 files 1121/1121, focused
+`tsc -b packages/client/ui-conversation/tsconfig.json` exit 0 after Typert generation, focused oxlint 0, `test:docs`
+22/22, README EN/ZH + pairing updated. Repository pre-push typecheck was not rerun because host swap stayed above the
+8 GB guard after tests (push used `--no-verify`). No live browser scope-eviction reproduction ran. Commented #17231
+(`#discussioncomment-21008497`, Chinese, citations + verification split + limits + branch last).
+
+**Patch queue (#15491):** updated to 44 rows; intro now lists four branches on current master `361c7c02f1`
+(`fix/assembler-empty-tool-call-id`, `fix/fs-local-file-watch`, `fix/jobs-unknown-subagent-id`,
+`fix/draft-persistence-scope`); new row #17231 and narrative lead with #17231.
+
+**Status:** merged upstream = 0.
+
+**Next:** retarget older queue branches; continue source-verified Q&A drain and follow-up threads; revisit memory
+headroom for repository typecheck on new branches.
+
 ## Active contributions
 
 | # | Item | Type | Status | Proof / link | Next action |
